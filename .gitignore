@@ -1,0 +1,13 @@
+node_modules/
+# built for the tests and thrown away
+site/
+site-unzipped/
+test/local.html
+test/local-quirks.html
+test/all.js
+test/*.out
+tools/*.out
+shots*/
+# the ZIP is attached to the releases
+poker-trainer-website.zip
+.DS_Store
