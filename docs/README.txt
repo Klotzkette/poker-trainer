@@ -1,0 +1,43 @@
+POKER TRAINER – website folder (as of 2026-12-17)
+
+START
+  Double-click index.html. The page runs in the browser at once, without an internet connection too.
+
+PUTTING IT ONLINE
+  Upload the whole "poker-trainer" folder to your web space as it is.
+  The start page is index.html. There is no server part and no database:
+  any web space that serves files will do. You may rename the folder and put it
+  in a subdirectory; all references are relative.
+
+WHAT IS IN THE FOLDER
+  index.html          the page
+  css/style.css       the look; the colours are variables at the very top (light, then dark)
+  css/fonts.css       loads the two typefaces from the fonts folder
+  js/texts.js         every text, German and English (change wording here)
+  js/data.js          the exactly counted frequencies and odds
+  js/engine.js        cards, shuffling, the rules of the eight games, odds, computer players
+  js/music.js         background music: writes every piece afresh and plays it with small synthesizers
+  js/app.js           the interface: table, coach, dialogs, back and forward
+  fonts/              the typefaces Bodoni Moda and Instrument Sans with their licence texts
+  img/                the page's icon (favicon.svg, PNG sizes) and the preview picture (social.jpg)
+  site.webmanifest    name and icons, in case someone adds the page to a home screen
+
+GOOD TO KNOW
+  - The opponents are computer players following fixed rules, at three strengths
+    (Settings: Easy, Medium, Hard; Medium is the default). No AI is involved; everything runs in
+    the visitor's browser. The version on claude.ai plays exactly the same way.
+  - Only the "Ask the coach" box is missing here: it needs claude.ai.
+  - The deck is shuffled afresh before every hand, with the browser's secure random numbers
+    (crypto.getRandomValues). Every order of the cards is equally likely.
+  - Music and the opponents' remarks are off until the visitor switches them on. The music is
+    not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
+  - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
+    counts no visits. Language, settings and the training counter are stored only in the visitor's
+    browser (localStorage, entry "pokertrainer1").
+  - The game is played for play money. There are no real stakes and no payouts.
+  - Some services expect a full address for the preview picture when links are shared.
+    In that case put your site's address in front of the og:image value in index.html.
+
+FONTS
+  Bodoni Moda and Instrument Sans are under the SIL Open Font License 1.1.
+  The licence texts are in fonts/ and must stay with the font files.

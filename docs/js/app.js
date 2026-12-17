@@ -1,0 +1,1581 @@
+'use strict';
+/* =====================================================================
+   PAGE: state, table, coach, training, dialogs
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+function setHTML(el, html) { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } }
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const STANDALONE = document.documentElement.hasAttribute('data-site');   // the website copy marks itself; on claude.ai the app sets light or dark
+
+const BLINDS = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [500, 1000]];
+const SPEEDS = [1.7, 1, 0.5];
+const REF_TABS = ['rules', 'rank', 'combos', 'gloss'];
+const CAT_COLS = ['name', 'str', 'p0', 'p1', 'p2', 'p3', 'outs'];
+const SET = { variant: 'holdem', n: 6, blind: 1, buyinBB: 100, speed: 1, coach: 'show', name: 'Tom', open: false, hint: true, banter: 0, banterOn: 1, talkTips: 0,
+  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'auto', become: true };
+const STATS = { right: 0, total: 0, streak: 0, best: 0 };
+const UI = { betTo: 0, turnKey: '', discard: [], fast: false, hold: false, shownBoard: 0, shownHand: 0, drillType: 'all', draft: null,
+  peekHand: -1, warn: null, rewound: false, refTab: 'rules', refGame: 'holdem', glossTerm: '', catOpen: '', catSuit: null, jokerNext: '', cheatSay: '' };
+const TALK = { who: -1, shown: -1, last: 0, hideT: 0, used: {}, lastLine: '', key: '', sec: 0, nextAt: Infinity, count: 0, folds: 0, hello: false, overHand: -1 };
+const HIST = { past: [], future: [] };      // earlier and later states of the game, for stepping back and forward
+let LANG = 'de', tr = TX.de;
+let G = null, paused = false, timer = 0, pending = null;
+let QUIZ = null, DRILL = null, EQ = {}, ODDS = {}, QDONE = {};
+let sampleFn = null, aiBusy = false, aiCtl = null, aiTurns = [];
+
+/* ---------- formatting ---------- */
+let _fmt = null, _fmtLang = '';
+function eur(c) {
+  if (_fmtLang !== LANG) { _fmt = new Intl.NumberFormat(tr.locale, { style: 'currency', currency: 'EUR' }); _fmtLang = LANG; }
+  return _fmt.format(c / 100);
+}
+function seur(c) { return (c > 0 ? '+' : c < 0 ? '\u2212' : '') + eur(Math.abs(c)); }
+function num(x, d) { return x.toLocaleString(tr.locale, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
+function pct(x, d) { return num(x * 100, d === undefined ? 1 : d) + tr.pctSign; }
+function fpct(x) { return (x * 100).toLocaleString(tr.locale, { minimumSignificantDigits: 2, maximumSignificantDigits: 3 }) + tr.pctSign; }   // large and tiny shares alike
+function card(c, cls) {
+  const r = c >> 2, s = c & 3, ch = RANK_CH[r], court = r >= 9 && r <= 11, pip = `<svg aria-hidden="true"><use href="#su${s}"/></svg>`;
+  return `<span class="card${s === 1 || s === 2 ? ' red' : ''}${court ? ' court' : r === 12 ? ' ace' : ''}${cls ? ' ' + cls : ''}" role="img" aria-label="${tr.rank1[r]} ${tr.suit[s]}">`
+    + `<span class="ix">${ch}${pip}</span><span class="mid">${court ? `<b>${ch}</b>` : ''}${pip}</span><span class="ix flip">${ch}${pip}</span></span>`;
+}
+function initial(name) { return esc((Array.from(String(name).trim())[0] || '?').toUpperCase()); }
+function chipCls(a) { const r = a / G.bb; return r < 2 ? 'c1' : r < 8 ? 'c2' : r < 30 ? 'c3' : 'c4'; }
+function potChips(a) {
+  const r = a / G.bb, n = r < 6 ? 1 : r < 20 ? 2 : r < 60 ? 3 : 4; let s = '<span class="chips" aria-hidden="true">';
+  for (let i = 1; i <= n; i++) s += `<i class="chip c${i}"></i>`;
+  return s + '</span>';
+}
+function back(cls) { return `<span class="card back${cls ? ' ' + cls : ''}" aria-hidden="true"></span>`; }
+function ct(c) {
+  const r = c >> 2, s = c & 3;
+  return `<span class="ct${s === 1 || s === 2 ? ' red' : ''}" role="img" aria-label="${tr.rank1[r]} ${tr.suit[s]}">${RANK_CH[r]}<svg aria-hidden="true"><use href="#su${s}"/></svg></span>`;
+}
+function cts(cs) { return cs.map(ct).join(''); }
+/* A score in words. `v` names the game the score comes from (short deck swaps two ranks); without it, the game being played. */
+function describe(score, v) {
+  const c = catId(v || (G ? G.variant : 'holdem'), score), a = (score >> 16) & 15, b = (score >> 12) & 15;
+  switch (c) {
+    case 8: return a === 12 ? tr.cat[9] : tr.d8(tr.rank1[a]);
+    case 7: return tr.d7(tr.rankN[a]);
+    case 6: return tr.d6(tr.rankN[a], tr.rankN[b]);
+    case 5: return tr.d5(tr.rank1[a]);
+    case 4: return tr.d4(tr.rank1[a]);
+    case 3: return tr.d3(tr.rankN[a]);
+    case 2: return tr.d2(tr.rankN[a], tr.rankN[b]);
+    case 1: return tr.d1(tr.rankN[a]);
+    default: return tr.d0(tr.rank1[a]);
+  }
+}
+function catOf(score, v) { const c = catId(v || (G ? G.variant : 'holdem'), score); return c === 8 && ((score >> 16) & 15) === 12 ? 9 : c; }
+function nm(i) { return esc(G.players[i].name); }
+/* a small question mark that opens the glossary at one term */
+function qm(term) { const g = tr.gloss.find(x => x.k === term), lab = tr.qmAria + (g ? ' ' + g.t : ''); return `<button type="button" class="qm" data-term="${term}" aria-label="${esc(lab)}" title="${esc(lab)}">?</button>`; }
+/* two own cards in words: what the shorthand such as A6o stands for */
+function tagWords(c1, c2) {
+  let a = c1 >> 2, b = c2 >> 2; if (a < b) { const t = a; a = b; b = t; }
+  return a === b ? tr.tagPair(tr.rankN[a]) : (c1 & 3) === (c2 & 3) ? tr.tagSuited(tr.rank1[a], tr.rank1[b]) : tr.tagOff(tr.rank1[a], tr.rank1[b]);
+}
+/* a card that is still missing: only a rank (any suit), only a suit (any rank), both, or any card at all */
+function ghost(x) {
+  const lab = x.r >= 0 && x.s >= 0 ? `${tr.rank1[x.r]} ${tr.suit[x.s]}` : x.r >= 0 ? tr.bcAnyRank(tr.rank1[x.r]) : x.s >= 0 ? tr.bcAnySuit(tr.suit[x.s]) : tr.bcAny;
+  return `<span class="card sm ghost${x.s === 1 || x.s === 2 ? ' red' : ''}" role="img" aria-label="${tr.bcNeed}: ${lab}" title="${tr.bcNeed}: ${lab}"><span class="ix">${x.r >= 0 ? RANK_CH[x.r] : ''}${x.s >= 0 ? `<svg aria-hidden="true"><use href="#su${x.s}"/></svg>` : x.r < 0 ? '?' : ''}</span></span>`;
+}
+
+/* ---------- remembered settings ---------- */
+function save() { try { localStorage.setItem('pokertrainer1', JSON.stringify({ set: SET, lang: LANG, stats: STATS })); } catch (e) { /* storage may be blocked */ } }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem('pokertrainer1') || 'null');
+    if (d) { Object.assign(SET, d.set || {}); Object.assign(STATS, d.stats || {}); if (d.lang === 'en' || d.lang === 'de') LANG = d.lang; }
+  } catch (e) { /* start with defaults */ }
+  cleanSet();
+}
+function cleanSet() {
+  if (!VARIANT_KEYS.includes(SET.variant)) SET.variant = 'holdem';
+  SET.n = Math.max(4, Math.min(8, SET.n | 0 || 6));
+  SET.blind = Math.max(0, Math.min(BLINDS.length - 1, SET.blind | 0));
+  if (![50, 100, 200].includes(SET.buyinBB)) SET.buyinBB = 100;
+  SET.speed = Math.max(0, Math.min(2, SET.speed | 0));
+  if (!['off', 'show', 'quiz'].includes(SET.coach)) SET.coach = 'show';
+  SET.name = String(SET.name || 'Tom').slice(0, 14);
+  SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
+  SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
+  SET.become = SET.become !== false;
+  SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
+  SET.warn = SET.warn !== false;
+  if (!['auto', 'light', 'dark'].includes(SET.theme)) SET.theme = 'auto';
+  if (!REF_TABS.includes(SET.refTab)) SET.refTab = 'rules';
+  if (!CAT_COLS.includes(SET.catSort)) SET.catSort = 'name';
+  SET.catDir = SET.catDir === -1 ? -1 : 1;
+  if (!['all', 'made', 'draw', 'start'].includes(SET.catKind)) SET.catKind = 'all';
+  for (const k of ['right', 'total', 'streak', 'best']) STATS[k] = Math.max(0, STATS[k] | 0);
+}
+function applyTheme() {                     // only the website copy chooses light or dark itself
+  if (!STANDALONE) return;
+  const r = document.documentElement;
+  if (SET.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', SET.theme);
+}
+
+/* ---------- running the game ---------- */
+function cfg() { const b = BLINDS[SET.blind]; return { variant: SET.variant, n: SET.n, sb: b[0], bb: b[1], buyin: b[1] * SET.buyinBB, heroName: SET.name, level: SET.level }; }
+function stopTimer() { clearTimeout(timer); timer = 0; pending = null; }
+function schedule(fn, ms) {
+  clearTimeout(timer); pending = fn;
+  if (paused) return;
+  timer = setTimeout(() => { pending = null; timer = 0; fn(); }, ms * SPEEDS[SET.speed]);
+}
+function setPaused(v) {
+  if (paused === v) return;
+  paused = v;
+  if (v) { clearTimeout(timer); timer = 0; } else if (pending) schedule(pending, 350);
+}
+function newGame(keep) {
+  stopTimer(); hideTalk();                                          // before the seats change
+  G = createGame(cfg());
+  if (keep && keep.stacks && keep.stacks.length === G.players.length) {
+    G.players.forEach((p, i) => { p.stack = Math.max(0, keep.stacks[i] | 0); p.buyins = Math.max(1, (keep.buyins && keep.buyins[i]) | 0); });
+    G.button = (keep.button | 0) % G.players.length; G.handNo = keep.handNo | 0;
+  }
+  HIST.past.length = 0; HIST.future.length = 0;
+  QUIZ = null; QDONE = {}; TALK.folds = 0; TALK.key = '';
+  UI.peekHand = -1; UI.warn = null; UI.rewound = false; UI.jokerNext = '';
+  buildSeats();
+  nextHand();
+}
+function nextHand() {
+  stopTimer(); UI.hold = false; UI.rewound = false; UI.warn = null; paused = anyDlgOpen();
+  if (G.players[0].stack < G.unit) {
+    render(); $('bustText').textContent = tr.bustText(eur(G.buyin));
+    const q = SET.banter ? pickLine('bust') : null, qe = $('bustQuip');
+    qe.hidden = !q; if (q) qe.textContent = G.players[q.i].name + ': ' + tr.quote(q.text);
+    openDlg('dlgBust'); return;
+  }
+  if (G.phase === 'over') remember();                               // so that stepping back also reaches the hand before
+  if (Object.keys(QDONE).length > 60) QDONE = {};
+  G.log.length = 0; EQ = {}; ODDS = {}; QUIZ = null; aiTurns = [];
+  G.level = SET.level;
+  startHand(G);                                                     // shuffles the whole deck afresh (see fairShuffle)
+  $('coach').scrollTop = 0;
+  UI.discard = []; UI.fast = false; UI.turnKey = ''; UI.shownBoard = 0;
+  loop();
+}
+function peek() {
+  if (!G || G.phase === 'idle') return 'idle';
+  if (G.phase === 'over') return 'over';
+  if (G.phase === 'draw' || G.phase === 'toss') return G.players[G.drawIdx].hero ? 'hero' : 'botdraw';
+  if (G.toAct === -1) return 'street';
+  return G.players[G.toAct].hero ? 'hero' : 'bot';
+}
+function isAuto(k) { return k === 'bot' || k === 'street' || k === 'botdraw'; }
+function autoStep() {
+  const k = peek(); if (!isAuto(k)) return false;
+  remember();
+  if (k === 'botdraw') {
+    const i = G.drawIdx;
+    if (G.phase === 'toss') doToss(G, i, botToss(G, i)); else doDraw(G, i, drawPlan(G.players[i].cards).discard);
+  } else if (k === 'street') nextStreet(G);
+  else { const i = G.toAct; act(G, i, botAct(G, i)); afterAction(G); }
+  G.tick++;
+  return true;
+}
+function loop() {
+  render();
+  const k = peek();
+  if (k === 'over') handOverTalk();
+  if (!isAuto(k)) return;
+  schedule(() => { UI.rewound = false; autoStep(); loop(); }, UI.fast ? 260 : k === 'street' ? 900 : 850);
+}
+function anyDlgOpen() { return !!document.querySelector('dialog[open]'); }
+function heroAct(type, force) {
+  if (peek() !== 'hero' || G.phase !== 'betting' || anyDlgOpen()) return;
+  const L = legal(G, 0);
+  if (type === 'call' && L.toCall === 0) type = 'check';
+  if ((type === 'check' && L.toCall > 0) || (type === 'fold' && L.canCheck) || (type === 'raise' && !L.canRaise)) return;
+  if (!force && !(UI.warn && UI.warn.type === type)) {              // asking twice for the same move means: do it anyway
+    const w = blunder(type, L);
+    if (w) { UI.warn = { type, text: w }; renderActions(); return; }
+  }
+  UI.warn = null; UI.rewound = false;
+  remember();
+  act(G, 0, type === 'raise' ? { type, to: UI.betTo } : { type });
+  if (type === 'fold') UI.fast = true;
+  afterAction(G); G.tick++;
+  heroSaid(type);
+  loop();
+}
+function heroDraw() {                                               // swap cards (Five Card Draw) or throw cards away (Crazy Pineapple, Irish)
+  if (peek() !== 'hero' || (G.phase !== 'draw' && G.phase !== 'toss') || anyDlgOpen()) return;
+  const d = UI.discard.slice();
+  if (G.phase === 'toss') { if (d.length !== rulesOf(G.variant).toss) return; remember(); doToss(G, 0, d); }
+  else { remember(); doDraw(G, 0, d); }
+  UI.discard = []; UI.rewound = false; G.tick++;
+  loop();
+}
+function skipHand() {
+  stopTimer(); UI.hold = false; UI.rewound = false; paused = anyDlgOpen();
+  for (let g = 0; g < 3000 && autoStep(); g++) { /* play the computer players out */ }
+  loop();
+}
+function toggleHold() {
+  UI.hold = !UI.hold; if (!UI.hold) UI.rewound = false;
+  setPaused(UI.hold || anyDlgOpen());
+  if (!UI.hold && !pending) loop(); else renderActions();
+}
+function heroOpp() { return liveCount(G) - (G.players[0].folded ? 0 : 1); }
+function stageKey() {
+  if (G.phase === 'over') return 'over';
+  if (!rulesOf(G.variant).board) return G.phase === 'draw' ? 'draw' : G.street === 0 ? 'd1' : 'd2';
+  if (G.phase === 'toss') return 'toss';
+  return ['pre', 'flop', 'turn', 'river'][G.street];
+}
+
+/* ---------- back, forward, once more ----------
+   Before every move the whole game is put aside, random numbers included. Going back puts such a copy in place again:
+   the cards come in the same order, and the computer players decide the same way for as long as you do. */
+function copyGame(g) { return typeof structuredClone === 'function' ? structuredClone(g) : JSON.parse(JSON.stringify(g)); }
+function remember() { HIST.past.push(copyGame(G)); if (HIST.past.length > 320) HIST.past.shift(); HIST.future.length = 0; }
+function canBack() { return HIST.past.length > 0; }
+function canFwd() { return HIST.future.length > 0 || isAuto(peek()); }
+function canReplay() { return HIST.past.length > 0 && HIST.past[HIST.past.length - 1].handNo === G.handNo; }
+function landed(rewound) {
+  stopTimer(); hideTalk();
+  G.level = SET.level;
+  UI.discard = []; UI.turnKey = ''; UI.warn = null; UI.rewound = rewound;
+  UI.fast = G.players[0].folded && G.phase !== 'over';
+  UI.hold = isAuto(peek());                                         // nothing runs on by itself after a step
+  paused = UI.hold || anyDlgOpen();
+  QUIZ = null; TALK.key = '';
+  loop();
+}
+function stepBack() {
+  if (!canBack()) return false;
+  HIST.future.push(G); G = HIST.past.pop();
+  landed(true); return true;
+}
+function stepForward() {
+  if (HIST.future.length) { HIST.past.push(G); G = HIST.future.pop(); landed(HIST.future.length > 0); return true; }
+  if (!isAuto(peek())) return false;
+  stopTimer(); autoStep();
+  landed(false); return true;
+}
+function replayHand() {
+  if (!canReplay()) return false;
+  while (HIST.past.length && HIST.past[HIST.past.length - 1].handNo === G.handNo) { HIST.future.push(G); G = HIST.past.pop(); }
+  landed(true); return true;
+}
+
+/* ---------- table layout ---------- */
+function buildSeats() {
+  const n = G.players.length; let h = '';
+  for (let i = 1; i < n; i++) h += `<div class="seat" id="seat${i}" style="--avc:var(--av${i})"></div>`;
+  for (let i = 0; i < n; i++) h += `<div class="bet" id="bet${i}" hidden></div>`;
+  $('seats').innerHTML = h;
+  layoutTable();
+}
+function layoutTable() {
+  const el = $('table'), w = el.clientWidth || 900, portrait = (el.parentElement.clientWidth || w) < 560;   // the phone layout, not a table narrowed by a short window
+  el.classList.toggle('portrait', portrait);
+  $('dock').classList.toggle('mini', portrait);                    // on a phone your cards sit in the panel with the buttons, small
+  $('dock').classList.toggle('tight', !portrait && $('dock').clientWidth < 790);   // little room beside the cards: shorter labels
+  el.style.setProperty('--cw', (portrait ? Math.round(w * 0.104) : Math.max(40, Math.min(70, Math.round(w * 0.07)))) + 'px');
+  el.style.setProperty('--sw', (portrait ? Math.max(17, Math.round(w * 0.056)) : Math.max(22, Math.min(34, Math.round(w * 0.034)))) + 'px');
+  const co = $('coach'), wide = window.matchMedia && window.matchMedia('(min-width: 1080px)').matches;
+  co.style.maxHeight = wide ? Math.max(320, window.innerHeight - (co.parentElement.getBoundingClientRect().top + window.scrollY) - 14) + 'px' : '';
+  if (!G) return;
+  const n = G.players.length, rx = portrait ? 39.5 : 45.5, ry = portrait ? 44 : 42;
+  for (let i = 0; i < n; i++) {
+    const th = (90 + i * 360 / n) * Math.PI / 180, x = 50 + rx * Math.cos(th), y = 50 + ry * Math.sin(th);
+    if (i > 0) { const s = $('seat' + i), rt = x > 50.5; s.style.left = x.toFixed(2) + '%'; s.style.top = y.toFixed(2) + '%'; s.dataset.rt = rt ? '1' : ''; s.classList.toggle('rt', rt); }
+    const b = $('bet' + i), f = 0.6;
+    if (portrait && i > 0) { b.style.left = x.toFixed(2) + '%'; b.style.top = 'calc(' + y.toFixed(2) + '% + 47px)'; }
+    else { b.style.left = (50 + rx * f * Math.cos(th)).toFixed(2) + '%'; b.style.top = (50 + ry * (portrait ? 0.66 : f) * Math.sin(th)).toFixed(2) + '%'; }
+  }
+  placeTalk();
+}
+
+/* ---------- drawing the page ---------- */
+function render() {
+  if (!G) return;
+  renderTop(); renderSteps(); renderSeats(); renderCenter(); renderDock(); renderActions(); renderLog(); renderCoach(); renderStrip();
+}
+function renderTop() {
+  const h = G.players[0];
+  setHTML($('pill'), `<b>${tr.vname[G.variant]}</b><span class="wide"> ${tr.vlimit[G.variant]}</span><span class="w6"> · ${tr.playersN(G.players.length)}</span> · <span class="wide">Blinds </span>${eur(G.sb)} / ${eur(G.bb)}`);
+  const bal = h.stack + h.total - h.buyins * G.buyin;
+  setHTML($('sess'), `${tr.handNo(G.handNo)} · <span class="wide">${tr.balance} </span><b class="${bal > 0 ? 'up' : bal < 0 ? 'down' : ''}">${seur(bal)}</b>`);
+}
+function renderSteps() {
+  const V = rulesOf(G.variant), names = V.board ? tr.steps.board : tr.steps.draw, sub = tr.stepSub[G.variant];
+  const over = G.phase === 'over', sd = over && G.result && G.result.showdown;
+  let cur = !V.board ? (G.phase === 'draw' ? 2 : G.street === 0 ? 1 : 3) : G.street + 1;
+  if (sd) cur = names.length - 1;
+  setHTML($('steps'), names.map((n, i) => {
+    const cls = i < cur || (over && !sd && i === cur) ? 'done' : i === cur ? 'now' : '';
+    return `<li class="${cls}"${cls === 'now' ? ' aria-current="step"' : ''}><span class="sn">${i + 1}</span><span class="sl">${n}</span><span class="ss">${sub[i]}</span></li>`;
+  }).join(''));
+}
+function posBadge(i) {
+  const k = posKey(G, i);
+  if (k === 'btn') return `<span class="pos d" title="${tr.dealerTitle}">D</span>`;
+  return k === 'sb' || k === 'bb' ? `<span class="pos" title="${tr.posName[k]}">${k.toUpperCase()}</span>` : '';
+}
+function sayBadge(p, over) {
+  if (over) return p.won > 0 ? `<span class="say win">+${eur(p.won)}</span>` : '';
+  if (!p.last || p.last === 'sb' || p.last === 'bb') return '';
+  return `<span class="say ${p.last}">${p.last === 'draw' ? tr.sayDraw(p.lastAmt) : p.last === 'toss' ? tr.sayToss(p.lastAmt) : tr.say[p.last]}</span>`;
+}
+function winnersNow() { return G.phase === 'over' && G.result ? [...new Set(G.result.pots.flatMap(p => p.winners))] : []; }
+function turnSeat() { return G.phase === 'betting' ? G.toAct : G.phase === 'draw' || G.phase === 'toss' ? G.drawIdx : -1; }
+function renderSeats() {
+  const n = G.players.length, over = G.phase === 'over', sd = over && G.result && G.result.showdown, win = winnersNow(), turn = turnSeat();
+  const peeking = UI.peekHand === G.handNo;
+  for (let i = 1; i < n; i++) {
+    const p = G.players[i], el = $('seat' + i), open = (p.show || SET.open || peeking) && !p.folded && p.cards.length > 0;
+    let cards = '';
+    if (open) cards = p.cards.map(c => card(c, 'sm' + (sd && win.includes(i) ? (p.best.includes(c) ? ' win' : ' dim') : ''))).join('');
+    else if (p.cards.length && !p.folded) cards = back('sm').repeat(p.cards.length);
+    const cls = 'seat' + (el.dataset.rt ? ' rt' : '') + (turn === i ? ' turn' : '') + (p.folded ? ' folded' : '') + (win.includes(i) ? ' winner' : '') + (open ? ' open' : '')
+      + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '');
+    if (el.className !== cls) el.className = cls;
+    setHTML(el, `<div class="hc n${p.cards.length}">${cards}</div><div class="av" aria-hidden="true"><b>${initial(p.name)}</b></div><div class="plate"><span class="nm">${esc(p.name)}</span><span class="st">${eur(p.stack)}</span>${posBadge(i)}${sayBadge(p, over)}</div>`);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = G.players[i], b = $('bet' + i);
+    if (p.bet > 0 && !over) {
+      const cls = 'bet' + (p.last === 'raise' || p.last === 'bet' || p.last === 'allin' ? ' up' : '');
+      if (b.className !== cls) b.className = cls;
+      b.hidden = false; setHTML(b, `<i class="chip ${chipCls(p.bet)}"></i>${eur(p.bet)}`);
+    } else b.hidden = true;
+  }
+}
+function bannerText() {
+  const r = G.result, ws = winnersNow();
+  if (!r.showdown) return tr.wins(nm(ws[0]), eur(r.pots[0].amt));
+  if (ws.length === 1) return `${tr.wins(nm(ws[0]), eur(G.players[ws[0]].won))} · ${describe(G.players[ws[0]].score)}`;
+  return ws.map(i => tr.wins(nm(i), eur(G.players[i].won))).join(' · ');
+}
+function renderCenter() {
+  const over = G.phase === 'over', sd = over && G.result && G.result.showdown, V = rulesOf(G.variant);
+  const winCards = new Set(); if (sd) for (const i of winnersNow()) for (const c of G.players[i].best) winCards.add(c);
+  const potAmt = over ? G.result.pots.reduce((s, p) => s + p.amt, 0) : potTotal(G);
+  let h = `<div class="pot">${potChips(potAmt)}<span>${tr.pot}</span><b>${eur(potAmt)}</b></div>`;
+  if (!V.board) h += `<p class="nb">${G.phase === 'draw' ? tr.drawPhase : tr.noBoard}</p>`;
+  else {
+    h += '<div class="board">' + [[0, 1, 2], [3], [4]].map((g, gi) => `<div class="grp"><div class="cards">` + g.map(k => (k < G.board.length
+      ? card(G.board[k], (k >= UI.shownBoard ? 'deal' : '') + (sd ? (winCards.has(G.board[k]) ? ' win' : ' dim') : ''))
+      : '<span class="slot"></span>')).join('') + `</div><span class="lab">${tr.boardLab[gi]}</span></div>`).join('') + '</div>';
+    if (G.phase === 'toss') h += `<p class="nb">${tr.tossPhase}</p>`;
+  }
+  if (over) h += `<p class="banner">${bannerText()}</p>`;
+  setHTML($('center'), h);
+  UI.shownBoard = G.board.length;
+}
+function heroIn() { const h = G.players[0]; return h.cards.length > 0 && !h.folded; }
+function heroLabel() {
+  const h = G.players[0], V = rulesOf(G.variant);
+  if (!heroIn() || SET.coach === 'off' || quizOpen()) return '';
+  if (!V.board) return describe(evalCards(h.cards));
+  if (G.board.length >= 3) return describe(handScore(G.variant, h.cards, G.board));
+  return h.cards.length === 2 ? `<b>${holeTag(h.cards[0], h.cards[1])}</b><span>${tagWords(h.cards[0], h.cards[1])}</span>` : '';
+}
+/* The two own cards the numbers are worked out with. Where cards still have to be thrown away (Crazy Pineapple, Irish),
+   these are the best two, and the others count as gone. */
+function heroTwo() {
+  const h = G.players[0], V = rulesOf(G.variant);
+  if (!V.board || V.use === 'two' || h.cards.length <= 2) return { hole: h.cards.slice(), dead: [], picked: false };
+  const plan = G.board.length >= 3 ? tossNow(h, heroOpp()) : null, keep = plan ? plan.keep : preScore(h.cards).keep;
+  return { hole: [h.cards[keep[0]], h.cards[keep[1]]], dead: h.cards.filter((c, k) => k !== keep[0] && k !== keep[1]), picked: true };
+}
+/* The numbers beside your cards: the rule of thumb you can do in your head, and the exact figure next to it. */
+function oddsBox() {
+  const h = G.players[0], V = rulesOf(G.variant), nOpp = heroOpp(), rows = [], B = x => `<b>${x}</b>`;
+  if (SET.coach === 'off' || quizOpen() || G.phase === 'over' || !heroIn()) return { head: '', body: '', win: '' };
+  let head = '', note = '', eq = null, f1 = V.deck === 36 ? 3 : 2;
+  if (!V.board) {
+    if (G.street === 0) {
+      const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0, sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
+      if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
+      const od = ODDS[key];
+      if (sel.length) rows.push([tr.odDraw(sel.length), sel.length === 1 && od.outs > 0 ? `${od.outs} × 2 = ${B(num(od.outs * 2) + tr.pctSign)}` : '', B(pct(od.improve))]);
+    }
+    eq = eqNow(h, nOpp);
+  } else if (G.board.length < 3) {
+    if (V.use !== 'two') {
+      const two = heroTwo(), fo = flopOuts(two.hole, two.dead, V.deck);
+      if (two.picked) head = `${tr.odBest2}: ${cts(two.hole)}`;
+      if (fo.outs > 0) rows.push([tr.odFlop(fo.pair), `${fo.outs} × ${f1 * 3} = ${B(num(ruleOfThumb(fo.outs, 3, V.deck)) + tr.pctSign)}`, B(pct(hitProb(fo.outs, fo.unseen, 3))), tr.odFlopTip(fo.outs, fo.pair)]);
+    }
+    eq = eqNow(h, nOpp);
+  } else {
+    const n = heroNumbers(false), an = n.an; eq = n.eq;
+    if (!an) note = tr.calc;
+    else if (an.toCome <= 0) note = tr.odDone;
+    else if (an.total === 0) note = an.cat >= 4 ? tr.odMade : tr.odNoOuts;
+    else {
+      const o = an.total, u = an.unseen;
+      head = `<span title="${tr.odOutsTip}">${tr.odOuts(o, groupsText(an))}</span>${qm('outs')}`;
+      const lab = (long, short) => `<span class="l-long">${long}</span><span class="l-short">${short}</span>`;
+      rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), `${o} × ${f1} = ${B(num(ruleOfThumb(o, 1, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 1)))]);
+      if (an.toCome === 2) rows.push([lab(tr.odRiver, tr.odRiverShort), `${o} × ${f1 * 2} = ${B(num(ruleOfThumb(o, 2, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 2)))]);
+    }
+  }
+  let t = '';
+  if (rows.length) {
+    t = `<table class="o-t"><thead><tr><td></td><th scope="col">${tr.odRule}${qm('rule24')}</th><th scope="col">${tr.odExact}</th></tr></thead><tbody>`
+      + rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td></tr>`).join('') + '</tbody></table>';
+  }
+  const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0);
+  const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}"><span>${tr.odWin}</span> <b>${win}</b> <small>${tr.odWinNote(nOpp, pct(1 / (nOpp + 1), 0))}</small></p>` : '';
+  return { head, body: t || note || wl ? `<div class="odds">${t}${note ? `<p class="o-n">${note}</p>` : ''}${wl}</div>` : '', win };
+}
+function renderInfo() {
+  const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
+  const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
+  setHTML($('dockInfo'), top + od.body);
+}
+function renderDock() {
+  const h = G.players[0], over = G.phase === 'over', sd = over && G.result && G.result.showdown;
+  const picking = (G.phase === 'draw' || G.phase === 'toss') && G.drawIdx === 0;
+  const turn = picking || (G.phase === 'betting' && G.toAct === 0);
+  const fresh = UI.shownHand !== G.handNo, won = over && h.won > 0;
+  const cards = h.cards.map((c, k) => {
+    const sel = picking && UI.discard.includes(k);
+    const cls = (fresh ? 'deal' : '') + (h.folded ? ' dim' : sd && won ? (h.best.includes(c) ? ' win' : ' dim') : '');
+    const inner = card(c, cls);
+    return picking ? `<button type="button" class="pick${sel ? ' on' : ''}" data-k="${k}" aria-pressed="${sel}">${inner}${sel ? `<span class="outmark">${tr.swapMark}</span>` : ''}</button>` : inner;
+  }).join('');
+  setHTML($('dockMain'), `<div class="me${turn ? ' turn' : ''}${h.folded ? ' folded' : ''}"><span class="av" aria-hidden="true"><b>${initial(h.name)}</b></span><span class="who"><span class="nm">${esc(h.name)}</span><span class="st">${eur(h.stack)}</span></span>${posBadge(0)}${sayBadge(h, over)}</div><div class="hand n${h.cards.length}">${cards}</div>`);
+  renderInfo();
+  UI.shownHand = G.handNo;
+}
+function potSized(L, pot, f) {
+  const to = G.currentBet === 0 ? pot * f : G.currentBet + (pot + L.toCall) * f;
+  return Math.max(L.minTo, Math.min(L.maxTo, Math.round(to / G.unit) * G.unit));
+}
+function defaultBet(L, pot) {
+  const to = G.currentBet === 0 ? pot * 0.6 : (G.street === 0 && G.raises === 0 ? G.bb * 3 : G.currentBet + (pot + L.toCall) * 0.75);
+  return Math.max(L.minTo, Math.min(L.maxTo, Math.round(to / G.unit) * G.unit));
+}
+function raiseLabel(L) { const a = eur(UI.betTo); return UI.betTo >= L.allInTo ? tr.btnAllin(a) : G.currentBet === 0 ? tr.btnBet(a) : tr.btnRaise(a); }
+function raiseSub(L) { return tr.saySub[UI.betTo >= L.allInTo ? 'allin' : G.currentBet === 0 ? 'bet' : 'raise']; }
+function bl(main, sub) { return `<span class="bl"><span class="bt">${main}</span><small>${sub}</small></span>`; }
+function comingText() {                                             // what happens next when nobody has to decide
+  const V = rulesOf(G.variant);
+  if (!V.board) return (G.street === 0 ? tr.lgStreet.draw : tr.steps.draw[4]) + ' …';
+  if (G.street >= 3) return tr.steps.board[5] + ' …';
+  if (V.toss && G.street === 1 && !G.tossed) return tr.lgStreet.toss + ' …';
+  return tr.dealing;
+}
+function timeHTML() {
+  const b = canBack(), f = canFwd(), r = canReplay();
+  return `<div class="time" role="group" aria-label="${tr.tmGroup}">`
+    + `<button type="button" class="tbtn lbl" data-act="back" title="${tr.tmBackT}" aria-label="${tr.tmBackT}"${b ? '' : ' disabled'}>${ic('back')}<span>${tr.tmBack}</span></button>`
+    + `<button type="button" class="tbtn" data-act="fwd" title="${tr.tmFwdT}" aria-label="${tr.tmFwdT}"${f ? '' : ' disabled'}>${ic('fwd')}</button>`
+    + `<button type="button" class="tbtn" data-act="replay" title="${tr.tmReplayT}" aria-label="${tr.tmReplayT}"${r ? '' : ' disabled'}>${ic('replay')}</button></div>`;
+}
+function renderActions() {
+  const box = $('actions'), k = peek(), h = G.players[0], V = rulesOf(G.variant);
+  const ae = document.activeElement, fa = ae && box.contains(ae) ? ae.dataset.act || '' : '';
+  let st, main = '', note = '';
+  if (k === 'over') {
+    st = `<b>${bannerText()}</b><span>${tr.yourNet(seur(h.stack - h.start))}</span>`;
+    main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`;
+  } else if (k === 'hero' && G.phase !== 'betting') {
+    const toss = G.phase === 'toss', need = toss ? V.toss : 0;
+    st = `<b>${tr.yourTurn}</b><span>${toss ? tr.tossHint(need) : tr.drawHint}</span>`;
+    main = (SET.coach === 'show' ? `<button type="button" class="btn" data-act="suggest">${tr.drawSuggest}</button>` : '')
+      + `<button type="button" class="btn act primary" data-act="draw"${toss && UI.discard.length !== need ? ' disabled' : ''}>${toss ? tr.tossBtn(need) : tr.drawBtn(UI.discard.length)}</button>`;
+    if (UI.rewound) note = tr.rewoundHero;
+  } else if (k === 'hero') {
+    const L = legal(G, 0), pot = potTotal(G), key = [G.handNo, G.street, G.currentBet, h.bet, G.tick].join('|');
+    if (UI.turnKey !== key) { UI.turnKey = key; UI.betTo = defaultBet(L, pot); UI.warn = null; }
+    UI.betTo = Math.max(L.minTo, Math.min(L.maxTo, UI.betTo));
+    if (UI.warn) {
+      const lab = UI.warn.type === 'fold' ? tr.say.fold : tr.btnCall(eur(L.toCall));
+      st = `<b class="warnh">${tr.warnHead}</b><span>${UI.warn.text}</span>`;
+      main = `<button type="button" class="btn act primary" data-act="warnback">${tr.warnBack}</button>`
+        + `<button type="button" class="btn act${UI.warn.type === 'fold' ? ' fold' : ''}" data-act="warngo">${tr.warnGo(lab)}</button>`;
+    } else {
+      st = `<b>${tr.yourTurn}</b><span>${L.toCall > 0 ? tr.toCallLine(eur(L.toCall), eur(pot)) : tr.freeLine(eur(pot))}</span>`;
+      main = '<div class="act-main">';
+      if (L.toCall > 0) main += `<button type="button" class="btn act fold" data-act="fold">${bl(tr.say.fold, tr.saySub.fold)}<kbd>F</kbd></button><button type="button" class="btn act primary" data-act="call">${bl(tr.btnCall(eur(L.toCall)), tr.saySub.call)}<kbd>C</kbd></button>`;
+      else main += `<button type="button" class="btn act primary" data-act="check">${bl(tr.say.check, tr.saySub.check)}<kbd>C</kbd></button>`;
+      main += '</div>';
+      if (L.canRaise && L.minTo < L.maxTo) {
+        const pre = [['min', L.minTo], ['half', potSized(L, pot, 0.5)], ['two3', potSized(L, pot, 2 / 3)], ['pot', potSized(L, pot, 1)]];
+        if (G.limit === 'no') pre.push(['allin', L.maxTo]);
+        main += `<div class="raise-wrap"><div class="raise-box"><div class="rb-top"><label for="betRange">${G.currentBet === 0 ? tr.betLbl : tr.raiseLbl}</label><output id="betOut" for="betRange">${eur(UI.betTo)}</output></div>`
+          + `<input type="range" id="betRange" aria-label="${G.currentBet === 0 ? tr.betLbl : tr.raiseLbl}" min="${L.minTo}" max="${L.maxTo}" step="${G.unit}" value="${UI.betTo}">`
+          + `<div class="presets">${pre.map(([kk, v]) => `<button type="button" class="chipbtn" data-bet="${v}" title="${tr.presetTip[kk]}">${tr.presets[kk]}</button>`).join('')}</div></div>`
+          + `<button type="button" class="btn act brass" data-act="raise" id="raiseBtn">${bl(raiseLabel(L), raiseSub(L))}<kbd>R</kbd></button></div>`;
+        if (G.limit === 'pot') note = tr.potLimitNote(eur(L.maxTo));
+      } else if (L.canRaise) {                                      // one size only: fixed limit, or all the chips are just enough for the smallest raise
+        main += `<button type="button" class="btn act brass" data-act="raise" id="raiseBtn">${bl(raiseLabel(L), raiseSub(L))}<kbd>R</kbd></button>`;
+        if (G.limit === 'fixed') note = tr.fixedNote(eur(G.bb * (G.street >= 2 ? 2 : 1)));
+      } else if (L.capped) note = tr.cappedNote;
+      else if (L.locked) note = tr.lockedNote;
+      else if (L.toCall > 0) note = tr.noRaiseNote;
+      if (UI.rewound) note = (note ? note + ' ' : '') + tr.rewoundHero;
+    }
+  } else {
+    const who = turnSeat(), what = who >= 0 ? tr.waiting(nm(who)) : comingText();
+    st = UI.hold ? `<b>${UI.rewound ? tr.rewound : tr.heldMsg}</b><span>${what}</span>` : `<b>${what}</b>${h.folded ? `<span>${tr.youFolded}</span>` : ''}`;
+    main = (k === 'idle' ? '' : `<button type="button" class="btn${UI.hold ? ' primary' : ''}" data-act="hold">${UI.hold ? tr.resumeBtn : tr.holdBtn}</button>`)
+      + (h.folded ? `<button type="button" class="btn" data-act="skip">${tr.skip}</button>` : '');
+    if (UI.hold) note = tr.rewoundHint;
+  }
+  setHTML(box, `<div class="a-top"><p class="status">${st}</p>${timeHTML()}</div>` + (main ? `<div class="a-main">${main}</div>` : '') + (note ? `<p class="note">${note}</p>` : ''));
+  box.classList.toggle('myturn', k === 'hero'); box.classList.toggle('warned', k === 'hero' && !!UI.warn);
+  if (fa && !box.contains(document.activeElement)) {                // the button that had the focus was redrawn: give it back
+    const nb = box.querySelector(`[data-act="${UI.warn && k === 'hero' ? 'warnback' : fa}"]`);
+    if (nb && !nb.disabled) nb.focus();
+  }
+}
+function syncBet(fromSlider) {
+  const o = $('betOut'), r = $('betRange'), b = $('raiseBtn');
+  if (o) o.textContent = eur(UI.betTo);
+  if (r && !fromSlider) r.value = UI.betTo;
+  if (b) { const L = legal(G, 0); b.querySelector('.bt').textContent = raiseLabel(L); b.querySelector('small').textContent = raiseSub(L); }
+}
+function logLine(ev) {
+  switch (ev.t) {
+    case 'blind': return tr.lgBlind(nm(ev.i), tr.say[ev.kind], eur(ev.amt));
+    case 'act': return tr.lgAct[ev.a](nm(ev.i), eur(ev.amt)) + (ev.allin ? tr.lgAllin : '');
+    case 'street': return { head: tr.lgStreet[ev.s], cards: ev.cards };
+    case 'draw': return tr.lgDraw(nm(ev.i), ev.n);
+    case 'toss': return tr.lgToss(nm(ev.i), ev.n);
+    case 'refund': return tr.lgRefund(nm(ev.i), eur(ev.amt));
+    case 'win': return tr.lgWin(nm(ev.i), eur(ev.amt), ev.score >= 0 ? describe(ev.score) : '');
+    case 'rebuy': return tr.lgRebuy(nm(ev.i));
+    case 'talk': return { talk: tr.lgTalk(nm(ev.i), esc(ev.text)) };
+    case 'hand': return { dealt: tr.lgHand(ev.n, rulesOf(G.variant).deck) };
+  }
+  return null;
+}
+function renderLog() {
+  let s = '';
+  for (const ev of G.log) {
+    const l = logLine(ev); if (!l) continue;
+    s += typeof l === 'string' ? `<li>${l}</li>` : l.talk ? `<li class="said">${l.talk}</li>` : l.dealt ? `<li class="st dealt">${l.dealt}</li>` : `<li class="st"><b>${l.head}</b> ${cts(l.cards)}</li>`;
+  }
+  const box = $('log'); setHTML(box, s); box.scrollTop = box.scrollHeight;
+}
+function renderStrip() {
+  const el = $('strip'), h = G.players[0], V = rulesOf(G.variant); let t = '';
+  if (SET.coach !== 'off' && G.phase !== 'over' && heroIn()) {
+    if (quizOpen()) t = QUIZ && QUIZ.key === quizKey() ? `<b>${QUIZ.hello}</b>` : '';
+    else if (!V.board) t = `<b>${describe(evalCards(h.cards))}</b>`;
+    else if (G.board.length >= 3) t = `<b>${describe(handScore(G.variant, h.cards, G.board))}</b> · ${tr.tStripMore}`;
+    else { const si = startInfo(G.variant, h.cards); t = `<b>${si.tag || tr.cStart}</b> · ${tr.clsLong[si.cls]}`; }
+  }
+  el.hidden = !t;
+  setHTML(el, t ? `<span>${t}</span><span class="go">${tr.tStripGo} ↓</span>` : '');
+}
+
+/* ---------- coach ---------- */
+function sec(title, inner, term, what) { return `<section class="c-sec"><h3>${title}${term ? qm(term) : ''}</h3>${what ? `<p class="c-what">${what}</p>` : ''}${inner}</section>`; }
+function eqGet(key, fn) {
+  if (EQ[key] === undefined) {
+    const box = EQ; EQ[key] = null;
+    setTimeout(() => { if (EQ !== box || EQ[key] !== null) return; EQ[key] = fn(); if (G) { renderCoach(); renderInfo(); } }, 25);
+  }
+  return EQ[key];
+}
+/* Chance to win against random hands. Without `sync` the sum runs in a moment's time and null comes back meanwhile. */
+function eqNow(h, nOpp, sync) {
+  if (nOpp < 1) return null;
+  const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice();
+  const it = V.use === 'two' ? (hole.length >= 5 ? 320 : 700) : hole.length > 2 ? 1500 : 4000;
+  const key = [G.handNo, nOpp, hole.join('.'), board.length].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it);
+  if (sync) { if (EQ[key] == null) EQ[key] = fn(); return EQ[key]; }
+  return eqGet(key, fn);
+}
+/* Crazy Pineapple and Irish, before the cards go: which two to keep. */
+function tossNow(h, nOpp, sync) {
+  const variant = G.variant, hole = h.cards.slice(), board = G.board.slice();
+  const key = ['toss', G.handNo, nOpp, hole.join('.')].join('|'), fn = () => tossPlan(variant, hole, board, nOpp, hole.length > 3 ? 900 : 1400);
+  if (sync) { if (EQ[key] == null) EQ[key] = fn(); return EQ[key]; }
+  return eqGet(key, fn);
+}
+function tossPending() { const h = G.players[0], V = rulesOf(G.variant); return !!V.toss && G.board.length >= 3 && h.cards.length > 2; }
+/* The numbers behind the coach's view: outs and chance to win. */
+function heroNumbers(sync) {
+  const h = G.players[0], nOpp = heroOpp(), V = rulesOf(G.variant);
+  let an = null, eq = null;
+  if (tossPending()) {
+    const plan = tossNow(h, nOpp, sync);
+    if (plan) { an = analyzeOuts(G.variant, plan.options[0].cards, G.board); eq = plan.options[0].eq; }
+  } else {
+    if (V.board && G.board.length >= 3) an = analyzeOuts(G.variant, h.cards, G.board);
+    eq = eqNow(h, nOpp, sync);
+  }
+  return { h, nOpp, an, eq };
+}
+function eqHTML(eq, nOpp, nowLabel) {
+  if (nOpp < 1) return '';
+  const fair = 1 / (nOpp + 1), title = nowLabel ? tr.cEqNow(nOpp) : tr.cEq(nOpp);
+  if (eq == null) return sec(title, `<p class="c-note">${tr.calc}</p>`, 'equity', tr.what.eq);
+  const rel = eq >= fair * 1.15 ? 1 : eq <= fair * 0.85 ? -1 : 0;
+  return sec(title, `<div class="eq"><b class="big">${pct(eq, 0)}</b><div class="eq-r"><div class="meter"><i style="width:${(eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div><p class="c-note">${tr.eqNote(pct(fair, 0), rel)}</p></div></div><p class="c-small">${tr.eqSmall}</p>`, 'equity', tr.what.eq);
+}
+function poSec(an, eq) {
+  if (peek() !== 'hero' || G.phase !== 'betting') return '';
+  const L = legal(G, 0); if (L.toCall <= 0) return '';
+  const pot = potTotal(G), need = L.toCall / (pot + L.toCall); let v = '';
+  if (an && an.toCome > 0 && an.total > 0) { const have = hitProb(an.total, an.unseen, 1); v += `<p class="verdict${have >= need ? ' ok' : ''}">${tr.poOuts(pct(have), pct(need), have >= need)}</p>`; }
+  if (eq != null) { const st = eq >= need + 0.12 ? 1 : eq >= need ? 0 : -1; v += `<p class="verdict${st > 0 ? ' ok' : st === 0 ? ' mid' : ''}">${tr.poEq(pct(eq, 0), pct(need), st)}</p>`; }
+  return sec(tr.cPotOdds, `<p class="c-note">${tr.poLine(eur(L.toCall), eur(pot), eur(pot + L.toCall))}</p><p class="need">${tr.poNeed} <b class="num">${pct(need)}</b><small>${eur(L.toCall)} ÷ ${eur(pot + L.toCall)}</small></p>${v}`, 'potodds', tr.what.potodds);
+}
+/* What the coach would do right now: { move, why }. null while the numbers are still being worked out. */
+function advice(h, an, eq, nOpp) {
+  const L = legal(G, 0), pot = potTotal(G), fair = 1 / (nOpp + 1), up = G.currentBet === 0 ? 'bet' : 'raise', stay = L.toCall > 0 ? 'call' : 'check';
+  let move, why;
+  if (G.street === 0) {
+    const si = startInfo(G.variant, h.cards), pc = posClass(G, 0), raised = G.raises > 0, cheap = G.currentBet <= G.bb * 3.5, dr = !rulesOf(G.variant).board;
+    if (si.cls === 'strong') { move = L.canRaise ? up : stay; why = dr ? tr.tipDrawStrong : tr.tipPreStrong; }
+    else if (L.toCall === 0) { move = 'check'; why = tr.tipFree; }
+    else if (si.cls === 'play') {
+      if (dr) { move = cheap ? 'call' : 'fold'; why = cheap ? tr.tipDrawPlay : tr.tipPreRaised; }
+      else if (!raised) { move = pc === 'early' ? 'fold' : 'call'; why = pc === 'early' ? tr.tipPreEarly : tr.tipPreLate; }
+      else { const ok = cheap && pc !== 'early'; move = ok ? 'call' : 'fold'; why = ok ? tr.tipPreRaisedCheap : tr.tipPreRaised; }
+    } else { move = 'fold'; why = dr ? tr.tipDrawWeak : tr.tipPreWeak; }
+  } else {
+    if (eq == null) return null;
+    const need = L.toCall > 0 ? L.toCall / (pot + L.toCall) : 0;
+    const hit1 = an && an.toCome > 0 ? hitProb(an.total, an.unseen, 1) : 0;
+    if (L.toCall === 0) {
+      if (eq >= Math.max(0.5, fair * 1.6) && L.canRaise) { move = up; why = tr.tipValue; }
+      else if (an && an.toCome > 0 && an.strong >= 8) { move = 'check'; why = tr.tipDrawFree; }
+      else { move = 'check'; why = tr.tipCheck; }
+    } else if (eq >= 0.75 && eq >= fair * 2 && L.canRaise) { move = up; why = tr.tipRaiseStrong; }
+    else if (eq >= need + 0.12) { move = 'call'; why = tr.tipCallEq(pct(eq, 0), pct(need)); }
+    else if (an && an.strong > 0 && hit1 >= need) { move = 'call'; why = tr.tipCallDraw(pct(hit1), pct(need)); }
+    else { move = 'fold'; why = eq >= need ? tr.tipFoldThin(pct(eq, 0), pct(need)) : tr.tipFold(pct(need)); }
+  }
+  return { move, why };
+}
+function tipSec(h, an, eq, nOpp) {
+  if (peek() !== 'hero' || G.phase !== 'betting') return '';
+  const a = advice(h, an, eq, nOpp); if (!a) return '';
+  return `<section class="tip"><h3>${tr.cTip}</h3><p><b class="mv">${tr.sayLong[a.move]}</b>${a.why}</p><p class="c-small">${tr.tipDisclaimer}</p></section>`;
+}
+/* A warning when the move is a clear mistake by the coach's own numbers; '' otherwise. Only while the coach is showing them. */
+function blunder(type, L) {
+  if (!SET.warn || SET.coach === 'off' || quizOpen() || (type !== 'fold' && type !== 'call')) return '';
+  const h = G.players[0];
+  if (G.street === 0) {
+    const cls = startInfo(G.variant, h.cards).cls;
+    if (type === 'fold') return cls === 'strong' ? tr.warnFoldStart : '';
+    return cls === 'weak' && G.raises > 0 && L.toCall >= G.bb ? tr.warnCallWeak : '';
+  }
+  const n = heroNumbers(true); if (n.eq == null) return '';
+  const need = L.toCall / (potTotal(G) + L.toCall), fair = 1 / (n.nOpp + 1), drawing = !!(n.an && n.an.toCome > 0 && n.an.total > 0);
+  const hit1 = drawing ? hitProb(n.an.total, n.an.unseen, 1) : 0;
+  if (type === 'fold') {
+    if (n.eq >= 0.75 && n.eq >= fair * 2) return tr.warnFoldStrong(pct(n.eq, 0));
+    return n.eq >= need + 0.2 ? tr.warnFoldPrice(pct(n.eq, 0), pct(need)) : '';
+  }
+  return n.eq < need - 0.05 && !(n.an && n.an.strong > 0 && hit1 >= need) ? tr.warnCallThin(pct(n.eq, 0), pct(need), drawing) : '';
+}
+/* The joker: the coach makes this move for you. */
+function coachPlay() {
+  if (peek() !== 'hero') return;
+  const h = G.players[0];
+  if (G.phase === 'toss') { UI.discard = tossNow(h, heroOpp(), true).discard.slice(); heroDraw(); return; }
+  if (G.phase === 'draw') { UI.discard = drawPlan(h.cards).discard.slice(); heroDraw(); return; }
+  const L = legal(G, 0), n = G.street === 0 ? { an: null, eq: null, nOpp: heroOpp() } : heroNumbers(true), a = advice(h, n.an, n.eq, n.nOpp);
+  let type = a ? a.move : L.toCall > 0 ? 'fold' : 'check';
+  if (type === 'bet' || type === 'raise') {
+    if (L.canRaise) { UI.betTo = defaultBet(L, potTotal(G)); type = 'raise'; } else type = L.toCall > 0 ? 'call' : 'check';
+  }
+  heroAct(type, true);
+}
+function coachPre(h, nOpp) {
+  const V = rulesOf(G.variant), si = startInfo(G.variant, h.cards), why = [], two = h.cards.length === 2;
+  if (two) {
+    const a = h.cards[0] >> 2, b = h.cards[1] >> 2, gap = Math.abs(a - b);
+    if (a === b) why.push(tr.startWhy.pair);
+    else {
+      if (a >= 8 && b >= 8) why.push(tr.startWhy.high); else if (a <= 7 && b <= 7) why.push(tr.startWhy.low);
+      why.push((h.cards[0] & 3) === (h.cards[1] & 3) ? tr.startWhy.suited : tr.startWhy.off);
+      if (gap <= 2) why.push(tr.startWhy.conn); else if (gap >= 4) why.push(tr.startWhy.gap);
+    }
+  }
+  const s = sec(tr.cStart, `<p class="c-hand">${cts(h.cards)}${si.tag ? `<span class="tagn">${si.tag}</span>` : ''}</p>`
+    + (two ? `<p class="c-small">${tagWords(h.cards[0], h.cards[1])}. ${tr.tagNote(si.tag)}${qm('notation')}</p>` : '')
+    + `<p class="cls ${si.cls}">${tr.clsLong[si.cls]}</p>`
+    + (why.length ? `<ul class="why">${why.map(w => `<li>${w}</li>`).join('')}</ul>` : '')
+    + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : two ? `<p class="c-small">${tr.chenWhat} ${tr.chenNote(si.score)}${qm('chen')}</p><p class="c-small">${chenLine(h.cards[0], h.cards[1])}</p>` : `<p class="c-small">${tr.tossPre(h.cards.length)}</p>`)
+    + (V.deck === 36 ? `<p class="c-small">${tr.shortNote}</p>` : '')
+    + `<p class="c-note">${tr.posLine(tr.posName[posKey(G, 0)], tr.posHint[posClass(G, 0)])}${qm('position')}</p><p class="c-small">${tr.posWhat[posKey(G, 0)]}</p>`, 'holecards', tr.what.start);
+  const eq = eqNow(h, nOpp);
+  return s + becomeSec() + eqHTML(eq, nOpp) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
+}
+/* the Chen score of two cards as a sum, part by part */
+function chenLine(c1, c2) {
+  const cp = chenParts(c1, c2), n1 = x => num(x, x % 1 ? 1 : 0);
+  const parts = cp.parts.map(([k, p, x]) => (k === 'high' ? tr.chen.high(tr.rank1[x], n1(p)) : k === 'pair' ? tr.chen.pair(n1(p)) : k === 'suited' ? tr.chen.suited : k === 'gap' ? tr.chen.gap(x, n1(-p)) : tr.chen.close));
+  return `${tr.chenSum} ${parts.join(' · ')}${cp.raw !== cp.sum ? ' · ' + tr.chen.up : ''} = <b>${cp.sum}</b>`;
+}
+/* What can these cards still become? Every kind of hand that is still possible, drawn with the cards that are there
+   and the cards that are missing, and how often you end up with exactly that. */
+function becomeData() {
+  const V = rulesOf(G.variant); if (!V.board || G.board.length >= 5 || !heroIn()) return null;
+  const two = heroTwo(), variant = G.variant, board = G.board.slice(), omaha = V.use === 'two';
+  const key = ['bc', G.handNo, two.hole.join('.'), board.length, two.dead.join('.')].join('|'), fn = () => becomeInfo(variant, two.hole, board, two.dead, omaha ? 2500 : 40000);
+  if (omaha) return { info: eqGet(key, fn), two };                  // Omaha takes a moment: worked out after the page is drawn
+  if (EQ[key] == null) EQ[key] = fn();
+  return { info: EQ[key], two };
+}
+function becomeSec() {
+  const d = becomeData(); if (!d) return '';
+  const open = SET.become, V = rulesOf(G.variant);
+  const head = `<h3><span>${tr.bcTitle}${qm('draw')}</span><button type="button" class="link" data-act="bctoggle" aria-expanded="${open}">${open ? tr.bcHide : tr.bcShow}</button></h3>`;
+  if (!open) return `<section class="c-sec become">${head}</section>`;
+  if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
+  const info = d.info, mine = new Set(G.players[0].cards);
+  const row = r => {
+    const st = r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.fit ? ', ' + tr.bcFit(r.fit) : r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : '';
+    const pic = !r.pic ? '' : `<div class="bc-p">${r.eg ? `<span class="or">${tr.bcEg}</span>` : ''}` + r.pic.map(x => (x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x))).join('')
+      + (r.alts.length ? `<span class="or">${tr.bcOr}</span>` + r.alts.map(ghost).join('') : '') + '</div>';
+    const p = info.exact ? (r.p >= 0.00995 ? pct(r.p, 1) : r.p >= 0.00005 ? pct(r.p, 2) : '&lt; ' + pct(0.0001, 2)) : r.p < 0.001 ? '&lt; ' + pct(0.001, 1) : '≈ ' + pct(r.p, r.p < 0.0995 ? 1 : 0);
+    return `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${st}</span><em>${p}</em></div>${pic}<i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
+  };
+  return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro}</p>`
+    + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
+    + (d.two.picked ? `<p class="c-small">${tr.bestTwo(cts(d.two.hole))}</p>` : '')
+    + `<ol class="bc">${info.rows.map(row).join('')}</ol>`
+    + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
+    + `<p class="c-small">${V.use === 'two' && G.board.length < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : tr.bcEst(num(info.n))}</p></section>`;
+}
+function formula(o, u, two) { return two ? `1 − ${u - o}/${u} × ${u - o - 1}/${u - 1}` : `${o} ÷ ${u}`; }
+function tossSec(h, plan) {
+  if (!plan) return sec(tr.cToss, `<p class="c-note">${tr.calc}</p>`);
+  const rows = plan.options.map((o, k) => `<tr${k === 0 ? ' class="best"' : ''}><td class="cs">${cts(o.cards)}${k === 0 ? `<span class="mark">${tr.tossBestMark}</span>` : ''}<small>${describe(o.score)}</small></td><td class="n">${pct(o.eq, 0)}</td></tr>`).join('');
+  return sec(tr.cToss, `<table class="toss"><tr><th>${tr.tossKeep}</th><th>${tr.tossChance}</th></tr>${rows}</table><p class="c-small">${tr.tossNote}</p>`);
+}
+function coachPost(h, nOpp) {
+  const V = rulesOf(G.variant), pre = tossPending(), plan = pre ? tossNow(h, nOpp) : null;
+  if (pre && !plan) return sec(tr.cHand, `<p class="c-hand">${describe(handScore(G.variant, h.cards, G.board))}</p>`) + tossSec(h, null);
+  const hole = pre ? plan.options[0].cards : h.cards, an = analyzeOuts(G.variant, hole, G.board), f1 = an.deck === 36 ? 3 : 2, f2 = f1 * 2;
+  let s = sec(tr.cHand, `<p class="c-hand">${describe(an.score)}</p>` + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : '')
+    + (pre ? `<p class="c-small">${tr.bestTwo(cts(hole))}</p>` : '') + (an.deck === 36 ? `<p class="c-small">${tr.shortNote}</p>` : ''));
+  if (pre) s += tossSec(h, plan);
+  s += becomeSec();
+  if (an.toCome <= 0) s += sec(tr.cOuts, `<p class="c-note">${tr.riverDone}</p>`, 'outs');
+  else if (an.total === 0) s += sec(tr.cOuts, `<p class="c-note">${an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs', tr.what.outs);
+  else {
+    let rows = an.groups.map(g => `<tr><td>${tr.catShort[g.cat]}${g.cat === 4 ? `<small>${g.ranks >= 2 ? tr.oesd : tr.gutshot}</small>` : g.cat === 1 ? `<small>${tr.overcards}</small>` : ''}</td><td class="n">${g.cards.length}</td><td class="cs">${cts(g.cards)}</td></tr>`).join('');
+    if (an.groups.length > 1) rows += `<tr class="sum"><td>${tr.together}</td><td class="n">${an.total}</td><td></td></tr>`;
+    for (const g of an.side) rows += `<tr class="side"><td>${tr.catShort[g.cat]}<small>${tr.sideLab}</small></td><td class="n">${g.cards.length}</td><td class="cs">${cts(g.cards)}</td></tr>`;
+    s += sec(tr.cOuts, `<table class="outs">${rows}</table><p class="c-small">${an.side.length ? tr.sideNote + ' ' : ''}${tr.outsNote(an.unseen, an.deck)}</p>`, 'outs', tr.what.outs);
+    const o = an.total, u = an.unseen, two = an.toCome === 2, r2 = ruleOfThumb(o, 2, an.deck), e2 = hitProb(o, u, 2);
+    let t = `<table class="odds"><tr><th></th><th>${tr.thRule}</th><th>${tr.thExact}</th></tr>`
+      + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${o} × ${f1} = <b class="num">${num(ruleOfThumb(o, 1, an.deck))}${tr.pctSign}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
+    if (two) t += `<tr><td>${tr.byRiver}</td><td>${o} × ${f2} = <b class="num">${num(r2)}${tr.pctSign}</b></td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
+    s += sec(tr.cHit, t + '</table>' + (two ? `<p class="c-small">${r2 - e2 * 100 >= 3 ? tr.rule4High(f2) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
+  }
+  const eq = pre ? plan.options[0].eq : eqNow(h, nOpp);
+  return s + eqHTML(eq, nOpp) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
+}
+function coachDraw(h, nOpp) {
+  let s = sec(tr.cHand, `<p class="c-hand">${describe(evalCards(h.cards))}</p>`);
+  if (G.street === 0) {
+    const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0;
+    const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
+    if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
+    const od = ODDS[key]; let rows = '';
+    for (let c = 8; c >= 0; c--) if (od.byCat[c] > 0.00005) rows += `<tr><td>${tr.catShort[c]}</td><td>${pct(od.byCat[c], od.byCat[c] < 0.01 ? 2 : 1)}</td></tr>`;
+    rows += `<tr class="sum"><td>${tr.improve}</td><td>${pct(od.improve)}</td></tr>`;
+    s += sec(tr.cPlan, `<p>${tr.planKinds[plan.kind]}</p>` + (plan.discard.length ? `<p class="c-note">${cts(plan.discard.map(k => h.cards[k]))} ${tr.swapMark}</p>` : ''));
+    s += sec(tr.cDrawOdds(sel.length), `<table class="dist">${rows}</table>`
+      + (sel.length === 1 && od.outs > 0 ? `<p class="c-note">${tr.drawRule(od.outs, num(od.outs * 2) + tr.pctSign, pct(od.outs / 47))}</p>` : '')
+      + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
+  }
+  const eq = eqNow(h, nOpp);
+  return s + eqHTML(eq, nOpp, G.street === 0) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
+}
+function coachOver() {
+  const r = G.result, h = G.players[0];
+  const cn = sc => (catOf(sc) === 9 ? tr.cat[9] : tr.catShort[catOf(sc)]);
+  let s = `<p class="c-res">${bannerText()}</p>`;
+  if (r.showdown) {
+    s += '<ol class="sd">' + r.order.map(i => {
+      const p = G.players[i];
+      return `<li class="${p.won > 0 ? 'w' : ''}"><span class="who">${nm(i)}</span><span>${cts(p.cards)}</span><span>${describe(p.score)}</span>${p.won > 0 ? `<span class="amt">+${eur(p.won)}</span>` : ''}</li>`;
+    }).join('') + '</ol>';
+    const top = G.players[r.order[0]];
+    if (!h.folded && top !== h && h.score < top.score) s += `<p class="c-note">${(top.score >> 20) !== (h.score >> 20) ? tr.beats(cn(top.score), cn(h.score)) : tr.sameCat}</p>`;
+    if (r.pots.length > 1) s += `<p class="c-small">${tr.sidePots}</p>`;
+  } else s += `<p class="c-note">${tr.uncontested}</p>`;
+  return sec(tr.cResult, s + `<p class="net">${tr.yourNet(seur(h.stack - h.start))}</p>`);
+}
+function renderCoach() {
+  if (!G) return;
+  const h = G.players[0], over = G.phase === 'over', nOpp = heroOpp(), V = rulesOf(G.variant);
+  setHTML($('coachHead'), `<span class="c-kicker">${tr.coach}</span><span class="c-stage">${tr.stageName[stageKey()]}${!over && !h.folded && nOpp > 0 ? ' · ' + tr.oppN(nOpp) : ''}</span>`);
+  let quiz = '', qv = '', body;
+  if (over) body = (SET.coach === 'off' ? `<p class="c-off">${tr.coachOffMsg}</p>` : '') + coachOver();
+  else if (SET.coach === 'off') body = `<p class="c-off">${tr.coachOffMsg}</p>`;
+  else if (!heroIn()) body = `<p class="c-off">${tr.watchMsg}</p>`;
+  else {
+    if (SET.coach === 'quiz') { ensureQuiz(); quiz = quizHTML(QUIZ, 'q'); qv = QUIZ.key + '#' + QUIZ.ver + '#' + LANG; }
+    if (quizOpen()) body = `<p class="c-off">${tr.qWaiting}</p>`;
+    else body = !V.board ? coachDraw(h, nOpp) : G.board.length < 3 ? coachPre(h, nOpp) : coachPost(h, nOpp);
+  }
+  const qe = $('coachQuiz');
+  if (qe.__v !== qv) { qe.innerHTML = quiz; qe.__v = qv; }
+  setHTML($('coachBody'), body);
+  setHTML($('coachStats'), STATS.total ? `<span>${tr.statLine(STATS.right, STATS.total, STATS.streak)}</span><button type="button" class="link" data-act="statreset">${tr.statReset}</button>` : '');
+}
+
+/* ---------- questions (quiz in the game, and drills) ---------- */
+function groupsText(an) { return an.groups.map(g => `${tr.catShort[g.cat]} (${g.cards.length})`).join(' + '); }
+function outsQ(an) {
+  const sideN = an.side.reduce((s, g) => s + g.cards.length, 0);
+  return { input: 'int', text: tr.qOuts, hint: tr.qOutsHint(an.groups.map(g => tr.catShort[g.cat]).join(', ')),
+    ok: v => v === an.total || (sideN > 0 && v === an.total + sideN) || (an.strong > 0 && v === an.strong),
+    sol: tr.qOutsSol(an.total, groupsText(an)) + ' ' + cts(an.groups.flatMap(g => g.cards))
+      + (sideN ? tr.qOutsSide(an.total + sideN, an.side.map(g => `${tr.catShort[g.cat]} (${g.cards.length})`).join(' + ')) : '') };
+}
+function probQ(an) {
+  const two = an.toCome >= 2, o = an.total, f = (two ? 2 : 1) * (an.deck === 36 ? 3 : 2), rule = ruleOfThumb(o, an.toCome, an.deck), ex = hitProb(o, an.unseen, an.toCome);
+  const lo = Math.min(rule, ex * 100) - 3, hi = Math.max(rule, ex * 100) + 3;
+  return { input: 'pct', text: two ? tr.qProb2 : tr.qProb1, hint: two ? tr.qProbHint2(f) : tr.qProbHint1(f), ok: v => v >= lo && v <= hi,
+    sol: tr.qProbSol(o, f, num(rule) + tr.pctSign, pct(ex), formula(o, an.unseen, two)) };
+}
+function handQ(score, v) {
+  const c = catId(v, score);
+  return { input: 'choice', text: tr.qHand, hint: tr.qHandHint, choices: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, tr.catShort[x]]), ok: x => +x === c, sol: describe(score, v) + '.' };
+}
+function startQ(si) {
+  return { input: 'choice', text: tr.qStart, hint: tr.qStartHint, choices: ['strong', 'play', 'weak'].map(x => [x, tr.cls[x]]), ok: v => v === si.cls,
+    sol: tr.clsLong[si.cls] + '.' + (si.tag && si.raw === si.score ? ' ' + tr.chenNote(si.score) : '') };   // the Chen score as it stands only with two cards
+}
+function quizKey() { const h = G.players[0]; return rulesOf(G.variant).board ? [G.handNo, G.street, h.cards.length].join('|') : G.handNo + '|' + h.cards.join('.'); }
+/* Is a question waiting for an answer? Then nothing on the page may give the answer away. */
+function quizOpen() {
+  if (SET.coach !== 'quiz' || !G || G.phase === 'over' || !heroIn()) return false;
+  return !(QUIZ && QUIZ.key === quizKey() && QUIZ.done);
+}
+function ensureQuiz() {
+  const key = quizKey(); if (QUIZ && QUIZ.key === key) return;
+  if (QDONE[key]) { QUIZ = QDONE[key]; return; }                    // answered before, then stepped back: no need to ask again
+  const h = G.players[0], name = esc(h.name), V = rulesOf(G.variant); let items, hello;
+  if (!V.board) { items = [handQ(evalCards(h.cards), G.variant)]; hello = tr.qHelloHand(name); }
+  else if (G.board.length < 3) { items = [startQ(startInfo(G.variant, h.cards))]; hello = tr.qHelloStart(name); }
+  else {
+    const an = tossPending() ? null : analyzeOuts(G.variant, h.cards, G.board);
+    if (an && an.total > 0 && an.toCome > 0) { items = [outsQ(an), probQ(an)]; hello = tr.qHelloProb(name); }
+    else { items = [handQ(handScore(G.variant, h.cards, G.board), G.variant)]; hello = tr.qHelloHand(name); }
+  }
+  QUIZ = { key, items, hello, done: false, hint: false, ver: 0 };
+}
+function quizHTML(Q, idp) {
+  let s = `<div class="quiz${Q.done ? ' done' : ''}">` + (Q.hello ? `<p class="q-hello">${Q.hello}</p>` : '');
+  Q.items.forEach((q, k) => {
+    s += `<div class="q-item${!Q.done ? '' : q.res === true ? ' ok' : q.res === false ? ' no' : ''}">`;
+    if (q.input === 'choice') {
+      s += `<p class="q-text">${q.text}</p><div class="choices" role="group">` + q.choices.map(([v, lab]) => `<button type="button" class="chipbtn${String(q.val) === String(v) ? ' on' : ''}" data-q="${k}" data-v="${v}"${Q.done ? ' disabled' : ''}>${lab}</button>`).join('') + '</div>';
+    } else {
+      s += `<label class="q-text" for="${idp}${k}">${q.text}</label><span class="q-in"><input id="${idp}${k}" data-q="${k}" type="text" inputmode="decimal" autocomplete="off" value="${esc(q.val == null ? '' : q.val)}"${Q.done ? ' disabled' : ''}>${q.input === 'pct' ? '<span>%</span>' : ''}</span>`;
+    }
+    if (Q.done) s += `<p class="q-sol"><b>${q.res === true ? tr.qRight : q.res === false ? tr.qWrong : tr.qSolved}</b> ${q.sol}</p>`;
+    else if (Q.hint) s += `<p class="q-hint">${q.hint}</p>`;
+    s += '</div>';
+  });
+  if (!Q.done) s += `<div class="q-actions"><button type="button" class="btn primary" data-act="qcheck">${tr.qCheck}</button><button type="button" class="btn" data-act="qhint">${tr.qHintBtn}</button><button type="button" class="btn ghost" data-act="qshow">${tr.qShow}</button></div>`;
+  return s + '</div>';
+}
+function grade(Q, scored) {
+  if (!Q || Q.done) return;
+  for (const q of Q.items) {
+    if (!scored) { q.res = null; continue; }
+    const raw = q.val == null ? '' : String(q.val).trim();
+    const v = q.input === 'choice' ? raw : parseFloat(raw.replace(',', '.'));
+    q.res = raw !== '' && !(q.input !== 'choice' && isNaN(v)) && !!q.ok(v);
+    STATS.total++;
+    if (q.res) { STATS.right++; STATS.streak++; if (STATS.streak > STATS.best) STATS.best = STATS.streak; } else STATS.streak = 0;
+  }
+  Q.done = true; Q.ver++; if (Q.key) QDONE[Q.key] = Q; save();
+}
+function wireQuiz(root, getQ, redraw) {
+  root.addEventListener('input', e => { const Q = getQ(), k = e.target.dataset.q; if (Q && !Q.done && k !== undefined && e.target.tagName === 'INPUT') Q.items[k].val = e.target.value; });
+  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.dataset.q !== undefined) { e.preventDefault(); grade(getQ(), true); redraw(); } });
+  root.addEventListener('click', e => {
+    const Q = getQ(); if (!Q) return;
+    const c = e.target.closest('[data-q][data-v]');
+    if (c) { if (!Q.done) { Q.items[c.dataset.q].val = c.dataset.v; Q.ver++; redraw(); } return; }
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'qcheck') { grade(Q, true); redraw(); }
+    else if (b.dataset.act === 'qshow') { grade(Q, false); redraw(); }
+    else if (b.dataset.act === 'qhint') { Q.hint = !Q.hint; Q.ver++; redraw(); }
+  });
+}
+function sceneRow(lab, cs, mark) { return cs.length ? `<div><span class="lab">${lab}</span><div class="cards">${cs.map(c => card(c, mark ? mark(c) : '')).join('')}</div></div>` : ''; }
+function sceneHTML(hole, board, best) {
+  const m = best ? c => (best.includes(c) ? 'win' : 'dim') : null;
+  return `<div class="scene mini">${sceneRow(tr.drYour, hole, m)}${sceneRow(tr.drBoard, board, m)}</div>`;
+}
+function newDrill() {                                               // drills follow the rules of Texas Hold'em, whatever is being played
+  let type = UI.drillType; if (type === 'all') type = ['outs', 'outs', 'name', 'wins', 'pot', 'order'][(Math.random() * 6) | 0];
+  const D = { type, scene: '', sceneDone: '', items: [], hello: '', done: false, hint: false, ver: 0 }, HE = 'holdem';
+  if (type === 'outs') {
+    const nb = Math.random() < 0.6 ? 3 : 4;
+    const sc = genOutsScenario(DRAW_KINDS[(Math.random() * DRAW_KINDS.length) | 0], nb) || genOutsScenario('flush', nb);
+    D.scene = sceneHTML(sc.hole, sc.board) + `<p class="c-note">${nb === 3 ? tr.drFlopNote : tr.drTurnNote}</p>`;
+    D.items = [outsQ(sc.an), probQ(sc.an)];
+  } else if (type === 'name') {
+    const sc = genHandName(), q = handQ(sc.score, HE);
+    q.text = tr.drNameQ; q.sol = tr.drNameSol(describe(sc.score, HE));
+    D.scene = sceneHTML(sc.hole, sc.board); D.sceneDone = sceneHTML(sc.hole, sc.board, sc.best); D.items = [q];
+  } else if (type === 'wins') {
+    const sc = genWhoWins();
+    D.scene = `<div class="scene mini">${sceneRow(tr.drA, sc.a)}${sceneRow(tr.drB, sc.b)}${sceneRow(tr.drBoard, sc.board)}</div>`;
+    D.items = [{ input: 'choice', text: tr.drWinsQ, hint: tr.qHandHint, choices: [['a', 'A'], ['b', 'B'], ['split', tr.drSplit]], ok: v => v === sc.winner,
+      sol: `A: ${describe(sc.fa.score, HE)}. B: ${describe(sc.fb.score, HE)}. ${sc.winner === 'a' ? tr.drWinA : sc.winner === 'b' ? tr.drWinB : tr.drWinS}` }];
+  } else if (type === 'pot') {
+    const sc = genPotOdds(BLINDS[SET.blind][0]), g = tr.gloss.find(x => x.k === 'potodds');
+    D.scene = sceneHTML(sc.hole, sc.board) + `<p class="c-note">${tr.drTurnNote}</p>`;
+    D.items = [{ input: 'choice', text: tr.drPotQ(eur(sc.pot), eur(sc.bet)), hint: g.d, choices: [['call', tr.say.call], ['fold', tr.say.fold]], ok: v => (v === 'call') === sc.call,
+      sol: tr.drPotSol(sc.an.total, pct(sc.have), eur(sc.bet), eur(sc.pot + 2 * sc.bet), pct(sc.need), sc.call) }];
+  } else {
+    const a = (Math.random() * 9) | 0; let b = (Math.random() * 8) | 0; if (b >= a) b++;
+    D.items = [{ input: 'choice', text: tr.drOrderQ, hint: tr.hdIntro, choices: [[a, tr.cat[a]], [b, tr.cat[b]]], ok: v => +v === Math.max(a, b), sol: tr.beats(tr.cat[Math.max(a, b)], tr.cat[Math.min(a, b)]) }];
+  }
+  DRILL = D; renderDrill();
+}
+function renderDrill() {
+  const D = DRILL; if (!D) return;
+  $('drillBody').innerHTML = `<p class="c-note">${tr.drIntro}</p><div class="seg wrap" role="group">`
+    + ['all', 'outs', 'name', 'wins', 'pot', 'order'].map(t => `<button type="button" data-dtype="${t}" aria-pressed="${UI.drillType === t}">${tr.drTypes[t]}</button>`).join('') + '</div>'
+    + (D.done && D.sceneDone ? D.sceneDone : D.scene) + quizHTML(D, 'd')
+    + (D.done ? `<div class="q-actions"><button type="button" class="btn primary" data-act="dnext">${tr.drNext}</button></div>` : '')
+    + `<p class="score">${tr.drScore(STATS.right, STATS.total, STATS.streak, STATS.best)}</p>`;
+  const nx = $('drillBody').querySelector('[data-act="dnext"]'); if (nx) nx.focus();
+}
+
+/* ---------- dialogs ---------- */
+function openDlg(id) {
+  const d = $(id); if (d.open) return;
+  setPaused(true);
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+}
+function closeDlg(id) { const d = $(id); if (!d.open) return; if (d.close) d.close(); else { d.removeAttribute('open'); if (!anyDlgOpen() && !UI.hold) setPaused(false); } }
+const TERMS = {
+  pre: ['blinds', 'button', 'position', 'call', 'raise', 'fold', 'limp'], flop: ['flop', 'outs', 'rule24', 'potodds', 'check', 'bet', 'flushdraw', 'oesd'],
+  turn: ['turn', 'outs', 'rule24', 'exact', 'potodds', 'allin'], river: ['river', 'showdown', 'kicker', 'bluff', 'nuts'], over: ['showdown', 'kicker', 'split', 'sidepot', 'button'],
+  toss: ['toss', 'flop', 'outs', 'potodds'], d1: ['blinds', 'draw', 'call', 'raise', 'fold'], draw: ['draw', 'standpat', 'outs'], d2: ['showdown', 'bluff', 'kicker']
+};
+const VTERM = { limit: 'fixedlimit', short: 'shortdeck', pineapple: 'toss', irish: 'toss', omaha: 'limit', omaha5: 'limit' };
+function explainHTML() {
+  const h = G.players[0], k = peek(), st = stageKey(), pot = potTotal(G), V = rulesOf(G.variant);
+  const blk = (t, inner) => `<section class="ex"><h3>${t}</h3>${inner}</section>`;
+  let s = blk(tr.exWhere, `<p><b>${tr.vname[G.variant]} · ${tr.stageName[st]}.</b> ${tr.stageText[st]}</p>`);
+  const who = turnSeat();
+  s += blk(tr.exWho, `<p><b>${who === 0 ? tr.exTurnYou : who > 0 ? tr.exTurnOther(nm(who)) : tr.exTurnNone}</b> ${tr.exOrder}</p>`);
+  if (G.phase !== 'over') {
+    let m = tr.exPot(eur(pot)) + ' ' + (G.phase === 'betting' && G.currentBet > 0 ? tr.exCur(eur(G.currentBet), eur(h.bet)) : tr.exCurNone);
+    if (k === 'hero' && G.phase === 'betting') { const L = legal(G, 0); if (L.toCall > 0) m += ' ' + tr.exToCall(eur(L.toCall)); }
+    s += blk(tr.exMoney, `<p>${m}</p>`);
+  }
+  if (k === 'hero' && G.phase === 'betting') {
+    const L = legal(G, 0), fixed = G.limit === 'fixed' ? tr.fixedNote(eur(G.bb * (G.street >= 2 ? 2 : 1))) : ''; let o = '<dl class="opts">';
+    if (L.toCall > 0) o += `<dt>${tr.say.fold}</dt><dd>${tr.exOptFold}</dd><dt>${tr.btnCall(eur(L.toCall))}</dt><dd>${tr.exOptCall(eur(L.toCall))}</dd>`;
+    else o += `<dt>${tr.say.check}</dt><dd>${tr.exOptCheck}</dd>`;
+    if (L.canRaise) o += G.currentBet === 0 ? `<dt>${tr.say.bet}</dt><dd>${fixed || tr.exOptBet(eur(L.minTo), eur(L.maxTo))}</dd>` : `<dt>${tr.say.raise}</dt><dd>${fixed || tr.exOptRaise(eur(L.minTo), eur(L.maxTo))}</dd>`;
+    else if (L.capped) o += `<dt>${tr.say.raise}</dt><dd>${tr.cappedNote}</dd>`;
+    s += blk(tr.exOptions, o + '</dl>');
+  } else if (k === 'hero') s += blk(tr.exOptions, `<p>${G.phase === 'toss' ? tr.exOptToss(V.toss) : tr.exOptDraw}</p>`);
+  else if (G.phase !== 'over' && !h.folded) s += blk(tr.exOptions, `<p>${tr.exOptLater}</p>`);
+  let hd;
+  if (!heroIn()) hd = tr.exHandOut;
+  else if (quizOpen()) hd = tr.exHandHidden;
+  else if (V.board && G.board.length < 3) hd = tr.exHandPre(cts(h.cards), tr.clsLong[startInfo(G.variant, h.cards).cls]);
+  else {
+    hd = tr.exHandLine(cts(h.cards), describe(handScore(G.variant, h.cards, G.board)));
+    if (V.board && G.phase !== 'over' && (h.cards.length === 2 || V.use === 'two')) {
+      const an = analyzeOuts(G.variant, h.cards, G.board);
+      if (an.total > 0 && an.toCome > 0) {
+        const f = (an.toCome === 2 ? 2 : 1) * (an.deck === 36 ? 3 : 2);
+        hd += ' ' + tr.exOutsLine(an.total, `${an.total} × ${f} = ${num(ruleOfThumb(an.total, an.toCome, an.deck))}${tr.pctSign}`, pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2);
+      }
+    }
+  }
+  s += blk(tr.exHand, `<p>${hd}</p>`);
+  s += blk(tr.exSeats, `<p>${tr.exSeatsLine(nm(G.button), nm(G.sbPos), eur(G.sb), nm(G.bbPos), eur(G.bb))} ${tr.posLine(tr.posName[posKey(G, 0)], tr.posHint[posClass(G, 0)])}</p>`);
+  s += blk(tr.exStyles, `<ul class="styles">${G.players.slice(1).map(p => `<li><b>${esc(p.name)}</b> ${tr.botType[p.style.type]}.${SET.banter ? ` <i>${tr.botTalk[p.style.voice]}</i>` : ''}</li>`).join('')}</ul><p class="c-small">${tr.suLevel}: ${tr.suLevels[SET.level]}.</p>`);
+  const terms = (TERMS[st] || []).slice(); if (VTERM[G.variant] && !terms.includes(VTERM[G.variant])) terms.unshift(VTERM[G.variant]);
+  s += blk(tr.exTerms, `<div class="terms">${terms.map(kk => `<button type="button" class="chipbtn" data-term="${kk}">${tr.gloss.find(x => x.k === kk).t}</button>`).join('')}<button type="button" class="chipbtn" data-ref="rules">${tr.refTabs.rules}: ${tr.vname[G.variant]}</button></div>`);
+  return s;
+}
+function openExplain() { if (!G) return; $('explainBody').innerHTML = explainHTML(); $('askOut').hidden = true; $('askNote').textContent = ''; openDlg('dlgExplain'); }
+
+/* ---------- looking things up: rules, ranking, hands and odds, glossary ---------- */
+const HAND_EX = ['As Jd 9h 6c 3s', 'Ts Th Ad 8c 3s', 'Js Jd 4h 4c As', '8s 8h 8d Kc 3s', '9c 8d 7s 6h 5c', 'Ad Jd 8d 6d 2d', 'Ks Kh Kd 4c 4s', 'Qs Qh Qd Qc 7s', '9h 8h 7h 6h 5h', 'As Ks Qs Js Ts'];
+const HAND_EXS = ['As Jd 9h 8c 6s', 'Ts Th Ad 8c 6s', 'Js Jd 7h 7c As', '8s 8h 8d Kc 6s', 'Tc 9d 8s 7h 6c', 'Ad Jd 9d 8d 6d', 'Ks Kh Kd 7c 7s', 'Qs Qh Qd Qc 7s', 'Th 9h 8h 7h 6h', 'As Ks Qs Js Ts'];   // short deck: nothing below a six
+const HAND_KEY = [1, 2, 4, 3, 5, 5, 5, 4, 5, 5];
+function openRef(tab, arg) {
+  UI.refTab = REF_TABS.includes(tab) ? tab : SET.refTab;
+  UI.refGame = G ? G.variant : 'holdem'; UI.glossTerm = arg || ''; UI.catOpen = '';
+  renderRef(); openDlg('dlgRef');
+  const hit = UI.glossTerm && $('g-' + UI.glossTerm); if (hit) hit.scrollIntoView({ block: 'center' });
+}
+function openHands() { openRef('rank'); }
+function openGloss(term) { openRef('gloss', term); }
+function renderRef(keep) {
+  const tabs = $('refTabs'), b = $('refBody'), y = b.scrollTop, cur = UI.refTab;
+  tabs.innerHTML = REF_TABS.map(t => `<button type="button" role="tab" id="tab-${t}" data-tab="${t}" aria-selected="${t === cur}" aria-controls="refBody" tabindex="${t === cur ? 0 : -1}">${tr.refTabs[t]}</button>`).join('');
+  b.setAttribute('role', 'tabpanel'); b.setAttribute('aria-labelledby', 'tab-' + cur);
+  b.className = 'dlg-body ref-' + cur;
+  b.innerHTML = cur === 'rules' ? rulesHTML() : cur === 'rank' ? rankHTML() : cur === 'combos' ? combosHTML() : glossHTML();
+  b.scrollTop = keep ? y : 0;
+}
+function gameSelect(label) {
+  return `<div class="f inline"><label for="refGame">${label}</label><select id="refGame">`
+    + VARIANT_KEYS.map(v => `<option value="${v}"${v === UI.refGame ? ' selected' : ''}>${tr.vname[v]}${G && v === G.variant ? ' · ' + tr.rulesNow : ''}</option>`).join('') + '</select></div>';
+}
+function rulesHTML() {
+  const v = UI.refGame, R = tr.rulesV[v], base = R.like ? tr.rulesV[R.like] : R, lead = x => x.replace(/^([^:.]{2,12}): /, '<b>$1:</b> ');
+  const steps = R.five ? base.s.map(x => x.replace(/4 (verdeckte|cards face down)/, '5 $1')) : base.s;
+  let s = gameSelect(tr.rulesPick) + `<p class="lead">${tr.vdesc[v]}</p>`
+    + `<section class="rsec"><h3>${tr.rulesHand}</h3><ol class="rsteps">${steps.map(x => `<li>${lead(x)}</li>`).join('')}</ol></section>`
+    + `<section class="rsec"><h3>${tr.rulesSpecial}</h3><ul class="notes">${R.n.map(x => `<li>${x}</li>`).join('')}</ul></section>`;
+  for (const part of tr.rules) s += `<section class="rsec"><h3>${part.h}</h3>${part.p ? part.p.map(x => `<p>${x}</p>`).join('') : `<ul class="notes">${part.l.map(x => `<li>${lead(x)}</li>`).join('')}</ul>`}</section>`;
+  return s;
+}
+function curCat() {                                                 // the kind of hand you hold right now; -1 when that must not be given away
+  if (!G || SET.coach === 'off' || quizOpen() || G.phase === 'over' || !heroIn()) return -1;
+  const h = G.players[0], V = rulesOf(G.variant);
+  if (V.board && G.board.length < 3) return -1;
+  return catOf(handScore(G.variant, h.cards, G.board), G.variant);
+}
+function rankHTML() {
+  const v = UI.refGame, V = rulesOf(v), short = V.deck === 36, five = !V.board;
+  const arr = five ? HAND_N5 : short ? HAND_N7S : HAND_N7, tot = arr.reduce((a, b) => a + b, 0), ex = short ? HAND_EXS : HAND_EX;
+  const order = short ? [9, 8, 7, 5, 6, 4, 3, 2, 1, 0] : [9, 8, 7, 6, 5, 4, 3, 2, 1, 0], cur = G && v === G.variant ? curCat() : -1;
+  let s = gameSelect(tr.suVariant) + `<p class="c-note">${tr.hdIntro}</p><ol class="hands">`;
+  order.forEach((c, k) => {
+    s += `<li class="${c === cur ? 'cur' : ''}"><span class="hn">${k + 1}</span><div class="hx">${parseCards(ex[c]).map((x, i) => card(x, 'sm' + (i < HAND_KEY[c] ? '' : ' dim'))).join('')}</div>`
+      + `<div class="ht"><b>${tr.cat[c]}</b>${tr.catAlt[c] ? ` <small>${tr.catAlt[c]}</small>` : ''}<p>${tr.hdDesc[c]}</p></div><span class="hf">${fpct(arr[c] / tot)}</span>${c === cur ? `<span class="now">${tr.hdNow}</span>` : ''}</li>`;
+  });
+  const notes = short ? [tr.hdShortAce].concat(tr.hdNotes.slice(1)) : tr.hdNotes;
+  return s + `</ol><p class="c-small">${five ? tr.hdFreq5 : short ? tr.hdFreq7s : tr.hdFreq7}</p><ul class="notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+}
+function comboRows() {
+  let rows = COMBOS.map(c => ({ id: c[0], kind: c[1], str: c[2], outs: c[3], ends: c[4], hole: c[5], board: c[6], mask: c[7], p: c[8], name: tr.cb[c[0]].n }));
+  if (SET.catKind !== 'all') rows = rows.filter(r => r.kind === SET.catKind);
+  const k = SET.catSort, d = SET.catDir, byName = (a, b) => a.name.localeCompare(b.name, tr.locale);
+  const val = r => (k === 'str' ? r.str : k === 'outs' ? (r.outs || null) : r.p[+k[1]]);
+  rows.sort((a, b) => {
+    if (k === 'name') return d * byName(a, b);
+    const x = val(a), y = val(b);
+    if (x == null || y == null) return x == null && y == null ? byName(a, b) : x == null ? 1 : -1;   // what does not exist at that point goes last
+    return d * (y - x) || byName(a, b);
+  });
+  return rows;
+}
+function pips(n) { let s = `<span class="pips" role="img" aria-label="${tr.cbStr(n)}">`; for (let i = 1; i <= 5; i++) s += `<i${i <= n ? ' class="on"' : ''}></i>`; return s + '</span>'; }
+const SUITED_IDS = ['flush', 'sflush', 'royal', 'flushdraw', 'backdoor', 'combo', 'suited', 'suitedconn'];   // examples that live in one suit
+function comboDetail(r) {
+  const T = tr.cb[r.id], on = new Set(); let hole = parseCards(r.hole), board = r.board ? parseCards(r.board) : [], suits = '';
+  if (SUITED_IDS.includes(r.id)) {                                  // any suit will do: swap the example's suit for the one chosen
+    const cnt = [0, 0, 0, 0]; hole.concat(board).forEach((c, i) => { if (r.mask[i] === '1') cnt[c & 3]++; });
+    const from = cnt.indexOf(Math.max(...cnt)), to = UI.catSuit == null ? from : UI.catSuit;
+    const sw = c => ((c & 3) === from ? (c & ~3) | to : (c & 3) === to ? (c & ~3) | from : c);
+    hole = hole.map(sw); board = board.map(sw);
+    suits = `<div class="suits" role="group" aria-label="${tr.cbSuitPick}">` + [0, 1, 2, 3].map(x => `<button type="button" data-suit="${x}" class="${x === 1 || x === 2 ? 'red' : ''}" aria-pressed="${x === to}" aria-label="${tr.suit[x]}" title="${tr.suit[x]}"><svg aria-hidden="true"><use href="#su${x}"/></svg></button>`).join('') + `<span>${tr.cbSuitNote}</span></div>`;
+  }
+  hole.concat(board).forEach((c, i) => { if (r.mask[i] === '1') on.add(c); });
+  const m = c => (on.has(c) ? '' : 'dim');
+  let s = `<div class="cat-detail"><div class="cat-ex"><div class="scene mini">${sceneRow(tr.drYour, hole, m)}${sceneRow(tr.drBoard, board, m)}</div>${suits}</div><div class="cat-text">`
+    + `<p><b>${tr.cbWhat}</b> ${T.w}</p><p><b>${tr.cbWorth}</b> ${T.r}</p><p class="strline">${pips(r.str)}<span>${tr.cbStr(r.str)}</span>${r.ends ? `<span class="ends">${tr.cbEnds[r.ends]}</span>` : ''}</p>`;
+  if (r.outs > 0) {
+    const o = r.outs;
+    s += `<p><b>${tr.cbHit}</b> ${tr.cbHitLine(o, num(o * 2) + tr.pctSign, pct(hitProb(o, 47, 1)), num(o * 4) + tr.pctSign, pct(hitProb(o, 47, 2)))}</p>`;
+  }
+  s += `<dl class="often"><dt>${tr.cbOften}</dt>` + r.p.map((x, i) => `<dd><span>${tr.cbCols['p' + i]} <small>${tr.cbColTip['p' + i]}</small></span>${x == null ? `<i>${tr.cbNever}</i>` : `<b>${fpct(x)}${x < 0.02 ? `<small>${tr.cbOneIn(num(Math.round(1 / x)))}</small>` : ''}</b>`}</dd>`).join('') + '</dl>';
+  return s + '</div></div>';
+}
+function combosHTML() {
+  const rows = comboRows(), k = SET.catSort, d = SET.catDir;
+  const th = (col, cls) => {
+    const on = col === k, sort = !on ? 'none' : (col === 'name') === (d === 1) ? 'ascending' : 'descending', tip = tr.cbColTip[col];
+    return `<th scope="col" class="${cls}${on ? ' on' : ''}" aria-sort="${sort}"><button type="button" data-sort="${col}"${tip ? ` title="${tip}"` : ''}>${tr.cbCols[col]}<i class="arr" aria-hidden="true"></i></button></th>`;
+  };
+  let s = `<p class="c-note">${tr.cbIntro}</p><div class="cat-tools"><div class="seg wrap" role="group" aria-label="${tr.cbShow}">`
+    + ['all', 'made', 'draw', 'start'].map(x => `<button type="button" data-kind="${x}" aria-pressed="${SET.catKind === x}">${tr.cbKinds[x]}</button>`).join('') + '</div>'
+    + `<div class="f inline"><label for="catSort">${tr.cbSort}</label><select id="catSort">`
+    + CAT_COLS.map(c => `<option value="${c}"${c === k ? ' selected' : ''}>${c === 'name' ? tr.cbAZ : tr.cbCols[c] + (tr.cbColTip[c] ? ' · ' + tr.cbColTip[c] : '')}</option>`).join('') + '</select></div></div>'
+    + `<div class="cat-wrap"><table class="cat"><thead><tr>${th('name', 'c-name')}${th('str', 'c-str')}${th('p0', 'n')}${th('p1', 'n')}${th('p2', 'n')}${th('p3', 'n')}${th('outs', 'n')}</tr></thead><tbody>`;
+  for (const r of rows) {
+    const open = UI.catOpen === r.id, cell = (x, col) => `<td class="n${x == null ? ' none' : ''}${col === k ? ' on' : ''}" data-l="${tr.cbCols[col]}">${x == null ? '–' : col === 'outs' ? x : fpct(x)}</td>`;
+    s += `<tr class="row${open ? ' open' : ''}"><th scope="row" class="c-name"><button type="button" class="cat-name" data-row="${r.id}" aria-expanded="${open}"><span class="kind k-${r.kind}">${tr.cbKind[r.kind]}</span><span>${r.name}</span></button></th>`
+      + `<td class="c-str${k === 'str' ? ' on' : ''}">${pips(r.str)}</td>${cell(r.p[0], 'p0')}${cell(r.p[1], 'p1')}${cell(r.p[2], 'p2')}${cell(r.p[3], 'p3')}${cell(r.outs || null, 'outs')}</tr>`;
+    if (open) s += `<tr class="detail"><td colspan="7">${comboDetail(r)}</td></tr>`;
+  }
+  return s + `</tbody></table></div><p class="c-small">${tr.cbFoot}</p>`;
+}
+function glossList(q) {
+  const term = UI.glossTerm, list = tr.gloss.filter(g => !q || g.t.toLowerCase().includes(q) || g.d.toLowerCase().includes(q));
+  return list.length ? list.map(g => `<div id="g-${g.k}"${g.k === term ? ' class="hit"' : ''}><dt>${g.t}</dt><dd>${g.d}</dd></div>`).join('') : `<div><dd>${tr.noHits}</dd></div>`;
+}
+function glossHTML() { return `<input type="search" id="glossSearch" class="gsearch" placeholder="${tr.tSearch}" aria-label="${tr.tSearch}" autocomplete="off"><dl class="gl" id="glossBody">${glossList('')}</dl>`; }
+
+/* ---------- the joker: stepping in when you are stuck ---------- */
+const JK_ICON = { coach: 'bulb', peek: 'eye', next: 'cards', back: 'back', replay: 'replay' };
+function jokerState() {
+  const V = rulesOf(G.variant), live = G.phase !== 'over' && G.phase !== 'idle';
+  return {
+    coach: peek() === 'hero',
+    peek: live && !SET.open && UI.peekHand !== G.handNo && G.players.some((p, i) => i > 0 && !p.folded && !p.show && p.cards.length > 0),
+    next: live && V.board && G.board.length < 5,
+    back: canBack(), replay: canReplay()
+  };
+}
+function nextKey() { return G.handNo + '|' + G.board.length; }
+function upcomingHTML() {                                           // the board cards still to come lie on top of the deck, last one first
+  const n = 5 - G.board.length, cs = G.deck.slice(-n).reverse(), parts = [];
+  let k = 0;
+  if (G.board.length === 0) { parts.push([tr.boardLab[0], cs.slice(0, 3)]); k = 3; }
+  if (G.board.length <= 3) parts.push([tr.boardLab[1], cs.slice(k, k + 1)]), k++;
+  parts.push([tr.boardLab[2], cs.slice(k, k + 1)]);
+  return `<div class="jk-next"><p class="c-note">${tr.jkNextIs}</p><div class="scene mini">${parts.map(p => sceneRow(p[0], p[1])).join('')}</div></div>`;
+}
+function renderJoker() {
+  const st = jokerState(); let s = `<p class="c-note">${tr.jkIntro}</p><div class="jk">`;
+  for (const k of ['back', 'replay', 'coach', 'peek', 'next']) {
+    const on = st[k], shown = k === 'next' && UI.jokerNext === nextKey() && on;
+    s += `<button type="button" class="jk-opt" data-jk="${k}"${on && !shown ? '' : ' disabled'}>${ic(JK_ICON[k])}<span><b>${tr.jk[k][0]}</b><small>${on ? tr.jk[k][1] : tr.jkOff[k]}</small></span></button>`;
+    if (shown) s += upcomingHTML();
+  }
+  $('jokerBody').innerHTML = s + '</div>';
+}
+function openJoker() { if (!G) return; renderJoker(); openDlg('dlgJoker'); }
+function useJoker(k) {
+  if (!jokerState()[k]) return;
+  UI.cheatSay = k === 'back' || k === 'replay' ? 'undo' : 'cheat';   // the table has something to say about that, once the dialog is closed
+  if (k === 'next') { UI.jokerNext = nextKey(); renderJoker(); return; }
+  closeDlg('dlgJoker');
+  if (k === 'coach') coachPlay();
+  else if (k === 'peek') { UI.peekHand = G.handNo; render(); }
+  else if (k === 'back') stepBack();
+  else replayHand();
+}
+
+/* ---------- music and remarks: both stay off until switched on ---------- */
+function musicLine() {
+  if (UI.noSound) return tr.muNone;
+  const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm) : '';
+}
+function renderFx() {
+  const m = $('btnMusic'), t = $('btnTalk'), mo = MUSIC.on, to = SET.banter > 0;
+  m.setAttribute('aria-pressed', mo); m.title = mo ? tr.tMusicOff : tr.tMusicOn; m.setAttribute('aria-label', m.title);
+  t.setAttribute('aria-pressed', to); t.title = to ? tr.tTalkOff : tr.tTalkOn; t.setAttribute('aria-label', t.title);
+  const line = $('muNow'), seg = $('setMusic'), sk = $('muSkip'), bs = $('setBanter');
+  if (line) line.textContent = musicLine();
+  if (seg) seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.music === '1') === mo));
+  if (sk) sk.disabled = !mo;
+  if (bs) bs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.banter === SET.banter));
+}
+function toggleMusic(want) {
+  if (want === undefined) want = !MUSIC.on;
+  if (want !== MUSIC.on) {
+    if (want) { MUSIC.setVolume(SET.musicVol / 100); MUSIC.setStyle(SET.musicStyle); UI.noSound = !MUSIC.start(); } else MUSIC.stop();
+  }
+  renderFx();
+}
+function toggleTalk() {
+  if (SET.banter) { SET.banterOn = SET.banter; SET.banter = 0; hideTalk(); }
+  else { SET.banter = SET.banterOn || 1; TALK.last = 0; TALK.key = ''; setTimeout(() => { if (SET.banter && !anyDlgOpen()) say('hello', true); }, 450); }
+  save(); renderFx();
+}
+/* ---------- restart: the same game from the beginning ---------- */
+function openRestart() { if (!G) return; openDlg('dlgRestart'); $('rsGo').focus(); }
+function restart() { closeDlg('dlgRestart'); closeDlg('dlgBust'); newGame(); }
+
+/* ---------- settings ---------- */
+function openSetup() { UI.draft = { name: SET.name, variant: SET.variant, n: SET.n, blind: SET.blind, buyinBB: SET.buyinBB }; renderSetup(); openDlg('dlgSetup'); }
+function buyOpts(bi, sel) { return [50, 100, 200].map(n => `<option value="${n}"${n === sel ? ' selected' : ''}>${eur(BLINDS[bi][1] * n)} (${tr.suBB(n)})</option>`).join(''); }
+function readDraft() {
+  const d = UI.draft, f = $('setupForm'); if (!d || !f) return;
+  const v = f.querySelector('input[name="variant"]:checked');
+  d.name = $('setName').value; if (v) d.variant = v.value; d.blind = +$('setBlinds').value; d.buyinBB = +$('setBuyin').value;
+}
+function renderSetup() {
+  const d = UI.draft;
+  const seg = (id, key, items, cur) => `<div class="seg" id="${id}" role="group">${items.map(([v, lab]) => `<button type="button" data-${key}="${v}" aria-pressed="${v === cur}">${lab}</button>`).join('')}</div>`;
+  $('setupBody').innerHTML = `<form id="setupForm" class="setup">
+    <p class="c-kicker">${tr.suNow}</p>
+    <div class="row2"><fieldset class="f"><legend>${tr.suLang}</legend>${seg('setLang', 'lang', [['de', 'Deutsch'], ['en', 'English']], LANG)}</fieldset>
+    <fieldset class="f"><legend>${tr.suLevel}</legend>${seg('setLevel', 'level', tr.suLevels.map((x, i) => [i, x]), SET.level)}</fieldset></div>
+    <p class="c-small">${tr.suLevelNote}</p>
+    <div class="row2"><fieldset class="f"><legend>${tr.suBanter}</legend>${seg('setBanter', 'banter', tr.suBanters.map((x, i) => [i, x]), SET.banter)}</fieldset>
+    <div class="f"><label for="setSpeed">${tr.suSpeed}</label><select id="setSpeed">${tr.suSpeeds.map((x, i) => `<option value="${i}"${i === SET.speed ? ' selected' : ''}>${x}</option>`).join('')}</select></div></div>
+    <p class="c-small">${tr.suBanterNote}</p>
+    <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
+    <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
+    <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
+    <p class="c-small">${tr.suMusicNote}</p>
+    ${STANDALONE ? `<fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>` : ''}
+    <label class="chk"><input type="checkbox" id="setWarn"${SET.warn ? ' checked' : ''}><span>${tr.suWarn}</span></label>
+    <label class="chk"><input type="checkbox" id="setOpen"${SET.open ? ' checked' : ''}><span>${tr.suOpen}</span></label>
+    <h3 class="su-h">${tr.suGame}</h3>
+    <div class="f"><label for="setName">${tr.suName}</label><input id="setName" type="text" maxlength="14" autocomplete="off" value="${esc(d.name)}"></div>
+    <fieldset class="f"><legend>${tr.suVariant}</legend><div class="vgrid">${VARIANT_KEYS.map(v => `<label class="vopt"><input type="radio" name="variant" value="${v}"${d.variant === v ? ' checked' : ''}><span><b>${tr.vname[v]}</b> <small>${tr.vlimit[v]}</small><em>${tr.vdesc[v]}</em></span></label>`).join('')}</div></fieldset>
+    <fieldset class="f"><legend>${tr.suPlayers}</legend>${seg('setN', 'n', [4, 5, 6, 7, 8].map(n => [n, n]), d.n)}</fieldset>
+    <div class="row2"><div class="f"><label for="setBlinds">${tr.suBlinds}</label><select id="setBlinds">${BLINDS.map((x, i) => `<option value="${i}"${i === d.blind ? ' selected' : ''}>${eur(x[0])} / ${eur(x[1])}</option>`).join('')}</select></div>
+    <div class="f"><label for="setBuyin">${tr.suBuyin}</label><select id="setBuyin">${buyOpts(d.blind, d.buyinBB)}</select></div></div>
+    <p class="c-note">${tr.suNote}</p>
+    <div class="q-actions"><button type="submit" class="btn act primary">${tr.suStart}</button></div></form>`;
+}
+function wireSetup() {
+  const sb = $('setupBody');
+  sb.addEventListener('click', e => {
+    if (e.target.closest('#muSkip')) { MUSIC.skip(); renderFx(); return; }
+    const b = e.target.closest('[data-lang],[data-banter],[data-n],[data-level],[data-look],[data-music]'); if (!b) return;
+    if (b.dataset.music !== undefined) { toggleMusic(b.dataset.music === '1'); return; }
+    if (b.dataset.lang) {                                           // language: at once, and keep what is typed in so far
+      if (b.dataset.lang === LANG) return;
+      readDraft(); setLang(b.dataset.lang); renderSetup();
+      const f = sb.querySelector(`[data-lang="${LANG}"]`); if (f) f.focus();
+      return;
+    }
+    if (b.dataset.banter !== undefined) { SET.banter = +b.dataset.banter; if (SET.banter) SET.banterOn = SET.banter; cleanSet(); save(); if (!SET.banter) hideTalk(); renderFx(); }
+    else if (b.dataset.level !== undefined) { SET.level = +b.dataset.level; cleanSet(); save(); if (G) G.level = SET.level; }
+    else if (b.dataset.look) { SET.theme = b.dataset.look; cleanSet(); save(); applyTheme(); }
+    else UI.draft.n = +b.dataset.n;
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  sb.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'setBlinds') $('setBuyin').innerHTML = buyOpts(+t.value, +$('setBuyin').value);
+    else if (t.id === 'setSpeed') { SET.speed = +t.value; cleanSet(); save(); }
+    else if (t.id === 'setOpen') { SET.open = t.checked; save(); render(); }
+    else if (t.id === 'setWarn') { SET.warn = t.checked; save(); }
+    else if (t.id === 'setStyle') { SET.musicStyle = t.value; cleanSet(); save(); MUSIC.setStyle(SET.musicStyle); if (MUSIC.on) MUSIC.skip(); renderFx(); }
+    else if (t.id === 'setVol') save();
+  });
+  sb.addEventListener('input', e => { if (e.target.id === 'setVol') { SET.musicVol = +e.target.value; MUSIC.setVolume(SET.musicVol / 100); } });
+  sb.addEventListener('submit', e => {
+    e.preventDefault(); readDraft();
+    const d = UI.draft;
+    SET.name = d.name.trim() || 'Tom'; SET.variant = d.variant; SET.n = d.n; SET.blind = d.blind; SET.buyinBB = d.buyinBB;
+    cleanSet(); save(); newGame(); closeDlg('dlgSetup');
+  });
+}
+
+/* ---------- table talk: the others comment, above all when you take your time ---------- */
+const TALK_P = {   // chance of a remark, by setting: off, sometimes, often
+  fold: [0, .14, .34], check: [0, .1, .28], call: [0, .14, .34], raise: [0, .2, .42], allin: [0, .7, .95], foldRun: [0, .65, .9],
+  win: [0, .34, .62], lose: [0, .34, .62], rebuy: [0, .7, .9], undo: [0, .4, .7], cheat: [0, .6, .9]
+};
+function pickLine(kind) {
+  const pool = G && tr.banter[kind]; if (!pool) return null;
+  const seat = {}; for (let i = 1; i < G.players.length; i++) seat[G.players[i].style.voice] = i;
+  const ok = pool.filter(l => seat[l[0]] !== undefined); if (!ok.length) return null;
+  const used = TALK.used[kind + LANG] || (TALK.used[kind + LANG] = []);
+  let c = ok.filter(l => !used.includes(l[1]));                     // every line once before any comes round again
+  if (!c.length) { used.length = 0; c = ok.filter(l => l[1] !== TALK.lastLine); if (!c.length) c = ok; }
+  const other = c.filter(l => seat[l[0]] !== TALK.who); if (other.length) c = other;
+  const l = c[(Math.random() * c.length) | 0];
+  used.push(l[1]); TALK.lastLine = l[1];
+  return { i: seat[l[0]], text: l[1].split('{n}').join(G.players[0].name) };
+}
+function say(kind, force) {
+  const lv = SET.banter, now = Date.now(); if (!lv || !G) return false;
+  if (!force && now - TALK.last < (lv === 2 ? 5000 : 10000)) return false;
+  const l = pickLine(kind); if (!l) return false;
+  TALK.last = now; TALK.who = l.i;
+  G.log.push({ t: 'talk', i: l.i, text: l.text });
+  showTalk(l.i, l.text); renderLog();
+  return true;
+}
+function maybeSay(kind) { return Math.random() < TALK_P[kind][SET.banter] && say(kind); }
+function showTalk(i, text) {
+  const el = $('talk'); clearTimeout(TALK.hideT);
+  el.textContent = text;
+  let extra = 0;
+  if (SET.talkTips < 2) { const t = document.createElement('small'); t.textContent = tr.talkTip; el.appendChild(t); SET.talkTips++; save(); extra = 2200; }
+  TALK.shown = i; el.hidden = false; renderSeats(); placeTalk();
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  TALK.hideT = setTimeout(hideTalk, Math.min(10000, 2800 + text.length * 55 + extra));
+}
+function hideTalk() {
+  clearTimeout(TALK.hideT);
+  const el = $('talk'); if (el.hidden && TALK.shown < 0) return;
+  el.hidden = true; TALK.shown = -1; if (G) renderSeats();
+}
+function placeTalk() {   // try the bubble above and below the speaker, wide and narrow, shifted left and right: keep what hides least
+  const el = $('talk'); if (el.hidden || !G) return;
+  const seat = $('seat' + TALK.shown); if (!seat) { hideTalk(); return; }
+  const T = $('table').getBoundingClientRect(), P = $('table').parentElement.getBoundingClientRect(), S = seat.getBoundingClientRect(), gap = 10, cx = S.left + S.width / 2 - T.left;
+  const rects = [], add = (q, wt) => document.querySelectorAll(q).forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.height) rects.push([r, wt]); });
+  add('#center .board .card', 5); add('#dock .hand .card', 5); add('#center .banner', 2); add('#center .pot', 1); add('#dock .me', 1.5); add('#center .slot', .3);
+  add('.toolbar', 8); add('.top', 8); add('#actions', 1.5); add('#actions button, #actions input', 8); add('#strip', 2); add('#steps', .35); add('.bet', 1);
+  for (let i = 1; i < G.players.length; i++) if (i !== TALK.shown) rects.push([$('seat' + i).getBoundingClientRect(), 1.5]);
+  const lowHalf = S.top + S.height / 2 > T.top + T.height / 2, minL = P.left - T.left + 2;
+  let best = null;
+  for (const mw of ['', '212px']) {
+    el.style.maxWidth = mw;
+    const w = el.offsetWidth, h = el.offsetHeight, maxL = P.right - T.left - w - 2, fit = x => Math.max(minL, Math.min(maxL, x));
+    for (const [k, left] of [cx - w / 2, cx - w + 30, cx - 30].map(fit).entries()) for (const up of [true, false]) {
+      const top = up ? S.top - T.top - h - gap : S.bottom - T.top + gap, l = T.left + left, t = T.top + top;
+      let c = (mw ? 400 : 0) + (k ? 150 : 0) + (up === lowHalf ? 0 : 1);   // rather wide, rather centred, rather on the side facing the middle
+      for (const [R, wt] of rects) { const ox = Math.min(l + w, R.right) - Math.max(l, R.left), oy = Math.min(t + h, R.bottom) - Math.max(t, R.top); if (ox > 0 && oy > 0) c += ox * oy * wt; }
+      if (!best || c < best.c) best = { c, mw, up, left, top, w };
+    }
+    if (w <= 216) break;
+  }
+  el.style.maxWidth = best.mw;
+  el.classList.toggle('up', best.up); el.classList.toggle('down', !best.up);
+  el.style.left = best.left.toFixed(1) + 'px'; el.style.top = best.top.toFixed(1) + 'px';
+  el.style.setProperty('--tx', Math.max(18, Math.min(best.w - 18, cx - best.left)).toFixed(1) + 'px');
+}
+function heroSaid(type) {   // a remark on what you just did, now and then
+  if (!SET.banter) return;
+  if (type === 'fold') { TALK.folds++; if (!([3, 5, 8, 12].includes(TALK.folds) && maybeSay('foldRun'))) maybeSay('fold'); return; }
+  TALK.folds = 0;
+  maybeSay(G.players[0].allIn ? 'allin' : type === 'raise' ? 'raise' : type);
+}
+function handOverTalk() {
+  if (!SET.banter || TALK.overHand === G.handNo) return;
+  TALK.overHand = G.handNo;
+  const h = G.players[0], net = h.stack - h.start;
+  const kind = h.won > 0 && net > 0 ? 'win' : G.result && G.result.showdown && !h.folded && net < 0 ? 'lose' : '';
+  if (!kind) return;
+  if (Math.abs(net) >= 20 * G.bb) { if (Math.random() < (SET.banter === 2 ? .95 : .7)) say(kind); } else maybeSay(kind);
+}
+function talkKey() {
+  const k = peek(), h = G.players[0];
+  if (k === 'hero') return 'h|' + [G.handNo, G.phase, G.street, G.currentBet, h.bet, h.cards.join('.')].join('|');
+  return k === 'over' ? 'o|' + G.handNo : '';
+}
+function talkDelay(who, first) {   // seconds until the table loses patience
+  const often = SET.banter === 2, r = Math.random();
+  if (who === 'o') return first ? (often ? 22 + r * 8 : 38 + r * 14) : 34 + r * 10;
+  const quiz = quizOpen() ? 1.6 : 1;                                // you were asked to do sums: a little more patience
+  return (first ? (often ? 9 + r * 5 : 20 + r * 12) : (often ? 15 + r * 8 : 30 + r * 15)) * quiz;
+}
+function talkTick() {   // runs once a second; time only counts while the game is really waiting for you
+  if (!G || !SET.banter || paused || anyDlgOpen() || document.hidden) return;
+  const key = talkKey();
+  if (key !== TALK.key) { TALK.key = key; TALK.sec = 0; TALK.count = 0; TALK.nextAt = key ? talkDelay(key[0], true) : Infinity; return; }
+  if (!key || ++TALK.sec < TALK.nextAt) return;
+  const over = key[0] === 'o', max = over ? SET.banter : SET.banter === 2 ? 5 : 3;
+  if (TALK.count >= max) { TALK.nextAt = Infinity; return; }
+  if (say(over ? 'next' : 'slow', true)) TALK.count++;
+  TALK.nextAt = TALK.sec + talkDelay(key[0], false);
+}
+function talkGrace(sec) { if (TALK.nextAt !== Infinity) TALK.nextAt = Math.max(TALK.nextAt, TALK.sec + sec); }
+
+/* ---------- ask Claude (only where the viewer offers it; the opponents never use it) ---------- */
+function situationText() {
+  const h = G.players[0], de = LANG === 'de', L = [], V = rulesOf(G.variant), plain = a => a.map(c => RANK_CH[c >> 2] + '♠♥♦♣'[c & 3]).join(' ');
+  L.push((de ? 'Spiel: ' : 'Game: ') + tr.vname[G.variant] + ' ' + tr.vlimit[G.variant] + ', ' + tr.playersN(G.players.length) + ', Blinds ' + eur(G.sb) + ' / ' + eur(G.bb));
+  L.push((de ? 'Regeln dieses Spiels: ' : 'Rules of this game: ') + tr.vdesc[G.variant]);
+  L.push((de ? 'Phase: ' : 'Stage: ') + tr.stageName[stageKey()]);
+  L.push((de ? 'Karten des Schülers: ' : "Student's cards: ") + (h.cards.length ? plain(h.cards) : '-') + (h.folded ? (de ? ' (hat gefoldet)' : ' (has folded)') : ''));
+  if (V.board) L.push('Board: ' + (G.board.length ? plain(G.board) : (de ? 'noch keine Karten' : 'no cards yet')));
+  L.push('Pot: ' + eur(potTotal(G)) + (de ? ', Stack des Schülers: ' : ", student's stack: ") + eur(h.stack) + (de ? ', Platz: ' : ', seat: ') + tr.posName[posKey(G, 0)] + (de ? ', aktive Gegner: ' : ', active opponents: ') + heroOpp());
+  if (peek() === 'hero' && G.phase === 'betting') {
+    const lg = legal(G, 0), po = pct(lg.toCall / (potTotal(G) + lg.toCall));
+    L.push(lg.toCall > 0 ? (de ? `Der Schüler ist dran. Mitgehen kostet ${eur(lg.toCall)}, Pot Odds ${po}.` : `It is the student's turn. Calling costs ${eur(lg.toCall)}, pot odds ${po}.`)
+      : (de ? 'Der Schüler ist dran und kann kostenlos checken.' : "It is the student's turn and checking is free."));
+  } else if (peek() === 'hero') L.push(G.phase === 'toss' ? tr.exOptToss(V.toss) : tr.exOptDraw);
+  if (heroIn()) {
+    if (!V.board) L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(evalCards(h.cards)));
+    else if (G.board.length >= 3) {
+      L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(handScore(G.variant, h.cards, G.board)));
+      const an = h.cards.length === 2 || V.use === 'two' ? analyzeOuts(G.variant, h.cards, G.board) : null;
+      if (an && an.total > 0 && an.toCome > 0) L.push(`Outs: ${an.total} (${groupsText(an)}). ` + tr.thRule + `: ${ruleOfThumb(an.total, an.toCome, an.deck)} %. ` + tr.thExact + `: ${pct(hitProb(an.total, an.unseen, an.toCome))} ` + (an.toCome === 2 ? (de ? 'bis zum River.' : 'by the river.') : (de ? 'mit der letzten Karte.' : 'on the last card.')));
+    } else L.push((de ? 'Einstufung der Starthand: ' : 'Starting hand rating: ') + tr.cls[startInfo(G.variant, h.cards).cls]);
+  }
+  return L.join('\n');
+}
+async function askCoach() {
+  const inp = $('askInput'), out = $('askOut'), note = $('askNote'), q = inp.value.trim();
+  if (!q || !sampleFn || aiBusy) return;
+  aiBusy = true; aiCtl = new AbortController();
+  out.hidden = false; out.textContent = tr.aiThinking; note.textContent = ''; $('askSend').disabled = true; $('askStop').hidden = false;
+  const turns = [{ role: 'user', content: tr.aiRules + '\n\n' + tr.aiSit + ':\n' + situationText() }].concat(aiTurns, [{ role: 'user', content: tr.aiQ + ': ' + q }]);
+  try {
+    const res = await sampleFn(turns, { modelTier: 'quick', cache: false, signal: aiCtl.signal, onText: u => { out.textContent = u.text; } });
+    out.textContent = res.text;
+    if (res.truncated) note.textContent = tr.aiErr.cut;
+    aiTurns.push({ role: 'user', content: tr.aiQ + ': ' + q }, { role: 'assistant', content: res.text });
+    if (aiTurns.length > 6) aiTurns.splice(0, 2);
+    inp.value = '';
+  } catch (e) {
+    const code = e && e.code;
+    if (e && e.text) out.textContent = e.text; else out.hidden = true;
+    if (code === 'cancelled') { /* stopped by the viewer */ }
+    else if (code === 'rate_limited') note.textContent = tr.aiErr.limit;
+    else if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { note.textContent = tr.aiErr.off; sampleFn = null; inp.disabled = true; }
+    else note.textContent = tr.aiErr.other;
+  } finally {
+    aiBusy = false; aiCtl = null; $('askSend').disabled = !sampleFn; $('askStop').hidden = true;
+  }
+}
+
+/* ---------- language ---------- */
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr[el.dataset.t]; });
+  document.querySelectorAll('[data-t-aria]').forEach(el => { el.setAttribute('aria-label', tr[el.dataset.tAria]); });
+  document.querySelectorAll('[data-t-ph]').forEach(el => { el.setAttribute('placeholder', tr[el.dataset.tPh]); });
+  $('coachSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.coach === SET.coach));
+  document.querySelectorAll('#langSeg [data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === LANG));
+  $('hint').hidden = !SET.hint;
+  renderFx();
+}
+function setLang(l) { if (l !== 'de' && l !== 'en') return; LANG = l; tr = TX[l]; QUIZ = null; QDONE = {}; hideTalk(); applyStatic(); save(); render(); }
+
+/* ---------- wiring ---------- */
+function wire() {
+  $('actions').addEventListener('click', e => {
+    const b = e.target.closest('[data-act],[data-bet]'); if (!b || b.disabled) return;
+    if (b.dataset.bet) { UI.betTo = +b.dataset.bet; syncBet(false); return; }
+    const a = b.dataset.act;
+    if (a === 'next') nextHand(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
+    else if (a === 'hold') toggleHold();
+    else if (a === 'back') { if (stepBack()) maybeSay('undo'); }
+    else if (a === 'fwd') stepForward();
+    else if (a === 'replay') { if (replayHand()) maybeSay('undo'); }
+    else if (a === 'warnback') { UI.warn = null; renderActions(); }
+    else if (a === 'warngo') { if (UI.warn) heroAct(UI.warn.type, true); }
+    else if (a === 'suggest') {
+      const h = G.players[0];
+      UI.discard = (G.phase === 'toss' ? tossNow(h, heroOpp(), true).discard : drawPlan(h.cards).discard).slice();
+      renderDock(); renderActions(); renderCoach();
+    } else heroAct(a);
+  });
+  $('actions').addEventListener('input', e => { if (e.target.id === 'betRange') { UI.betTo = +e.target.value; syncBet(true); talkGrace(6); } });
+  $('dock').addEventListener('click', e => {
+    const b = e.target.closest('.pick'); if (!b) return;
+    const k = +b.dataset.k, i = UI.discard.indexOf(k);
+    if (i >= 0) UI.discard.splice(i, 1); else UI.discard.push(k);
+    if (G.phase === 'toss') while (UI.discard.length > rulesOf(G.variant).toss) UI.discard.shift();   // one more than allowed: the first choice goes
+    talkGrace(6); renderDock(); renderActions(); renderCoach();
+    const again = $('dock').querySelector(`.pick[data-k="${k}"]`); if (again) again.focus();
+  });
+  wireSetup();
+  wireQuiz($('coachQuiz'), () => QUIZ, () => { renderCoach(); renderDock(); renderStrip(); });
+  wireQuiz($('drillBody'), () => DRILL, renderDrill);
+  $('drillBody').addEventListener('click', e => {
+    const t = e.target.closest('[data-dtype]'); if (t) { UI.drillType = t.dataset.dtype; newDrill(); return; }
+    if (e.target.closest('[data-act="dnext"]')) newDrill();
+  });
+  $('coach').addEventListener('click', e => {
+    if (e.target.closest('[data-act="statreset"]')) { STATS.right = STATS.total = STATS.streak = STATS.best = 0; save(); renderCoach(); }
+    else if (e.target.closest('[data-act="bctoggle"]')) { SET.become = !SET.become; save(); renderCoach(); const b = $('coachBody').querySelector('[data-act="bctoggle"]'); if (b) b.focus(); }
+  });
+  $('btnMusic').addEventListener('click', () => toggleMusic());
+  $('btnTalk').addEventListener('click', toggleTalk);
+  $('btnRestart').addEventListener('click', openRestart);
+  $('rsGo').addEventListener('click', restart);
+  MUSIC.onchange = () => renderFx();
+  $('coachSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-coach]'); if (!b) return;
+    SET.coach = b.dataset.coach; QUIZ = null; UI.warn = null; save(); applyStatic(); render();
+  });
+  $('btnExplain').addEventListener('click', openExplain);
+  $('btnRef').addEventListener('click', () => openRef());
+  $('btnJoker').addEventListener('click', openJoker);
+  $('btnDrill').addEventListener('click', () => { if (!DRILL || DRILL.done) newDrill(); else renderDrill(); openDlg('dlgDrill'); });
+  $('btnNew').addEventListener('click', openSetup);
+  $('pill').addEventListener('click', openSetup);
+  $('langSeg').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b && b.dataset.lang !== LANG) setLang(b.dataset.lang); });
+  $('talk').addEventListener('click', hideTalk);
+  $('coachQuiz').addEventListener('input', () => talkGrace(8));
+  $('hintOk').addEventListener('click', () => { SET.hint = false; save(); $('hint').hidden = true; });
+  $('strip').addEventListener('click', () => $('coach').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  $('explainBody').addEventListener('click', e => { const b = e.target.closest('[data-ref]'); if (b) openRef(b.dataset.ref); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-term]'); if (b) { e.preventDefault(); openGloss(b.dataset.term); } });
+  /* the reference dialog */
+  $('refTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === UI.refTab) return;
+    UI.refTab = SET.refTab = b.dataset.tab; UI.glossTerm = ''; save(); renderRef(); $('tab-' + UI.refTab).focus();
+  });
+  $('refTabs').addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+    e.preventDefault();
+    UI.refTab = SET.refTab = REF_TABS[(REF_TABS.indexOf(UI.refTab) + d + REF_TABS.length) % REF_TABS.length]; UI.glossTerm = ''; save(); renderRef(); $('tab-' + UI.refTab).focus();
+  });
+  $('refBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-kind],[data-sort],[data-row],[data-suit]'); if (!b) return;
+    let sel;
+    if (b.dataset.suit) { UI.catSuit = +b.dataset.suit; sel = `[data-suit="${UI.catSuit}"]`; }
+    else if (b.dataset.kind) { SET.catKind = b.dataset.kind; sel = `[data-kind="${SET.catKind}"]`; }
+    else if (b.dataset.sort) {
+      if (SET.catSort === b.dataset.sort) SET.catDir = -SET.catDir; else { SET.catSort = b.dataset.sort; SET.catDir = 1; }
+      sel = `[data-sort="${SET.catSort}"]`;
+    } else { UI.catOpen = UI.catOpen === b.dataset.row ? '' : b.dataset.row; sel = `[data-row="${b.dataset.row}"]`; }
+    save(); renderRef(true);
+    const f = $('refBody').querySelector(sel); if (f) f.focus();
+  });
+  $('refBody').addEventListener('change', e => {
+    const t = e.target;
+    if (t.id === 'refGame') { UI.refGame = t.value; renderRef(); $('refGame').focus(); }
+    else if (t.id === 'catSort') { SET.catSort = t.value; SET.catDir = 1; cleanSet(); save(); renderRef(true); $('catSort').focus(); }
+  });
+  $('refBody').addEventListener('input', e => { if (e.target.id === 'glossSearch') { UI.glossTerm = ''; $('glossBody').innerHTML = glossList(e.target.value.trim().toLowerCase()); } });
+  $('jokerBody').addEventListener('click', e => { const b = e.target.closest('[data-jk]'); if (b && !b.disabled) useJoker(b.dataset.jk); });
+  $('askSend').addEventListener('click', askCoach);
+  $('askStop').addEventListener('click', () => { if (aiCtl) aiCtl.abort(); });
+  $('askInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askCoach(); } });
+  $('bustRebuy').addEventListener('click', () => {
+    const h = G.players[0]; h.stack += G.buyin; h.buyins++; closeDlg('dlgBust'); nextHand();
+    if (Math.random() < TALK_P.rebuy[SET.banter]) setTimeout(() => say('rebuy', true), 700);
+  });
+  $('bustNew').addEventListener('click', restart);
+  $('dlgBust').addEventListener('cancel', e => e.preventDefault());
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('close', () => {
+      if (d.id === 'dlgExplain' && aiCtl) aiCtl.abort();
+      if (d.id === 'dlgJoker' && UI.cheatSay) { const kind = UI.cheatSay; UI.cheatSay = ''; setTimeout(() => { if (!anyDlgOpen()) maybeSay(kind); }, 450); }
+      if (!anyDlgOpen() && !UI.hold) setPaused(false);
+    });
+    d.addEventListener('click', e => { if ((e.target === d && d.id !== 'dlgBust') || e.target.closest('[data-close]')) closeDlg(d.id); });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || anyDlgOpen() || !G) return;
+    const t = e.target, tag = t && t.tagName, range = tag === 'INPUT' && t.type === 'range';
+    if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !range)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'arrowright') {                  // back and forward; a slider keeps its arrow keys
+      if (range) return;
+      e.preventDefault();
+      if (k === 'arrowleft') { if (stepBack()) maybeSay('undo'); } else stepForward();
+    } else if (k === 'z') { if (stepBack()) maybeSay('undo'); }
+    else if (k === 'y') stepForward();
+    else if (k === 'escape') { if (UI.warn) { UI.warn = null; renderActions(); } }
+    else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic();
+    else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
+  });
+  if (window.ResizeObserver) new ResizeObserver(() => layoutTable()).observe($('table'));
+  window.addEventListener('resize', layoutTable);
+}
+function snapshot() {
+  return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };
+}
+function boot(data) {
+  load();
+  if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
+  if (SET.seen !== 4) { SET.seen = 4; SET.hint = true; SET.banter = 0; save(); }   // new since the last visit: the short note once more, and the remarks start switched off
+  tr = TX[LANG];
+  applyTheme(); wire(); applyStatic();
+  newGame(data && data.game);
+  setInterval(talkTick, 1000);
+  setTimeout(() => { if (!TALK.hello && !anyDlgOpen()) { TALK.hello = true; say('hello', true); } }, 1600);
+  (async () => {
+    try { const s = window.claude && window.claude.use ? await window.claude.use('sample') : null; if (s) { sampleFn = s; document.documentElement.classList.add('has-ai'); } } catch (e) { /* no coach questions in this view */ }
+  })();
+}
+const hot = window.claude && window.claude.hot;
+try { if (hot && hot.snapshot) hot.snapshot(snapshot); } catch (e) { /* optional */ }
+if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
