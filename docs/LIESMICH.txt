@@ -1,0 +1,43 @@
+POKER TRAINER – Website-Ordner (Stand 2026-12-17)
+
+STARTEN
+  index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet.
+
+INS NETZ STELLEN
+  Den ganzen Ordner "poker-trainer" auf den Webspace laden, so wie er ist.
+  Startseite ist index.html. Es gibt keinen Server-Teil und keine Datenbank:
+  Jeder Webspace, der Dateien ausliefert, genügt. Der Ordner darf umbenannt und
+  in ein Unterverzeichnis gelegt werden; alle Verweise sind relativ.
+
+WAS IM ORDNER LIEGT
+  index.html          die Seite
+  css/style.css       Aussehen; die Farben stehen ganz oben als Variablen (hell, dann dunkel)
+  css/fonts.css       bindet die zwei Schriften aus dem Ordner fonts ein
+  js/texts.js         alle Texte, deutsch und englisch (hier lassen sich Formulierungen ändern)
+  js/data.js          die exakt ausgezählten Häufigkeiten und Wahrscheinlichkeiten
+  js/engine.js        Karten, Mischen, Regeln der acht Spiele, Wahrscheinlichkeiten, Computergegner
+  js/music.js         Hintergrundmusik: schreibt jedes Stück neu und spielt es mit kleinen Synthesizern
+  js/app.js           die Oberfläche: Tisch, Coach, Dialoge, Zurück und Vor
+  fonts/              die Schriften Bodoni Moda und Instrument Sans mit ihren Lizenztexten
+  img/                Symbol der Seite (favicon.svg, PNG-Größen) und Vorschaubild (social.jpg)
+  site.webmanifest    Name und Symbole, falls jemand die Seite auf den Startbildschirm legt
+
+GUT ZU WISSEN
+  - Die Gegner sind Computerspieler mit festen Regeln und drei Spielstärken
+    (Einstellungen: Leicht, Mittel, Schwer; voreingestellt ist Mittel). Es ist keine KI
+    beteiligt, alles läuft im Browser des Besuchers. Die Version auf claude.ai spielt genauso.
+  - Nur die Fragebox "Frag den Coach" fehlt hier: Sie braucht claude.ai.
+  - Gemischt wird vor jeder Hand neu, mit den sicheren Zufallszahlen des Browsers
+    (crypto.getRandomValues). Jede Reihenfolge der Karten ist gleich wahrscheinlich.
+  - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
+    keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
+  - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
+    Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler werden nur im
+    Browser des Besuchers gespeichert (localStorage, Eintrag "pokertrainer1").
+  - Gespielt wird um Spielgeld. Es gibt keine echten Einsätze und keine Auszahlung.
+  - Für das Vorschaubild beim Teilen von Links erwarten manche Dienste eine vollständige Adresse.
+    Dann in index.html bei og:image die Adresse der eigenen Seite voranstellen.
+
+SCHRIFTEN
+  Bodoni Moda und Instrument Sans stehen unter der SIL Open Font License 1.1.
+  Die Lizenztexte liegen in fonts/ und müssen bei den Schriftdateien bleiben.
