@@ -63,15 +63,16 @@ button { cursor: pointer; }
 
 /* ---------- header and tools ---------- */
 .top { display: flex; align-items: center; gap: 10px; min-height: 40px; --claude-color: var(--ink); --claude-background: transparent; --claude-radius: 8px; --claude-height: 34px; --claude-font-family: var(--font-body); }
-.topbar { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -.01em; line-height: 1; white-space: nowrap; }
+.topbar { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px 12px; }
+.tinfo { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; }      /* the game and the session: the game gives way when it gets tight */
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -.01em; line-height: 1; white-space: nowrap; flex: none; min-width: 0; }
 .logo { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 34% 26%, var(--coin-hi), var(--coin) 56%, var(--coin-lo));
   box-shadow: inset 0 0 0 1.5px var(--coin-lo), inset 0 0 0 3.5px var(--coin), inset 0 0 0 4.5px rgba(59, 43, 7, .28), 0 1px 3px var(--btn-shade); }
 .logo svg { width: 14px; height: 14px; fill: var(--coin-ink); }
-.pill { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--ink-2); text-align: left; }
+.pill { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--ink-2); text-align: left; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill:hover { border-color: var(--ink-2); }
 .pill b { color: var(--ink); font-weight: 650; }
-.sess { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
+.sess { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; flex: none; }
 .sess b.up { color: var(--good); } .sess b.down { color: var(--bad); }
 
 .btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 8px 13px; font-weight: 600; font-size: 14px; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 7px; box-shadow: 0 1px 1.5px var(--btn-shade); transition: border-color .12s ease, transform .06s ease; }
@@ -101,7 +102,8 @@ kbd { font: 600 11px/1.3 var(--font-body); border: 1px solid currentColor; borde
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .seg.lang button { padding: 6px 9px; font-size: 12.5px; letter-spacing: .06em; }
 /* music and remarks: off shows the sign struck through */
-.fx { display: inline-flex; gap: 6px; }
+.fx { display: inline-flex; gap: 6px; flex: none; }
+.seg.lang { flex: none; }
 .ibtn { position: relative; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 8px; padding: 6px 9px; min-height: 31px; font-size: 12.5px; font-weight: 650; line-height: 1.2; box-shadow: 0 1px 1.5px var(--btn-shade); transition: border-color .12s ease; }
 .ibtn .ic { width: 16px; height: 16px; }
 .ibtn:hover { border-color: var(--ink-2); }
@@ -127,6 +129,10 @@ kbd { font: 600 11px/1.3 var(--font-body); border: 1px solid currentColor; borde
 .play { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .table { position: relative; width: 100%; max-width: 100%; aspect-ratio: 16 / 9.3; margin-top: 14px; --cw: 60px; --sw: 28px; --rw: calc(var(--cw) * .25); user-select: none; -webkit-user-select: none; }
 .table.portrait { aspect-ratio: 1 / 1; }
+/* a low window gets a narrower table, so that your cards, the odds beside them and the buttons are on screen together;
+   --above (what stands over the table) and --below (what has to fit under it) are set by fitTable() */
+.table:not(.portrait) { max-width: min(100%, max(var(--tmin, 400px), calc((100vh - var(--above, 200px) - var(--below, 250px)) * 1.72))); margin-inline: auto; }      /* --tmin: the smallest table the seats still fit around */
+.table.portrait { max-width: min(100%, max(340px, calc(100vh - var(--above, 170px) - var(--below, 270px)))); margin-inline: auto; }
 .rail, .felt { position: absolute; inset: 8% 5.5%; border-radius: 999px; }
 .table.portrait .rail, .table.portrait .felt { inset: 6.5% 9%; }
 .rail { margin: calc(var(--rw) * -1);
@@ -254,7 +260,7 @@ kbd { font: 600 11px/1.3 var(--font-body); border: 1px solid currentColor; borde
 .talk.in { animation: talk-in .26s cubic-bezier(.2, .9, .3, 1.3) backwards; }
 
 /* ---------- your cards ---------- */
-.dock { --hw: 78px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 14px; margin-top: calc(var(--hw) * -.78); position: relative; z-index: 3; min-height: calc(var(--hw) * 1.4); }
+.dock { --hw: 78px; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr); align-items: end; gap: 14px; margin-top: calc(var(--hw) * -.78); position: relative; z-index: 3; min-height: calc(var(--hw) * 1.4); }
 .dock:has(.hand.n5) { --hw: 70px; }
 .dock .me { --a: 34px; --avc: var(--av0); justify-self: end; margin-bottom: 6px; display: flex; align-items: center; gap: 9px; padding: 5px 16px 5px 6px; border-radius: 999px; text-align: left; min-width: 0; }
 .me .who { display: flex; flex-direction: column; min-width: 0; }
@@ -296,49 +302,61 @@ kbd { font: 600 11px/1.3 var(--font-body); border: 1px solid currentColor; borde
 .o-w span { font-weight: 600; color: var(--o-ink); margin-right: 3px; }
 .o-w small { font-size: 11.5px; margin-left: 5px; white-space: nowrap; }
 /* four or five own cards: they move a little to the left, so that the numbers keep their room */
-.dock:has(.hand.n4), .dock:has(.hand.n5) { grid-template-columns: minmax(0, .55fr) auto minmax(0, 1.45fr); }
+.dock:has(.hand.n4), .dock:has(.hand.n5) { grid-template-columns: minmax(max-content, .55fr) auto minmax(0, 1.45fr); }
+/* no room beside the cards: the plate with the odds moves under them and lies flat (fitDock() decides by the room there is) */
+.dock.stack, .dock.stack:has(.hand) { grid-template-columns: auto auto; justify-content: center; row-gap: 8px; }
+.dock.stack.mid, .dock.stack.mid:has(.hand) { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); justify-content: normal; }      /* room for your name plate on the left: the cards stay in the middle */
+.dock.stack .dinfo { grid-column: 1 / -1; justify-self: center; flex-direction: row; align-items: center; gap: 24px; margin-bottom: 2px; }
+.dock.stack .d-top { flex: 0 1 auto; min-width: 7em; max-width: 17em; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
+.dock.stack .odds { flex: none; flex-direction: row; align-items: center; gap: 24px; }
+.dock.stack .o-w { display: grid; justify-items: start; gap: 1px; }
+.dock.stack .o-w span { margin: 0; }
+.dock.stack .o-w small { margin: 0; }
+.dock.stack:not(.roomy) .o-w small { display: none; }
 .dinfo .qm { color: var(--o-mute); width: 14px; height: 14px; font-size: 9.5px; margin-left: 5px; }
 .dinfo .qm:hover { color: var(--o-ink); }
 .pick { border: 0; background: none; padding: 0; position: relative; border-radius: 8px; }
 .pick .card { transition: transform .12s ease; }
 .pick.on .card { transform: translateY(-14px); filter: brightness(.82); }
 .outmark { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); background: var(--bad); color: var(--on-bad); font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 99px; }
-/* narrow screens: your cards and your buttons are one panel that stays at the bottom of the screen */
+/* phones, and low windows of any width: your cards and your buttons are one panel that stays at the bottom of the screen
+   (layoutTable() sets .panel) */
 .hold { display: contents; }
-.table.portrait + .hold { display: flex; flex-direction: column; gap: 5px; position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 7px 9px 8px; box-shadow: var(--shadow); transition: border-color .2s ease, box-shadow .2s ease; }
-.table.portrait + .hold:has(.actions.myturn) { border-color: var(--brass); box-shadow: 0 0 0 3px var(--turn-glow), var(--shadow); }
-.table.portrait + .hold:has(.actions.warned) { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-glow), var(--shadow); }
-.table.portrait + .hold .actions { position: static; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; min-height: 0; }
-.table.portrait + .hold .dock { --hw: 42px; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "hand me" "hand lab" "odds odds"; align-items: center; gap: 1px 12px; margin: 0; min-height: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.table.portrait + .hold .dinfo { display: contents; --o-ink: var(--ink); --o-mute: var(--ink-2); --o-num: var(--brass); }
-.table.portrait + .hold .d-top { display: contents; }
-.table.portrait + .hold .dinfo:empty { display: none; }
-.table.portrait + .hold .odds { grid-area: odds; margin-top: 4px; gap: 1px; font-size: 12px; }
-.table.portrait + .hold .odds:empty, .table.portrait + .hold .o-h, .table.portrait + .hold .o-w, .table.portrait + .hold .o-t thead { display: none; }
-.table.portrait + .hold .o-wm { display: inline; font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.table.portrait + .hold .o-t { width: 100%; }
-.table.portrait + .hold .o-t th, .table.portrait + .hold .o-t td { padding: 0 8px 0 0; }
-.table.portrait + .hold .o-t td::before { content: attr(data-l) " "; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
-.table.portrait + .hold .o-t td b { font-size: 13px; }
-.table.portrait + .hold .dock .hand { grid-area: hand; gap: 4px; }
-.table.portrait + .hold .dock .hand.n4 { --hw: 40px; }
-.table.portrait + .hold .dock .hand.n5 { --hw: 38px; gap: 3px; }
-.table.portrait + .hold .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
-.table.portrait + .hold .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
-.table.portrait + .hold .dock .pick.on .card { transform: translateY(-7px); }
-.table.portrait + .hold .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
-.table.portrait + .hold .dock .me .av { display: none; }
-.table.portrait + .hold .dock .me .who { flex-direction: row; align-items: baseline; gap: 7px; }
-.table.portrait + .hold .dock .me .nm { max-width: 10ch; }
-.table.portrait + .hold .dock .me .st { color: var(--ink-2); }
-.table.portrait + .hold .dock .me .pos { position: static; flex: none; box-shadow: none; }
-.table.portrait + .hold .dock .me .pos:not(.d) { background: var(--ink); color: var(--bg); }
-.table.portrait + .hold .dock .me .say { position: static; flex: none; animation: none; box-shadow: 0 0 0 1px var(--line); }
-.table.portrait + .hold .dock .hlabel { grid-area: lab; align-self: start; justify-self: start; margin: 0; font-size: 16px; max-width: none; text-align: left; color: var(--ink); }
-.table.portrait + .hold .dock .hlabel.tag { font-size: 12px; color: var(--ink-2); }
-.table.portrait + .hold .dock .hlabel.tag b { font-size: 14px; color: var(--ink); margin-right: 6px; }
-.table.portrait + .hold .dock:has(.dinfo:empty) .me, .table.portrait + .hold .dock:has(.hlabel:empty) .me { grid-row: 1 / 3; align-self: center; }
-.table.portrait + .hold .dock:has(.hand.n5) .hlabel { font-size: 14.5px; }
+.play .hold.panel { display: flex; flex-direction: column; gap: 5px; position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 7px 9px 8px; box-shadow: var(--shadow); transition: border-color .2s ease, box-shadow .2s ease; }
+.play .hold.panel:has(.actions.myturn) { border-color: var(--brass); box-shadow: 0 0 0 3px var(--turn-glow), var(--shadow); }
+.play .hold.panel:has(.actions.warned) { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-glow), var(--shadow); }
+.play .hold.panel .actions { position: static; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; min-height: 0; }
+.play .hold.panel .dock { --hw: 42px; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "hand me" "hand lab" "odds odds"; align-items: center; gap: 1px 12px; margin: 0; min-height: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.play .hold.panel .dinfo { display: contents; --o-ink: var(--ink); --o-mute: var(--ink-2); --o-num: var(--brass); }
+.play .hold.panel .d-top { display: contents; }
+.play .hold.panel .dinfo:empty { display: none; }
+.play .hold.panel .odds { grid-area: odds; margin-top: 4px; gap: 1px; font-size: 12px; }
+.play .hold.panel .odds:empty, .play .hold.panel .o-h, .play .hold.panel .o-w, .play .hold.panel .o-t thead { display: none; }
+.play .hold.panel .o-wm { display: inline; font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.play .hold.panel .dock:has(.hand.n4) .o-wm, .play .hold.panel .dock:has(.hand.n5) .o-wm { white-space: normal; }      /* little room beside four or five cards */
+.play .hold.panel .o-t { width: 100%; }
+.play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 0 8px 0 0; }
+.play .hold.panel .o-t td::before { content: attr(data-l) " "; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.play .hold.panel .o-t td b { font-size: 13px; }
+.play .hold.panel .dock .hand { grid-area: hand; gap: 4px; }
+.play .hold.panel .dock .hand.n4 { --hw: 40px; }
+.play .hold.panel .dock .hand.n5 { --hw: 38px; gap: 3px; }
+.play .hold.panel .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
+.play .hold.panel .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
+.play .hold.panel .dock .pick.on .card { transform: translateY(-7px); }
+.play .hold.panel .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
+.play .hold.panel .dock .me .av { display: none; }
+.play .hold.panel .dock .me .who { flex-direction: row; align-items: baseline; gap: 7px; }
+.play .hold.panel .dock .me .nm { max-width: 10ch; }
+.play .hold.panel .dock .me .st { color: var(--ink-2); }
+.play .hold.panel .dock .me .pos { position: static; flex: none; box-shadow: none; }
+.play .hold.panel .dock .me .pos:not(.d) { background: var(--ink); color: var(--bg); }
+.play .hold.panel .dock .me .say { position: static; flex: none; animation: none; box-shadow: 0 0 0 1px var(--line); }
+.play .hold.panel .dock .hlabel { grid-area: lab; align-self: start; justify-self: start; margin: 0; font-size: 16px; max-width: none; text-align: left; color: var(--ink); }
+.play .hold.panel .dock .hlabel.tag { font-size: 12px; color: var(--ink-2); }
+.play .hold.panel .dock .hlabel.tag b { font-size: 14px; color: var(--ink); margin-right: 6px; }
+.play .hold.panel .dock:has(.dinfo:empty) .me, .play .hold.panel .dock:has(.hlabel:empty) .me { grid-row: 1 / 3; align-self: center; }
+.play .hold.panel .dock:has(.hand.n5) .hlabel { font-size: 14.5px; }
 
 .strip { display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r); padding: 9px 12px; font-size: 14px; }
 .strip span:first-child { min-width: 0; }
@@ -659,18 +677,71 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
 @media (min-width: 1080px) {
   .layout { grid-template-columns: minmax(0, 1fr) 376px; }
   .strip { display: none !important; }
-  /* keep your cards and the buttons on screen: a short window gets a narrower table */
-  .table { max-width: min(100%, max(500px, calc((100vh - 426px) * 1.72))); margin-inline: auto; }
   .actions { position: static; }
   .coach { position: sticky; top: 10px; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; }
   .bc { grid-template-columns: minmax(0, 1fr); }
 }
+/* a low window that is not a phone: the same panel, with the odds as a small table beside your cards */
+@media (min-width: 641px) {
+  .play .hold.panel { padding: 8px 13px 10px; gap: 7px; }
+  .play .hold.panel .dock { --hw: 50px; grid-template-columns: auto minmax(8.5em, 1fr) auto; grid-template-areas: "hand me odds" "hand lab odds"; column-gap: 14px; padding-bottom: 8px; }      /* your name and hand keep their room; the table of odds gives way and wraps its labels */
+  .play .hold.panel .dock .hand.n4 { --hw: 44px; }
+  .play .hold.panel .dock .hand.n5 { --hw: 40px; }
+  .play .hold.panel .dock .hlabel { font-size: 17px; }
+  .play .hold.panel .dock:has(.hand.n4) .hlabel, .play .hold.panel .dock:has(.hand.n5) .hlabel { font-size: 15px; }
+  .play .hold.panel .dock .hlabel.tag { font-size: 12.5px; }
+  .play .hold.panel .odds { margin-top: 0; align-self: center; font-size: 12.5px; }
+  .play .hold.panel .o-t { width: auto; }
+  .play .hold.panel .o-t thead { display: table-header-group; }
+  .play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 1px 14px 1px 0; }
+  .play .hold.panel .o-t th:last-child, .play .hold.panel .o-t td:last-child { padding-right: 0; }
+  .play .hold.panel .o-t td::before { content: none; }
+  .play .hold.panel .o-t td b { font-size: 14px; }
+}
 @media (max-width: 1240px) { .toolbar .wide { display: none; } }
-@media (max-width: 900px) and (min-width: 641px) { .toolbar .seg-lab, .toolbar kbd { display: none; } }
-@media (max-width: 900px) {
-  .wide, .toolbar #btnNew span, .toolbar #btnRestart span { display: none; }
+/* less room: a sign instead of a word where the sign says it; the header stays one row down to 641 px, the toolbar down to 701 */
+@media (max-width: 1120px) {
+  .topbar .wide, .toolbar .seg-lab, .toolbar kbd, .toolbar #btnNew span, .toolbar #btnRestart span { display: none; }
   .toolbar #btnNew, .toolbar #btnRestart { padding-inline: 10px; }
   .ibtn { padding: 6px 8px; }
+}
+@media (max-width: 900px) { .wide { display: none; } .steps .sl { letter-spacing: .04em; } }
+@media (max-width: 880px) { .w6 { display: none; } }
+@media (max-width: 880px) and (min-width: 701px) {      /* still one row: the buttons lose their signs and sit closer */
+  .toolbar { gap: 6px; }
+  .toolbar .btn:not(.brass):not(#btnNew):not(#btnRestart) .ic { display: none; }
+  .toolbar .btn { padding-inline: 11px; }
+  .toolbar .seg button { padding-inline: 9px; }
+}
+@media (max-width: 780px) {                             /* the strip of steps: the names alone */
+  .brand { font-size: 22px; }
+  .steps .ss, .steps .sn { display: none; }
+  .steps li, .steps li.now { display: block; text-align: center; padding: 6px 2px 3px; }
+  .steps .sl { font-size: 12px; letter-spacing: .03em; display: block; }
+}
+/* low windows: the strip of steps loses its second line and everything moves closer, so that more of the table fits */
+@media (max-height: 760px) and (min-width: 641px) {
+  .steps .ss { display: none; }
+  .app { gap: 8px; padding-block: 6px 16px; }
+  .play { gap: 8px; }
+  .table { margin-top: 6px; }
+  .actions { padding: 8px 12px 9px; gap: 7px; min-height: 0; }
+}
+@media (max-height: 760px) and (min-width: 641px) and (max-width: 880px) { .status .pw { display: none; } }      /* what is in the pot stands on the table */
+/* narrow windows and phones: the toolbar has two tidy rows (on phones the header too, see below) */
+@media (max-width: 700px) and (min-width: 641px) {
+  .w7 { display: none; }
+  .play .hold.panel .dock .hand.n5 { --hw: 36px; }      /* five cards in the panel of a narrow, low window: a little smaller, so that the odds keep their room */
+}
+@media (max-width: 700px) {
+  .toolbar { gap: 5px 6px; }
+  .toolbar .grow, .toolbar kbd { display: none; }
+  .toolbar .seg-lab { display: inline; }
+  .toolbar .brk { display: block; flex: 0 0 100%; height: 0; }
+  .toolbar .btn { flex: 1 1 auto; }
+  .toolbar #btnNew, .toolbar #btnRestart { flex: 0 0 auto; }
+  .toolbar .seg { flex: 1 1 auto; }
+  .toolbar .seg button { flex: 1 1 auto; }
 }
 @media (max-width: 720px) {
   .cat-wrap { border: 0; overflow: visible; }
@@ -698,11 +769,12 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .brand { font-size: 21px; gap: 8px; }
   .logo { width: 26px; height: 26px; }
   .logo svg { width: 12px; height: 12px; }
-  .topbar { gap: 6px 10px; }
+  .topbar { flex-wrap: wrap; gap: 6px 10px; }
+  .brand { flex: 1 1 0; }
+  .tinfo { order: 5; flex: 0 0 100%; }
   .w6 { display: none; }
-  .fx { margin-left: auto; }
-  .pill { order: 3; font-size: 12.5px; padding: 4px 10px; }
-  .sess { order: 4; font-size: 12.5px; }
+  .pill { font-size: 12.5px; padding: 4px 10px; }
+  .sess { font-size: 12.5px; }
   .seg.lang button { padding: 6px 8px; }
   .toolbar { gap: 3px 5px; }
   .toolbar .grow, .toolbar kbd { display: none; }
@@ -717,7 +789,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .table { margin-top: 6px; }
   .talk { font-size: 13.5px; padding: 8px 12px 9px; }
   .actions { padding: 9px 10px 10px; gap: 8px; min-height: 0; }
-  .table.portrait + .hold .actions { padding: 0; }
+  .play .hold.panel .actions { padding: 0; }
   .a-main { gap: 6px 8px; }
   .actions .btn.act { padding: 9px 8px; font-size: 14.5px; min-width: 0; min-height: 44px; }
   .act-main, .raise-wrap { display: contents; }
@@ -748,6 +820,15 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
 @media (max-width: 372px) {
   .toolbar .btn:not(#btnNew):not(#btnRestart) .ic { display: none; }
   .steps .sl { font-size: 9.5px; letter-spacing: 0; overflow-wrap: normal; }
+  .brand { font-size: 19px; gap: 6px; }
+  .brand > span:last-child { overflow: hidden; text-overflow: ellipsis; padding-block: 4px; margin-block: -4px; }
+}
+@media (max-width: 350px) {
+  .logo { display: none; }
+  .toolbar .seg-lab { display: none; }
+  .toolbar .seg button { padding-inline: 5px; }
+  .play .hold.panel .dock .hand.n5 { --hw: 33px; gap: 2px; }
+  .play .hold.panel .o-t td::before { display: block; }      /* the heading over the number instead of before it */
 }
 @media (prefers-reduced-motion: reduce) {
   .card.deal, .bet, .say, .banner, .talk.in, .seat.turn .av, .me.turn .av, .seat.speaks .av { animation: none; }
@@ -779,8 +860,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   <claude-header class="top">
     <div class="topbar">
       <div class="brand"><span class="logo" aria-hidden="true"><svg><use href="#su0"/></svg></span><span>Poker Trainer</span></div>
-      <button type="button" class="pill" id="pill"></button>
-      <span class="sess" id="sess"></span>
+      <div class="tinfo"><button type="button" class="pill" id="pill"></button><span class="sess" id="sess"></span></div>
       <div class="fx" role="group">
         <button type="button" class="ibtn" id="btnMusic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span class="wide" data-t="tMusic"></span></button>
         <button type="button" class="ibtn" id="btnTalk" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-talk"/></svg><span class="wide" data-t="tTalk"></span></button>
@@ -1309,8 +1389,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Neben deinen Karten stehen immer die Faustregel und die exakte Chance. Hier rechts zeigt der Coach, was aus deinen Karten noch werden kann und welche Karten dafür fehlen. Ein Fragezeichen erklärt den Begriff daneben, „Pause“ erklärt die ganze Lage. „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
-    'Beside your cards you always see the rule of thumb and the exact chance. Here on the right the coach shows what your cards can still become and which cards are missing for it. A question mark explains the term next to it, “Pause” explains the whole situation. “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
+  hint: P('Bei deinen Karten stehen immer die Faustregel und die exakte Chance. Der Coach zeigt, was aus deinen Karten noch werden kann und welche Karten dafür fehlen. Ein Fragezeichen erklärt den Begriff daneben, „Pause“ erklärt die ganze Lage. „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
+    'With your cards you always see the rule of thumb and the exact chance. The coach shows what your cards can still become and which cards are missing for it. A question mark explains the term next to it, “Pause” explains the whole situation. “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -3819,19 +3899,85 @@ function buildSeats() {
   for (let i = 1; i < n; i++) h += `<div class="seat" id="seat${i}" style="--avc:var(--av${i})"></div>`;
   for (let i = 0; i < n; i++) h += `<div class="bet" id="bet${i}" hidden></div>`;
   $('seats').innerHTML = h;
-  layoutTable();
+  LOWDUE = true; layoutTable();                                    // whether the window is too low is asked once the new game is drawn
 }
-function layoutTable() {
-  const el = $('table'), w = el.clientWidth || 900, portrait = (el.parentElement.clientWidth || w) < 560;   // the phone layout, not a table narrowed by a short window
+/* Your corner of the table. The plate with the odds stands beside your cards where there is room for it (with shorter labels
+   when it is tight), otherwise it lies under them. Decided by the room alone, not by what the plate says at the moment, so
+   nothing jumps from street to street. Returns whether the arrangement changed. */
+const PLATE_MIN = 264, PLATE_WIDE = 318;
+function fitDock() {
+  const d = $('dock'), di = $('dockInfo'), was = d.classList.contains('stack');
+  d.classList.remove('stack', 'tight', 'roomy', 'mid');
+  if (d.classList.contains('mini')) return was;                    // in the panel with the buttons the cards arrange themselves
+  const hand = d.querySelector('.hand'), me = d.querySelector('.me');
+  if (!hand) return was;
+  const dr = d.getBoundingClientRect(), room = dr.right - hand.getBoundingClientRect().right - 14;   // right of the cards
+  let stack = room < PLATE_MIN || (!!me && me.getBoundingClientRect().left < dr.left - 1);
+  if (!stack) {
+    const wide = () => di.firstChild && di.scrollWidth > di.clientWidth + 1;
+    d.classList.toggle('tight', d.clientWidth < 790 || room < PLATE_WIDE);
+    if (wide()) { d.classList.add('tight'); stack = wide(); }      // the safety net, should a text ever be longer than planned
+  }
+  if (stack) {
+    d.classList.remove('tight'); d.classList.add('stack'); d.classList.toggle('roomy', d.clientWidth >= 664);
+    d.classList.toggle('mid', !!me && (d.clientWidth - hand.offsetWidth - 28) / 2 >= me.offsetWidth + 2);
+  }
+  return stack !== was;
+}
+/* How tall the table may be. What stands above it and what has to fit under it (the part of your corner that hangs below the
+   table, and the bar with the buttons when it is your turn) go to the style sheet, which narrows the table in a low window.
+   Neither depends on the size of the table, so this cannot chase its own tail. Both start from an estimate for the width of
+   the window and only ever grow to what was really seen there, so the table does not breathe from move to move. */
+const FIT = {};
+function fitTable() {
+  const el = $('table'), play = el.parentElement, d = $('dock'), a = $('actions'), tr0 = el.getBoundingClientRect();
+  const P = play.clientWidth, hw = parseFloat(getComputedStyle(d).getPropertyValue('--hw')) || 78, stack = d.classList.contains('stack'), phone = d.classList.contains('mini');
+  const pot = rulesOf(G ? G.variant : SET.variant).limit === 'pot', bar0 = (P >= 900 ? 128 : 150) + (pot ? (P >= 900 ? 28 : 48) : 0);   // pot limit adds a line
+  const key = Math.round(P / 24) + (phone ? (el.classList.contains('portrait') ? 'p' : 'l') : stack ? 's' : 'b') + hw + (pot ? 'P' : '');
+  const f = FIT[key] || (FIT[key] = phone ? { hang: 0, bar: el.classList.contains('portrait') ? (pot ? 340 : 300) : 107 + bar0 }
+    : { hang: Math.round(stack ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6), bar: bar0 });
+  const mine = a.classList.contains('myturn') && !a.classList.contains('warned');
+  if (phone) { const h = $('hold').offsetHeight; if (mine && h > f.bar) f.bar = h; }       // the whole panel with cards and buttons
+  else {
+    const hang = Math.ceil(d.getBoundingClientRect().bottom - tr0.bottom);
+    if (d.querySelector('.hand') && hang > f.hang) f.hang = hang;
+    if (mine && a.offsetHeight > f.bar) f.bar = a.offsetHeight;
+  }
+  const fit = Math.round(tr0.top + window.scrollY) + '/' + (f.hang + 12 + f.bar + 24);
+  if (play.dataset.fit === fit) return;
+  play.dataset.fit = fit;
+  play.style.setProperty('--above', fit.split('/')[0] + 'px'); play.style.setProperty('--below', fit.split('/')[1] + 'px');
+}
+/* Is the window too low for big cards at the edge of the table, the odds beside or under them and the bar with the buttons
+   below? Then the cards go into the panel with the buttons, as on a phone. Worked out from the size of the window and the game
+   alone (how many cards you hold, how tall its bar with the buttons can get), so it never changes in the middle of a hand. */
+function lowWindow() {
+  const el = $('table'), P = el.parentElement.clientWidth, V = rulesOf(G ? G.variant : SET.variant), n = V.hole;
+  const hw = n >= 5 ? 70 : 78, free = P - (n * hw + (n - 1) * 7) - 28, room = n >= 4 ? free * 0.725 : free / 2;
+  const hang = room < PLATE_MIN ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6;
+  const bar = (P >= 900 ? 130 : 160) + (V.limit === 'pot' ? 40 : 0);
+  const above = el.getBoundingClientRect().top + window.scrollY;
+  return window.innerHeight - above - (hang + 12 + bar + 24) < tableMin() / 1.72 + 4;       // not even the smallest table would fit
+}
+function tableMin() { const n = G ? G.players.length : SET.n; return n <= 5 ? 380 : n === 6 ? 400 : n === 7 ? 440 : 470; }       // more seats need a bigger table
+/* decide: the window or the game is new, so it is asked again whether the window is too low for big cards. A table that merely
+   changed its size does not ask again: a scrollbar that comes and goes must not make the arrangement flap. */
+let LOW = false, LOWDUE = true;
+function layoutTable(decide) {
+  const el = $('table'), portrait = window.matchMedia ? window.matchMedia('(max-width: 640px)').matches : (el.parentElement.clientWidth || 900) < 609;   // the phone layout: the same border as in the style sheet
   el.classList.toggle('portrait', portrait);
-  $('dock').classList.toggle('mini', portrait);                    // on a phone your cards sit in the panel with the buttons, small
-  $('dock').classList.toggle('tight', !portrait && $('dock').clientWidth < 790);   // little room beside the cards: shorter labels
+  if (decide === true) LOW = lowWindow();
+  const panel = portrait || LOW;                                   // on a phone and in a low window your cards sit in the panel with the buttons, small
+  $('hold').classList.toggle('panel', panel); $('dock').classList.toggle('mini', panel);
+  fitDock(); fitTable();
+  const w = el.clientWidth || 900;
   el.style.setProperty('--cw', (portrait ? Math.round(w * 0.104) : Math.max(40, Math.min(70, Math.round(w * 0.07)))) + 'px');
   el.style.setProperty('--sw', (portrait ? Math.max(17, Math.round(w * 0.056)) : Math.max(22, Math.min(34, Math.round(w * 0.034)))) + 'px');
   const co = $('coach'), wide = window.matchMedia && window.matchMedia('(min-width: 1080px)').matches;
   co.style.maxHeight = wide ? Math.max(320, window.innerHeight - (co.parentElement.getBoundingClientRect().top + window.scrollY) - 14) + 'px' : '';
   if (!G) return;
   const n = G.players.length, rx = portrait ? 39.5 : 45.5, ry = portrait ? 44 : 42;
+  el.style.setProperty('--tmin', tableMin() + 'px');
   for (let i = 0; i < n; i++) {
     const th = (90 + i * 360 / n) * Math.PI / 180, x = 50 + rx * Math.cos(th), y = 50 + ry * Math.sin(th);
     if (i > 0) { const s = $('seat' + i), rt = x > 50.5; s.style.left = x.toFixed(2) + '%'; s.style.top = y.toFixed(2) + '%'; s.dataset.rt = rt ? '1' : ''; s.classList.toggle('rt', rt); }
@@ -3846,10 +3992,12 @@ function layoutTable() {
 function render() {
   if (!G) return;
   renderTop(); renderSteps(); renderSeats(); renderCenter(); renderDock(); renderActions(); renderLog(); renderCoach(); renderStrip();
+  if (LOWDUE) { LOWDUE = false; layoutTable(true); }               // a new game: everything above the table has its height now
+  else fitTable();                                                 // the bar with the buttons may have grown
 }
 function renderTop() {
   const h = G.players[0];
-  setHTML($('pill'), `<b>${tr.vname[G.variant]}</b><span class="wide"> ${tr.vlimit[G.variant]}</span><span class="w6"> · ${tr.playersN(G.players.length)}</span> · <span class="wide">Blinds </span>${eur(G.sb)} / ${eur(G.bb)}`);
+  setHTML($('pill'), `<b>${tr.vname[G.variant]}</b><span class="wide"> ${tr.vlimit[G.variant]}</span><span class="w6"> · ${tr.playersN(G.players.length)}</span><span class="w7"> · <span class="wide">Blinds </span>${eur(G.sb)} / ${eur(G.bb)}</span>`);
   const bal = h.stack + h.total - h.buyins * G.buyin;
   setHTML($('sess'), `${tr.handNo(G.handNo)} · <span class="wide">${tr.balance} </span><b class="${bal > 0 ? 'up' : bal < 0 ? 'down' : ''}">${seur(bal)}</b>`);
 }
@@ -3981,6 +4129,7 @@ function renderInfo() {
   const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
   const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
   setHTML($('dockInfo'), top + od.body);
+  fitDock(); fitTable();
 }
 function renderDock() {
   const h = G.players[0], over = G.phase === 'over', sd = over && G.result && G.result.showdown;
@@ -5104,8 +5253,8 @@ function wire() {
     else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic();
     else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
   });
-  if (window.ResizeObserver) new ResizeObserver(() => layoutTable()).observe($('table'));
-  window.addEventListener('resize', layoutTable);
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(layoutTable)).observe($('table'));   // a frame later: the layout may change the table itself
+  window.addEventListener('resize', () => layoutTable(true));
 }
 function snapshot() {
   return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };
