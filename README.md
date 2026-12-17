@@ -8,7 +8,7 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 
 ## Starten
 
-`docs/index.html` im Browser öffnen. Die Seite läuft sofort, auch ohne Internet. Derselbe Ordner hängt als `poker-trainer-website.zip` an jedem Release.
+`docs/index.html` im Browser öffnen. Die Seite läuft sofort, auch ohne Internet. `sh build.sh site` packt denselben Ordner als `poker-trainer-website.zip`, zum Weitergeben oder als Anhang für ein Release. Was sich von Fassung zu Fassung ändert, steht in `CHANGELOG.md`.
 
 ## Was die Seite kann
 
