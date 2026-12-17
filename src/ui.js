@@ -271,19 +271,85 @@ function buildSeats() {
   for (let i = 1; i < n; i++) h += `<div class="seat" id="seat${i}" style="--avc:var(--av${i})"></div>`;
   for (let i = 0; i < n; i++) h += `<div class="bet" id="bet${i}" hidden></div>`;
   $('seats').innerHTML = h;
-  layoutTable();
+  LOWDUE = true; layoutTable();                                    // whether the window is too low is asked once the new game is drawn
 }
-function layoutTable() {
-  const el = $('table'), w = el.clientWidth || 900, portrait = (el.parentElement.clientWidth || w) < 560;   // the phone layout, not a table narrowed by a short window
+/* Your corner of the table. The plate with the odds stands beside your cards where there is room for it (with shorter labels
+   when it is tight), otherwise it lies under them. Decided by the room alone, not by what the plate says at the moment, so
+   nothing jumps from street to street. Returns whether the arrangement changed. */
+const PLATE_MIN = 264, PLATE_WIDE = 318;
+function fitDock() {
+  const d = $('dock'), di = $('dockInfo'), was = d.classList.contains('stack');
+  d.classList.remove('stack', 'tight', 'roomy', 'mid');
+  if (d.classList.contains('mini')) return was;                    // in the panel with the buttons the cards arrange themselves
+  const hand = d.querySelector('.hand'), me = d.querySelector('.me');
+  if (!hand) return was;
+  const dr = d.getBoundingClientRect(), room = dr.right - hand.getBoundingClientRect().right - 14;   // right of the cards
+  let stack = room < PLATE_MIN || (!!me && me.getBoundingClientRect().left < dr.left - 1);
+  if (!stack) {
+    const wide = () => di.firstChild && di.scrollWidth > di.clientWidth + 1;
+    d.classList.toggle('tight', d.clientWidth < 790 || room < PLATE_WIDE);
+    if (wide()) { d.classList.add('tight'); stack = wide(); }      // the safety net, should a text ever be longer than planned
+  }
+  if (stack) {
+    d.classList.remove('tight'); d.classList.add('stack'); d.classList.toggle('roomy', d.clientWidth >= 664);
+    d.classList.toggle('mid', !!me && (d.clientWidth - hand.offsetWidth - 28) / 2 >= me.offsetWidth + 2);
+  }
+  return stack !== was;
+}
+/* How tall the table may be. What stands above it and what has to fit under it (the part of your corner that hangs below the
+   table, and the bar with the buttons when it is your turn) go to the style sheet, which narrows the table in a low window.
+   Neither depends on the size of the table, so this cannot chase its own tail. Both start from an estimate for the width of
+   the window and only ever grow to what was really seen there, so the table does not breathe from move to move. */
+const FIT = {};
+function fitTable() {
+  const el = $('table'), play = el.parentElement, d = $('dock'), a = $('actions'), tr0 = el.getBoundingClientRect();
+  const P = play.clientWidth, hw = parseFloat(getComputedStyle(d).getPropertyValue('--hw')) || 78, stack = d.classList.contains('stack'), phone = d.classList.contains('mini');
+  const pot = rulesOf(G ? G.variant : SET.variant).limit === 'pot', bar0 = (P >= 900 ? 128 : 150) + (pot ? (P >= 900 ? 28 : 48) : 0);   // pot limit adds a line
+  const key = Math.round(P / 24) + (phone ? (el.classList.contains('portrait') ? 'p' : 'l') : stack ? 's' : 'b') + hw + (pot ? 'P' : '');
+  const f = FIT[key] || (FIT[key] = phone ? { hang: 0, bar: el.classList.contains('portrait') ? (pot ? 340 : 300) : 107 + bar0 }
+    : { hang: Math.round(stack ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6), bar: bar0 });
+  const mine = a.classList.contains('myturn') && !a.classList.contains('warned');
+  if (phone) { const h = $('hold').offsetHeight; if (mine && h > f.bar) f.bar = h; }       // the whole panel with cards and buttons
+  else {
+    const hang = Math.ceil(d.getBoundingClientRect().bottom - tr0.bottom);
+    if (d.querySelector('.hand') && hang > f.hang) f.hang = hang;
+    if (mine && a.offsetHeight > f.bar) f.bar = a.offsetHeight;
+  }
+  const fit = Math.round(tr0.top + window.scrollY) + '/' + (f.hang + 12 + f.bar + 24);
+  if (play.dataset.fit === fit) return;
+  play.dataset.fit = fit;
+  play.style.setProperty('--above', fit.split('/')[0] + 'px'); play.style.setProperty('--below', fit.split('/')[1] + 'px');
+}
+/* Is the window too low for big cards at the edge of the table, the odds beside or under them and the bar with the buttons
+   below? Then the cards go into the panel with the buttons, as on a phone. Worked out from the size of the window and the game
+   alone (how many cards you hold, how tall its bar with the buttons can get), so it never changes in the middle of a hand. */
+function lowWindow() {
+  const el = $('table'), P = el.parentElement.clientWidth, V = rulesOf(G ? G.variant : SET.variant), n = V.hole;
+  const hw = n >= 5 ? 70 : 78, free = P - (n * hw + (n - 1) * 7) - 28, room = n >= 4 ? free * 0.725 : free / 2;
+  const hang = room < PLATE_MIN ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6;
+  const bar = (P >= 900 ? 130 : 160) + (V.limit === 'pot' ? 40 : 0);
+  const above = el.getBoundingClientRect().top + window.scrollY;
+  return window.innerHeight - above - (hang + 12 + bar + 24) < tableMin() / 1.72 + 4;       // not even the smallest table would fit
+}
+function tableMin() { const n = G ? G.players.length : SET.n; return n <= 5 ? 380 : n === 6 ? 400 : n === 7 ? 440 : 470; }       // more seats need a bigger table
+/* decide: the window or the game is new, so it is asked again whether the window is too low for big cards. A table that merely
+   changed its size does not ask again: a scrollbar that comes and goes must not make the arrangement flap. */
+let LOW = false, LOWDUE = true;
+function layoutTable(decide) {
+  const el = $('table'), portrait = window.matchMedia ? window.matchMedia('(max-width: 640px)').matches : (el.parentElement.clientWidth || 900) < 609;   // the phone layout: the same border as in the style sheet
   el.classList.toggle('portrait', portrait);
-  $('dock').classList.toggle('mini', portrait);                    // on a phone your cards sit in the panel with the buttons, small
-  $('dock').classList.toggle('tight', !portrait && $('dock').clientWidth < 790);   // little room beside the cards: shorter labels
+  if (decide === true) LOW = lowWindow();
+  const panel = portrait || LOW;                                   // on a phone and in a low window your cards sit in the panel with the buttons, small
+  $('hold').classList.toggle('panel', panel); $('dock').classList.toggle('mini', panel);
+  fitDock(); fitTable();
+  const w = el.clientWidth || 900;
   el.style.setProperty('--cw', (portrait ? Math.round(w * 0.104) : Math.max(40, Math.min(70, Math.round(w * 0.07)))) + 'px');
   el.style.setProperty('--sw', (portrait ? Math.max(17, Math.round(w * 0.056)) : Math.max(22, Math.min(34, Math.round(w * 0.034)))) + 'px');
   const co = $('coach'), wide = window.matchMedia && window.matchMedia('(min-width: 1080px)').matches;
   co.style.maxHeight = wide ? Math.max(320, window.innerHeight - (co.parentElement.getBoundingClientRect().top + window.scrollY) - 14) + 'px' : '';
   if (!G) return;
   const n = G.players.length, rx = portrait ? 39.5 : 45.5, ry = portrait ? 44 : 42;
+  el.style.setProperty('--tmin', tableMin() + 'px');
   for (let i = 0; i < n; i++) {
     const th = (90 + i * 360 / n) * Math.PI / 180, x = 50 + rx * Math.cos(th), y = 50 + ry * Math.sin(th);
     if (i > 0) { const s = $('seat' + i), rt = x > 50.5; s.style.left = x.toFixed(2) + '%'; s.style.top = y.toFixed(2) + '%'; s.dataset.rt = rt ? '1' : ''; s.classList.toggle('rt', rt); }
@@ -298,10 +364,12 @@ function layoutTable() {
 function render() {
   if (!G) return;
   renderTop(); renderSteps(); renderSeats(); renderCenter(); renderDock(); renderActions(); renderLog(); renderCoach(); renderStrip();
+  if (LOWDUE) { LOWDUE = false; layoutTable(true); }               // a new game: everything above the table has its height now
+  else fitTable();                                                 // the bar with the buttons may have grown
 }
 function renderTop() {
   const h = G.players[0];
-  setHTML($('pill'), `<b>${tr.vname[G.variant]}</b><span class="wide"> ${tr.vlimit[G.variant]}</span><span class="w6"> · ${tr.playersN(G.players.length)}</span> · <span class="wide">Blinds </span>${eur(G.sb)} / ${eur(G.bb)}`);
+  setHTML($('pill'), `<b>${tr.vname[G.variant]}</b><span class="wide"> ${tr.vlimit[G.variant]}</span><span class="w6"> · ${tr.playersN(G.players.length)}</span><span class="w7"> · <span class="wide">Blinds </span>${eur(G.sb)} / ${eur(G.bb)}</span>`);
   const bal = h.stack + h.total - h.buyins * G.buyin;
   setHTML($('sess'), `${tr.handNo(G.handNo)} · <span class="wide">${tr.balance} </span><b class="${bal > 0 ? 'up' : bal < 0 ? 'down' : ''}">${seur(bal)}</b>`);
 }
@@ -433,6 +501,7 @@ function renderInfo() {
   const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
   const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
   setHTML($('dockInfo'), top + od.body);
+  fitDock(); fitTable();
 }
 function renderDock() {
   const h = G.players[0], over = G.phase === 'over', sd = over && G.result && G.result.showdown;
@@ -1556,8 +1625,8 @@ function wire() {
     else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic();
     else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
   });
-  if (window.ResizeObserver) new ResizeObserver(() => layoutTable()).observe($('table'));
-  window.addEventListener('resize', layoutTable);
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(layoutTable)).observe($('table'));   // a frame later: the layout may change the table itself
+  window.addEventListener('resize', () => layoutTable(true));
 }
 function snapshot() {
   return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };

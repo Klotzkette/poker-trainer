@@ -4,7 +4,7 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 
 ![Der Tisch am Flop](docs/img/social.jpg)
 
-**Stand:** Version 4.0.0. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
+**Stand:** Version 4.0.1. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
 
 ## Starten
 
@@ -60,10 +60,12 @@ Nötig sind Node.js 22 und, für die Prüfungen im Browser und für die Symbole 
 sh build.sh          # poker-trainer.html
 sh build.sh site     # dazu site/, docs/ und poker-trainer-website.zip
 npm test             # Spiellogik, Bilder der möglichen Hände, Musik (ohne Browser)
-npm run test:browser # die Seite im Browser: alle acht Spiele, Bedienung, Telefonbreite, Ton, Website-Ordner
+npm run test:browser # die Seite im Browser: alle acht Spiele, Bedienung, jede Fensterbreite, Ton, Website-Ordner
 ```
 
 Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.js`, `node test/modes.js`), weil nicht jeder Betrachter die Seite im selben Modus zeigt.
+
+`node test/widths.js` geht jede Fensterbreite von 320 bis 1400 px durch, in allen acht Spielen, deutsch und englisch: Nichts darf aus dem Fenster ragen, abgeschnitten sein oder etwas anderes verdecken, und die eigenen Karten, die Zahlen daneben und die Knöpfe müssen zusammen zu sehen sein. `BARS=1` rechnet die 15 px breiten Rollbalken eines Desktop-Browsers ein.
 
 ## Gut zu wissen
 
