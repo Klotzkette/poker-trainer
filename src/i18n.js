@@ -192,7 +192,7 @@ const WORDS = {
 
   /* ---- a chance in words: "1 von 5" ---- */
   fq: P((a, b) => `${a} von ${b}`, (a, b) => `${a} in ${b}`), fqAbout: P(s => `etwa ${s}`, s => `about ${s}`),
-  fqNever: P('so gut wie nie', 'practically never'), fqAlways: P('fast immer', 'almost always'), fqSure: P('sicher', 'certain'),
+  fqZero: P('nie', 'never'), fqNever: P('so gut wie nie', 'practically never'), fqAlways: P('fast immer', 'almost always'), fqSure: P('sicher', 'certain'),
   odFreq: P('also etwa', 'roughly'), odFreqShort: P('etwa', 'about'), odRuleShort: P('Faustregel', 'Rule'), odOutsN: P(n => (n === 1 ? '1 Out' : `${n} Outs`), n => (n === 1 ? '1 out' : `${n} outs`)),
   odWinAvg: P(fair => `Schnitt: ${fair}`, fair => `average: ${fair}`),
   hitFreq: P((a, b) => (b ? `Also: mit der nächsten Karte ${a} Mal, bis zum River ${b} Mal.` : `Also: ${a} Mal.`), (a, b) => (b ? `So: with the next card ${a} times, by the river ${b} times.` : `So: ${a} times.`)),
@@ -210,7 +210,7 @@ const WORDS = {
     k => (k === 0 ? 'You swap nothing (stand pat). Your hand stays as it is.' : k === 1 ? 'You swap 1 card and get 1 new one.' : `You swap ${k} cards and get ${k} new ones.`)),
   poDrawPlan: P('Das ist der Vorschlag des Coachs. Suchst du in der Tauschrunde selbst Karten aus, rechne ich mit deiner Auswahl.', "This is the coach's suggestion. If you pick cards yourself in the drawing round, I work with your choice."),
   poDrawMine: P('Gerechnet mit den Karten, die du zum Tauschen ausgesucht hast.', 'Worked out with the cards you have picked to swap.'),
-  poDrawn: P('Der Tausch ist vorbei. Was du jetzt hast, bleibt.', 'The draw is over. What you have now is final.'),
+  poDrawn: P('Dein Tausch ist vorbei. Was du jetzt hast, bleibt.', 'Your draw is done. What you have now is final.'),
   poOut: P('Du bist aus dieser Hand ausgestiegen. Das waren deine Karten.', 'You have folded this hand. These were your cards.'),
   poOver: P('Diese Hand ist vorbei. So standen deine Karten am Ende.', 'This hand is over. This is how your cards stood at the end.'),
   poQuiz: P('Im Abfrage-Modus zeige ich das erst nach deiner Antwort. Die Frage steht beim Coach.', 'In quiz mode I show this only after your answer. The question is with the coach.'),

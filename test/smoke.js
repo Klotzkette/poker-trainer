@@ -1103,7 +1103,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
           const D = oddsData(false), t = document.querySelector('#dockInfo .o-t'); states++;
           if (D.rows.length !== (t ? t.tBodies[0].rows.length : 0)) bad.push(variant + ' rows ' + D.rows.length);
           D.rows.forEach((row, x) => {
-            const tr0 = t.tBodies[0].rows[x], f = freqOf(row[4]), want = f.a === 0 ? tr.fqNever : f.a >= f.b ? (row[4] >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); rows++;
+            const tr0 = t.tBodies[0].rows[x], f = freqOf(row[4]), want = !(row[4] > 0) ? tr.fqZero : f.a === 0 ? tr.fqNever : f.a >= f.b ? (row[4] >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); rows++;
             if (tr0.cells[3].textContent !== want || !tr0.cells[2].textContent.includes(pct(row[4]))) bad.push(variant + '/' + lang + ': ' + tr0.textContent + ' want ' + want);
             if (f.a > 0 && f.b > f.a && Math.abs(f.a / f.b - row[4]) > 0.051) bad.push(variant + ': ' + row[4] + ' told as ' + f.a + '/' + f.b);
           });
@@ -1204,16 +1204,30 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     r = await k.evaluate(() => { const look = (cards, idx) => { window.__t.giveHero(cards); UI.discard = idx; render(); document.querySelector('#dock .hposs').click();
         const b = $('possBody'), li = b.querySelector('.po-bc > li'), g = b.querySelector('.dkp'), lab = x => x.getAttribute('aria-label').replace(/^.*: /, '');
         const o = { names: [...b.querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(), pct: li.querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), words: (li.querySelector('.po-rc span') || {}).textContent,
+          num: ((b.querySelector('.po-t tbody tr') || {}).innerText || '').replace(/\s+/g, ' '),
           ghost: [...li.querySelectorAll('.bc-p .ghost')].map(lab).sort().join(), drop: [...b.querySelectorAll('.po-top .scene > div:nth-child(2) .card')].map(lab).join(), asked: [...b.querySelectorAll('.po-bc .ghost')].map(lab).join('|'),
           gone: g ? [...g.querySelectorAll('.dkp-gone')].map(c => c.querySelector('.ix').textContent.trim() + c.querySelector('use').getAttribute('href').slice(3)).join() : null, sum: (b.querySelector('.po-sum') || {}).innerText };
         closeDlg('dlgPoss'); return o; };
       window.__t.toHero(() => G.phase === 'draw');
       const o = { a: look('Ah Kh Qh Jh Th', [0]), b: look('2c Kh Qh Jh Th', [0]), c: look('2c Ah Kh Qh Jh', [0]) }; UI.discard = []; render(); return o; });
     T('Five Card Draw, a royal flush in hand and the ace marked for swapping: the sheet promises no royal flush (the ace cannot come back) but the straight flush with the nine, 1 of 47, and no picture asks for the ace of hearts',
-      r.a.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.a.pct === '2,1 %' && r.a.words === 'etwa 1 von 50' && r.a.ghost === 'Neun Herz' && r.a.drop === 'Ass Herz' && !r.a.asked.split('|').includes('Ass Herz'), JSON.stringify(r.a));
+      r.a.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.a.pct === '2,1 %' && r.a.words === 'etwa 1 von 50' && r.a.ghost === 'Neun Herz' && r.a.drop === 'Ass Herz' && !r.a.asked.split('|').includes('Ass Herz') && /Besser nach 1 neuen Karte – 0,0 % nie$/.test(r.a.num), JSON.stringify(r.a));      // nothing beats what you hold: exactly zero is "nie", not "so gut wie nie"
     T('four to a straight flush, open at both ends: "Straight Flush" with the ace or the nine (2 of 47), not "Royal Flush"; the card that goes is marked in the picture of the deck', r.b.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.b.pct === '4,3 %'
       && r.b.ghost === 'Ass Herz,Neun Herz' && r.b.gone === '23' && /^27 von 47 /.test(r.b.sum), JSON.stringify(r.b));
     T('four to a royal flush with only the ten missing: here "Royal Flush" is the right name, 1 of 47', r.c.names === 'Royal Flush,Flush,Straße,Ein Paar,High Card' && r.c.pct === '2,1 %' && r.c.ghost === 'Zehn Herz' && r.c.gone === '23', JSON.stringify(r.c));
+    // ---- your own swap is done while others still swap: nothing more comes for you, so nobody plans a second swap (found in review)
+    r = await k.evaluate(() => { let ok = false;
+      for (let t = 0; t < 80 && !ok; t++) { window.__t.toHero(() => G.phase === 'draw'); ok = G.drawQueue.length > 1; if (!ok) { UI.discard = []; heroDraw(); stopTimer(); } }      // a hand in which others draw after you
+      window.__t.giveHero('Ah 9h Kh 7h 2c'); UI.discard = [4]; render(); heroDraw(); stopTimer(); render();
+      const h = G.players[0], o = { ok, phase: G.phase, street: G.street, turn: G.drawIdx, drew: h.drew, gone: h.gone.join(), two: parseCards('2c').join(), picks: document.querySelectorAll('#dock .pick').length,
+        dockRows: document.querySelectorAll('#dockInfo .o-t tbody tr').length, plan: document.querySelectorAll('#coachBody table.dist').length, coach: $('coachBody').innerText.replace(/\s+/g, ' ').slice(0, 160) };
+      document.querySelector('#dock .hposs').click(); const b = $('possBody');
+      Object.assign(o, { open: $('dlgPoss').open, now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: b.querySelectorAll('.po-lad').length, five: b.querySelectorAll('.po-lad .now .card').length, list: b.querySelectorAll('.po-bc').length, grid: b.querySelectorAll('.dkp').length,
+        scene: b.querySelectorAll('.po-top .scene > div').length, num: b.querySelectorAll('.po-t').length, win: !!b.querySelector('.eq .big') || /…/.test(b.innerText) });
+      closeDlg('dlgPoss'); return o; });
+    T('Five Card Draw, you have swapped and others are still swapping: the sheet shows the ranking with your five cards and says that your swap is done; no second plan in the sheet, at your cards or with the coach',
+      r.ok && r.phase === 'draw' && r.street === 0 && r.turn !== 0 && r.drew === 1 && r.gone === r.two && r.picks === 0 && r.dockRows === 0 && r.plan === 0 && r.open && /Dein Tausch ist vorbei/.test(r.now) && !/Du tauschst/.test(r.now)
+      && r.lad === 1 && r.five === 5 && r.list === 0 && r.grid === 0 && r.scene === 1 && r.num === 0, JSON.stringify(r));
     // ---- the quiz keeps its answer; with the coach off the sheet still answers; out of the hand it shows what you held
     await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', coach: 'quiz' }); await k.waitForTimeout(200);
     r = await k.evaluate(() => { openPoss(); const b = $('possBody'), o = { q: quizOpen(), text: b.innerText.replace(/\s+/g, ' '), pct: /%/.test(b.innerText), secs: b.querySelectorAll('.po-sec').length, name: !!b.querySelector('.c-hand') }; closeDlg('dlgPoss');
