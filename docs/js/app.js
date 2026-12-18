@@ -956,7 +956,7 @@ function becomeData() {
 /* the parts of one row of that list: the chance as a number, what is missing in words, and the picture */
 function bcPct(info, p) { return info.exact ? (p >= 0.00995 ? pct(p, 1) : p >= 0.00005 ? pct(p, 2) : '&lt; ' + pct(0.0001, 2)) : p < 0.001 ? '&lt; ' + pct(0.001, 1) : '≈ ' + pct(p, p < 0.0995 ? 1 : 0); }
 /* the same chance in words; where the number is only a bound ("< 0,1 %"), the words are one too */
-function bcFq(info, p) { return !(p > 0) ? '' : info.exact ? (p < 0.00005 ? tr.fqRarer(tr.fq(1, num(10000))) : fqAbout(p)) : p < 0.001 ? tr.fqRarer(tr.fq(1, num(1000))) : fqAbout(p); }
+function bcFq(info, p) { return !(p > 0) ? (info.exact ? '' : tr.fqRarer(tr.fq(1, num(1000)))) : info.exact ? (p < 0.00005 ? tr.fqRarer(tr.fq(1, num(10000))) : fqAbout(p)) : p < 0.001 ? tr.fqRarer(tr.fq(1, num(1000))) : fqAbout(p); }
 function bcState(info, r) { return r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.fit ? ', ' + tr.bcFit(r.fit) : r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : ''; }
 function bcPic(r, mine) {
   return !r.pic ? '' : (r.eg ? `<span class="or">${tr.bcEg}</span>` : '') + r.pic.map(x => (x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x))).join('')
@@ -970,7 +970,7 @@ function becomeSec() {
   if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
   const info = d.info, mine = new Set(G.players[0].cards);
   const row = r => `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
-    + `<div class="bc-p">${bcPic(r, mine)}${r.p > 0 ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
+    + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
   return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro} <button type="button" class="link bc-more" data-act="poss" title="${tr.poBtnTip}">${tr.poBig}</button></p>`
     + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
     + (d.two.picked ? `<p class="c-small">${tr.bestTwo(cts(d.two.hole))}</p>` : '')
@@ -1001,7 +1001,7 @@ function deckGrid(o) {
 function possRow(info, r, mine) {
   const st = bcState(info, r);
   return `<li class="${r.now ? 'now' : ''}"><div class="po-rl"><div class="po-rh"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b>${st ? `<span>${st}</span>` : ''}</div>${r.pic ? `<div class="bc-p">${bcPic(r, mine)}</div>` : ''}</div>`
-    + `<div class="po-rc"><b>${bcPct(info, r.p)}</b>${r.p > 0 ? `<span>${bcFq(info, r.p)}</span>` : ''}</div><i class="po-bar"><i style="width:${Math.max(0.6, r.p * 100).toFixed(1)}%"></i></i></li>`;
+    + `<div class="po-rc"><b>${bcPct(info, r.p)}</b>${bcFq(info, r.p) ? `<span>${bcFq(info, r.p)}</span>` : ''}</div><i class="po-bar"><i style="width:${Math.max(0.6, r.p * 100).toFixed(1)}%"></i></i></li>`;
 }
 /* where a finished hand stands in the ranking: all kinds from the top, yours marked and drawn */
 function possLadder(variant, score, five) {
@@ -1034,7 +1034,7 @@ function possHTML() {
     come = live ? tr.poCome(5 - bl) : over && heroIn() ? tr.poOver : tr.poOut;
   } else {
     const before = live && drawAhead(), sel = before && D ? D.sel : [];
-    rows = sel.length ? sceneRow(tr.poKeep, h.cards.filter((c, k) => !sel.includes(k))) + sceneRow(tr.poDrop, sel.map(k => h.cards[k]), () => 'dim') : sceneRow(tr.drYour, h.cards);
+    rows = sel.length ? (sel.length < h.cards.length ? sceneRow(tr.poKeep, h.cards.filter((c, k) => !sel.includes(k))) : '') + sceneRow(tr.poDrop, sel.map(k => h.cards[k]), () => 'dim') : sceneRow(tr.drYour, h.cards);      // all five marked: nothing is kept, so there is no such row
     const sc = evalCards(h.cards); if (!quiz) name = describe(sc);
     if (!before) final = { score: sc, five: h.cards.slice().sort((a, b) => b - a) };
     come = before ? (D ? tr.poComeDraw(sel.length) + ' ' + (D.mineSel ? tr.poDrawMine : tr.poDrawPlan) : '') : live ? tr.poDrawn : over && heroIn() ? tr.poOver : tr.poOut;
