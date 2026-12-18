@@ -143,6 +143,33 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   r = E.becomeInfo('omaha', pc('Ah Kh 7c 2s'), pc('Qh Jh 3d'), null).rows[0]; assert(r.kind === 8 && r.royal === true && Math.abs(r.p - 2 / 45) < 1e-12, 'omaha: the ten is the only way, and it is royal ' + JSON.stringify(r));
   r = E.becomeInfo('omaha', pc('Kh Qh 7c 2s'), pc('Jh Th 3d'), null).rows[0]; assert(r.kind === 8 && r.royal === false && r.eg === true, 'omaha: ace or nine, so a straight flush ' + JSON.stringify(r));
   const omp = E.becomeInfo('omaha', pc('Ah Kh 7c 2s'), [], null, 1500, rngOf(2)); assert(!omp.exact && omp.cur === 0 && omp.rows.every(x => x.pic === null));
+  // a pair in hand before the flop in Omaha: those two cards count whatever comes, so the list starts at the pair ("you have this") and has no high card
+  const opp = E.becomeInfo('omaha', pc('As Ad 7c 2h'), [], null, 1500, rngOf(2)); assert(opp.cur === 1 && opp.rows[opp.rows.length - 1].kind === 1 && opp.rows[opp.rows.length - 1].now && opp.rows.every(x => x.kind >= 1) && Math.abs(opp.rows.reduce((t, x) => t + x.p, 0) - 1) < 1e-9, 'omaha, pair in hand: ' + JSON.stringify(opp.rows.map(x => [x.kind, x.p])));
+  // Omaha before the flop: a kind that the small sample did not hit keeps its row as long as it can come at all (found in review, for Five Card Draw)
+  // (ace and seven of one suit never meet in a run; with A K Q of hearts the run to the king takes only two of them)
+  for (const [h, sf] of [['Ah Kh 7c 2s', true], ['As Kd 7c 2h', false], ['Ah 7h Kd 2c', false], ['Ah Kh Qh Jh', true], ['Ah Kh Qh 2c', true], ['Ah Kh Qh Jh Th', true], ['9s 8s 4d 4c 2h', true]]) {
+    const v = pc(h).length === 5 ? 'omaha5' : 'omaha';
+    for (let i = 0; i < 6; i++) { const info = E.becomeInfo(v, pc(h), [], null, 400, rngOf(40 + i)); assert.strictEqual(info.rows.some(x => x.kind === 8), sf, 'omaha before the flop, straight flush row: ' + h); assert(info.rows.some(x => x.kind === 7), 'four of a kind can come: ' + h); assert(Math.abs(info.rows.reduce((t, x) => t + x.p, 0) - 1) < 1e-9); }
+  }
+  // Hold'em kinds before the flop: with five cards to come every kind from the present one up can come, if need be from the table alone. Irish with
+  // both threes thrown away: no straight flush through the deuces any more, yet the row is there (without a picture)
+  for (let i = 0; i < 6; i++) { const ir = E.becomeInfo('irish', pc('2d 2c'), [], pc('3d 3c'), 800, rngOf(60 + i)); assert.deepStrictEqual(ir.rows.map(x => x.kind), [8, 7, 6, 5, 4, 3, 2, 1], 'irish, pair of deuces: ' + ir.rows.map(x => x.kind)); assert(ir.rows[0].pic === null && ir.rows[7].now); }
+  for (let i = 0; i < 6; i++) { const hd = E.becomeInfo('holdem', pc('7c 2d'), [], null, 300, rngOf(70 + i)); assert.deepStrictEqual(hd.rows.map(x => x.kind), [8, 7, 6, 5, 4, 3, 2, 1, 0], 'a small sample still lists all nine'); assert(hd.rows.every(x => x.pic)); }
+  // omahaCan against trying it out: every choice of two own cards with every three cards from the rest
+  { const R = rngOf(77); let yes = [0, 0], no = [0, 0];
+    for (let it = 0; it < 36; it++) {
+      const deck = E.shuffle(E.freshDeck(52), R); let hole = deck.slice(0, 4 + (it % 2));
+      if (it % 3 === 0) { const su = it % 4, r0 = it % 8; hole = [r0, r0 + 1, r0 + (it % 2 ? 2 : 4)].map(r => r * 4 + su).concat(deck.filter(c => (c & 3) !== su).slice(0, 1 + (it % 2))); }      // often suited cards close together
+      if (it % 6 === 1) { const r = it % 13; hole = [r * 4, r * 4 + 1, r * 4 + 2].concat(it % 12 === 1 ? [r * 4 + 3] : deck.filter(c => (c >> 2) !== r).slice(0, 1)); }      // three of one rank in hand (the fourth card can still do it), or all four (then nothing can)
+      const rest = E.freshDeck(52).filter(c => !hole.includes(c)), can = [false, false];
+      for (let a = 0; a < hole.length; a++) for (let b = a + 1; b < hole.length; b++) for (let x = 0; x < rest.length; x++) for (let y = x + 1; y < rest.length; y++) for (let z = y + 1; z < rest.length; z++) {
+        const k = E.evalCards([hole[a], hole[b], rest[x], rest[y], rest[z]]) >> 20; if (k === 7) can[0] = true; else if (k === 8) can[1] = true; }
+      assert.strictEqual(E.omahaCan(7, hole, null), can[0], 'four of a kind with ' + hole); assert.strictEqual(E.omahaCan(8, hole, null), can[1], 'straight flush with ' + hole);
+      (can[0] ? yes : no)[0]++; (can[1] ? yes : no)[1]++;
+    }
+    assert(yes[1] >= 6 && no[1] >= 6 && no[0] >= 1, 'both answers seen: ' + yes + ' / ' + no);
+    console.log('6b omaha before the flop ok: four of a kind can come in ' + yes[0] + ' of 36 hands, a straight flush in ' + yes[1]);
+  }
   console.log('6 known pictures ok');
 }
 console.log('ALL OK in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');

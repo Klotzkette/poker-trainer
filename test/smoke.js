@@ -1215,6 +1215,17 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('four to a straight flush, open at both ends: "Straight Flush" with the ace or the nine (2 of 47), not "Royal Flush"; the card that goes is marked in the picture of the deck', r.b.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.b.pct === '4,3 %'
       && r.b.ghost === 'Ass Herz,Neun Herz' && r.b.gone === '23' && /^27 von 47 /.test(r.b.sum), JSON.stringify(r.b));
     T('four to a royal flush with only the ten missing: here "Royal Flush" is the right name, 1 of 47', r.c.names === 'Royal Flush,Flush,Straße,Ein Paar,High Card' && r.c.pct === '2,1 %' && r.c.ghost === 'Zehn Herz' && r.c.gone === '23', JSON.stringify(r.c));
+    // ---- four or five new cards are estimated from random draws: a hand that no draw hit is still in the list while it can come (found in review)
+    await scene(k, { variant: 'draw', hero: 'Ah 9c 8d 7s 2c', board: '', anyPhase: true }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const read = () => { const b = $('possBody'), lis = [...b.querySelectorAll('.po-bc > li')]; return { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), names: lis.map(li => li.querySelector('.po-rh b').textContent).join(),
+        top: lis[0] ? [lis[0].querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), (lis[0].querySelector('.po-rc span') || {}).textContent, lis[0].querySelectorAll('.bc-p .ghost').length, lis[0].querySelectorAll('.bc-p .card:not(.ghost)').length, /z\. B\./.test(lis[0].innerText)].join('|') : '',
+        pics: b.querySelectorAll('.po-bc .bc-p').length, scene: [...b.querySelectorAll('.po-top .scene > div')].map(d => d.querySelector('.lab').textContent.trim() + ' ' + d.querySelectorAll('.card').length).join(), est: /Näherung aus 40\.000 Zufallsziehungen/.test(b.querySelector('.po-col').innerText) }; };
+      openPoss(); const o = { four: read() }; closeDlg('dlgPoss');
+      window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Ah 9c 8d 7s 2c'); UI.discard = [0, 1, 2, 3, 4]; render(); document.querySelector('#dock .hposs').click(); o.five = read(); closeDlg('dlgPoss'); UI.discard = []; render(); return o; });
+    T('Five Card Draw, the coach would swap four cards: the straight flush with the ace heads the list although the estimate hardly ever hits it ("< 0,1 %", "seltener als 1 von 1.000"), drawn as an example with its four missing hearts',
+      /Du tauschst 4 Karten/.test(r.four.now) && /^Straight Flush,/.test(r.four.names) && r.four.top === '< 0,1 %|seltener als 1 von 1.000|4|1|true' && r.four.est && r.four.scene.toLowerCase() === 'du behältst 1,du tauschst 4', JSON.stringify(r.four));
+    T('all five cards marked for swapping: every kind of hand can come, so all nine are listed, without pictures; nothing is kept, so only the row of cards that go is shown',
+      /Du tauschst 5 Karten/.test(r.five.now) && r.five.names === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card' && r.five.pics === 0 && r.five.scene.toLowerCase() === 'du tauschst 5' && r.five.est, JSON.stringify(r.five));
     // ---- your own swap is done while others still swap: nothing more comes for you, so nobody plans a second swap (found in review)
     r = await k.evaluate(() => { let ok = false;
       for (let t = 0; t < 80 && !ok; t++) { window.__t.toHero(() => G.phase === 'draw'); ok = G.drawQueue.length > 1; if (!ok) { UI.discard = []; heroDraw(); stopTimer(); } }      // a hand in which others draw after you

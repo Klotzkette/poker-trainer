@@ -383,6 +383,17 @@ function wayTo(kind, hole, board, short, toCome, dead) {
   }
   return null;
 }
+/* Omaha before the flop, where the numbers come from a small number of random boards and nothing is drawn: can four of a kind or a
+   straight flush come at all? (The other kinds are frequent enough to be hit whenever they can come.) Exactly two of your cards and
+   three from the table count. Four of a kind: you hold one or two cards of a rank and all its others are still out (with three of a rank
+   in your hand the fourth alone cannot do it). A straight flush: a run of five in one suit of which you hold exactly two, because the
+   other three must come from the table and cannot if one of them is in your hand. */
+function omahaCan(kind, hole, dead) {
+  const mine = new Uint8Array(52), off = new Uint8Array(52); for (const c of hole) mine[c] = 1; if (dead) for (const c of dead) off[c] = 1;
+  if (kind === 7) { for (let r = 0; r < 13; r++) { let n = 0, d = 0; for (let s = 0; s < 4; s++) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n >= 1 && n <= 2 && d === 0) return true; } return false; }
+  if (kind === 8) { for (let s = 0; s < 4; s++) for (const w of straightWindows(false)) { let n = 0, d = 0; for (const r of w[1]) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n === 2 && d === 0) return true; } return false; }
+  return false;
+}
 /* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
    A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (single cards that
    make it on the next card), eg (the picture is one example), royal (the only straight flush that can still come is the royal flush) }.
@@ -391,7 +402,8 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
   const track = two && board.length >= 3 ? [] : null;
   const fk = finalKinds(variant, hole, board, dead, iters, rng, track);
-  const cur = two && board.length < 3 ? 0 : catId(variant, handScore(variant, hole, board));
+  // Omaha before the flop: no hand of five exists yet. What you are sure of is a pair if two of your cards match (those two count, whatever comes), else nothing
+  const cur = two && board.length < 3 ? (hole.some((c, i) => hole.some((d, j) => j > i && (c >> 2) === (d >> 2))) ? 1 : 0) : catId(variant, handScore(variant, hole, board));
   const fit = new Array(9).fill(0), eg1 = [];
   if (toCome >= 1 && board.length >= 3) {
     const used = new Uint8Array(52);
@@ -420,7 +432,9 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
         way = { miss: ex.add.length, pic: five.map(c => (K[c] ? { c } : { r: c >> 2, s: c & 3 })), alts: [] }; eg = ex.add.length > 0;
       }
     }
-    if (p <= 0 && !now) { if (fk.exact || !way) { if (fk.exact) gone.push(kind); continue; } }
+    // Counted exactly, nothing means gone. An estimate (before the flop) that never hit a kind proves nothing: with five cards still to come every
+    // kind from the present one up can come, if need be from the table alone; in Omaha, where exactly two of your cards count, omahaCan says whether it can
+    if (p <= 0 && !now) { if (fk.exact || (two && !omahaCan(kind, hole, dead))) { if (fk.exact) gone.push(kind); continue; } }
     // "Royal Flush" heads the row only where it is counted exactly and every straight flush that can still come is the royal one. Otherwise
     // (also before the flop, where the number is an estimate over all straight flushes) the row is a straight flush; a royal picture is then one example
     const top = kind === 8 && !!way && (two ? ((bestOf(way.pic) >> 16) & 15) === 12 : !!way.royal);
@@ -450,8 +464,12 @@ function drawBecome(cards, discardIdx, od) {
   }
   const rows = []; let cur = -1;
   for (let kind = 8; kind >= 0; kind--) {
-    const p = od.byCat[kind]; if (!(p > 0)) continue;
-    const way = keep.length ? wayTo(kind, keep, [], false, k, drop) : null, now = cur < 0 && !!way && way.miss === 0;      // the cards you swap cannot come back: no picture asks for one
+    const p = od.byCat[kind], way = keep.length ? wayTo(kind, keep, [], false, k, drop) : null;      // the cards you swap cannot come back: no picture asks for one
+    // Counted exactly, nothing means it cannot come. Estimated from random draws (four or five new cards), a kind that no draw hit stays in the
+    // list as long as it can come; its share is then below what the estimate can show. Five new cards: every kind can come. Four: a straight, a flush,
+    // a full house and a straight flush need the card you keep (wayTo knows whether a way is left); the others can come from the new cards alone
+    if (!(p > 0) && (od.exact || (keep.length > 0 && !way && kind !== 7 && kind > 3))) continue;
+    const now = p > 0 && cur < 0 && !!way && way.miss === 0;
     if (now) cur = kind;
     rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
       eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
@@ -1112,7 +1130,7 @@ function genPotOdds(unit) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { RANK_CH, VARIANTS, VARIANT_KEYS, rulesOf, freshDeck, shuffle, rnd, parseCards, evalCards, catId, handScore, bestFive, hitProb, ruleOfThumb,
-    analyzeOuts, simEquity, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
+    analyzeOuts, simEquity, omahaCan, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
     liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
     rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome };

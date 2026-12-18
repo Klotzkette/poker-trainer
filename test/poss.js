@@ -129,7 +129,16 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   assert(E.becomeInfo('pineapple', pc('Ah Kh'), pc('Jh Th 2c'), pc('Qs')).rows[0].royal === true, 'another queen thrown away changes nothing');
   // where the number is an estimate (before the flop; four or five new cards) it covers every straight flush, so no row is called royal there
   for (const h of ['Ah Kh', 'Jh Th', 'As Kd', 'Kc 7d']) { const pre = E.becomeInfo('holdem', pc(h), [], null, 3000, rngOf(5)); assert(!pre.exact && pre.rows.every(r => !r.royal), 'before the flop: ' + h); const sf = pre.rows.find(r => r.kind === 8); assert(sf && sf.pic && sf.miss >= 3, 'the row is there, with a picture'); if (sf.pic.some(x => (x.c !== undefined ? x.c >> 2 : x.r) === 12 && sf.pic.some(y => (y.c !== undefined ? y.c >> 2 : y.r) === 8))) assert(sf.eg, 'a royal picture under "Straight Flush" is marked as an example: ' + h); }
-  for (let i = 0; i < 12; i++) { const four = E.drawBecome(pc('Ah 9c 8d 7s 2c'), [1, 2, 3, 4]); assert(!four.exact && four.rows.every(r => !r.royal)); }
+  // four or five new cards are estimated from random draws. A kind that no draw hit is not impossible: its row stays as long as a way is left (found in review)
+  for (let i = 0; i < 12; i++) {
+    const four = E.drawBecome(pc('Ah 9c 8d 7s 2c'), [1, 2, 3, 4]); assert(!four.exact && four.rows.every(r => !r.royal));
+    const sf = four.rows[0]; assert(sf.kind === 8 && sf.pic && sf.miss === 4 && sf.eg && !sf.now && sf.p < 0.001, 'the straight flush with the ace is in the list: ' + JSON.stringify(sf));
+    assert(Math.abs(four.rows.reduce((t, r) => t + r.p, 0) - 1) < 1e-9 && four.rows.filter(r => r.now).length === 1 && four.rows[four.rows.length - 1].now);
+    const shut = E.drawBecome(pc('Ah Kh 5h 7s 2c'), [1, 2, 3, 4]); assert(shut.rows.every(r => r.kind !== 8), 'king and five of hearts are swapped: no straight flush with the ace is left');
+    const odd = E.drawBecome(pc('Ah As 9c 8d 7s'), [1, 2, 3, 4]), q = odd.rows.find(r => r.kind === 7);      // one ace kept, the other swapped: no four aces any more, but four new cards of one rank
+    assert(q && (q.pic === null || q.p > 0), 'four of a kind can come from the new cards alone: ' + JSON.stringify(odd.rows.map(r => [r.kind, r.p])));
+    const five = E.drawBecome(pc('Ah 9c 8d 7s 2c'), [0, 1, 2, 3, 4]); assert.deepStrictEqual(five.rows.map(r => r.kind), [8, 7, 6, 5, 4, 3, 2, 1, 0], 'five new cards: every kind can come'); assert(five.rows.every(r => r.pic === null && !r.now));
+  }
   // Five Card Draw, many random hands and choices: every picture can be completed from the cards that can still come
   const R = rngOf(17); let pics = 0, royals = 0, sfs = 0;
   for (let i = 0; i < 900; i++) {
