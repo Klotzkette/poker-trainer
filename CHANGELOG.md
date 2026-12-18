@@ -1,5 +1,41 @@
 # Änderungen
 
+## 4.1.0 · 18. Dezember 2026
+
+Drei Wünsche: ein kurzer Start mit sichtbarem Austeilen, Begriffe, die sich selbst erklären, und eine Begründung an den Wahrscheinlichkeiten. An den Regeln, am Mischen und an den Gegnern ändert sich nichts.
+
+### Neu
+
+- **„Jetzt geht’s los“.** Ein neues Spiel beginnt mit einer kurzen Karte über dem Tisch: Spiel, Spielerzahl, Blinds und ein Satz dazu, was jetzt passiert. Sie verschwindet nach gut zwei Sekunden von selbst; der Knopf „Karten geben“ (oder Enter) beendet sie sofort. Sie erscheint beim Öffnen der Seite, nach „Neustart“ und nach einem neuen Spiel aus den Einstellungen.
+- **Austeilen.** Zu Beginn jeder Hand gibt die Hand eines Dealers die Karten aus der Tischmitte aus: reihum eine Karte für jeden, beginnend links vom Button, so oft, wie das Spiel eigene Karten hat (zwei bis fünf). Das dauert etwa eineinviertel Sekunden, auch mit vierzig Karten. Ein Klick auf den Tisch oder auf die eigene Ecke, eine Taste oder „Überspringen“ beendet es; die Taste spielt dabei keinen Zug. Solange Karten unterwegs sind, steht die Leiste der Schritte auf „Blinds“, und die Zahlen und der Coach bleiben verdeckt, damit nichts die Karten verrät. Gemischt und verteilt ist schon vorher, die Gegner warten nur.
+- **Abschaltbar:** „Startkarte und Austeilen zeigen“ in den Einstellungen. Wer im System „weniger Bewegung“ eingestellt hat, sieht die Startkarte, aber keine fliegenden Karten.
+- **Wichtige Begriffe sind rot unterstrichen,** überall, wo sie im Text stehen, deutsch und englisch: in der Leiste der Schritte, auf dem Tisch, an den eigenen Karten, im Coach, im Verlauf der Hand, in „Pause“, in den Regeln, der Rangfolge, bei „Hände & Chancen“, im Glossar und in den Aufgaben. Ein Klick (oder Enter) zeigt eine kurze Erklärung direkt am Wort, mit einem Link zum ganzen Eintrag. Bei Handnamen wie Paar, Straße oder Flush zeigt sie fünf Beispielkarten und sagt, was die Hand schlägt und wogegen sie verliert; in Short Deck steht dort die Reihenfolge von Short Deck. Solange eine Erklärung offen ist, hält das Spiel an. Escape schließt sie.
+- **„Warum?“ an den Wahrscheinlichkeiten.** Unter den eigenen Karten steht jetzt immer ein Satz dazu, warum Faustregel und exakte Zahl so sind: welche Karten noch fehlen („9 Herz machen den Flush (9 Outs)“, „nur 3 Asse und 3 Sechsen geben dir ein Paar“) und wie daraus die Rechnung wird („1 Out = 1 von 47 unbekannten Karten ≈ 2 %, bei 2 Karten × 4. Exakt je Karte: 9 ÷ 47“). Gibt es nichts zu rechnen (fertige Hand, River, Omaha vor dem Flop), steht dort, woher die Gewinnchance kommt. Auf dem Telefon steht nur, was fehlt; die Rechnung steht im Coach.
+
+### Geändert
+
+- Die Zeile „9 Outs: Flush (9)“ im Schild an den Karten ist entfallen. Dasselbe steht ausführlicher in der Warum-Zeile.
+- Ein Begriff ist in einem Absatz einmal markiert, beim ersten Vorkommen. In Knöpfen wird nichts markiert. Wörter mit einer zweiten Bedeutung bleiben dort unmarkiert, zum Beispiel „Your turn“, „pause button“ und „ein paar“.
+- Fragezeichen stehen nur noch dort, wo die Überschrift nicht selbst ein markierter Begriff ist. Sie öffnen dieselbe kurze Erklärung statt sofort das Glossar.
+- Die Warum-Zeile hat zwei Zeilen Platz, auch wenn sie kürzer ist oder gerade nichts zu sagen hat. So bleibt die Ecke mit den eigenen Karten von Straße zu Straße gleich hoch. Der Tisch ist dafür in Fenstern von 720 bis 900 px Höhe schmaler als in 4.0.1, gemessen in einer Hand mit Flush-Draw: bei 1280 × 800 um 6 %, bei 1280 × 720 um 7 %, bei 1440 × 900 und 1600 × 900 um 9 %, bei 1536 × 864 um 10 %, bei 1366 × 768 und 1024 × 768 um 13 %. Ab 1680 × 1050, auf dem Tablet hochkant (820 × 1180) und auf dem Telefon (390 × 844) ist er so groß wie bisher.
+- Der Hinweis beim ersten Besuch erscheint einmal neu und nennt die Neuerungen.
+
+### Behoben
+
+- Nach „Neustart“ erschienen die Karten der ersten Hand ohne Einblendung.
+
+### Geprüft und nicht geprüft
+
+Neu sind 46 Prüfungen im Browser (`PARTS=v41 node test/smoke.js`):
+
+- **Austeilen:** Jede Karte landet auf ihrem Platz (gemessen mit 12, 20 und 40 Karten und in Fenstern von 390 × 844 bis 1280 × 800 px, Abweichung unter 1 px), die Reihenfolge stimmt, das Spiel wartet so lange, eine Taste spielt keinen Zug, ein Dialog, eine neue Fenstergröße und „Zurück“ beenden es sauber, und ein Abend in Echtzeit mit eingeschaltetem Austeilen läuft ohne Rest.
+- **Begriffe:** In allen acht Spielen, auf jeder Straße, in „Pause“, Regeln, Rangfolge, „Hände & Chancen“, Glossar, Joker und Aufgaben, deutsch und englisch (158 Ansichten), hat jede Markierung eine Erklärung, steht keine in einem Knopf und keine doppelt in einem Absatz, und der Text der Seite bleibt Zeichen für Zeichen derselbe. Die Erklärung liegt immer ganz im Fenster, auch in einem Dialog und auf dem Telefon. Die Wortlisten sind mit `node tools/termscan.js` gegen alle rund 1100 Texte je Sprache durchgesehen.
+- **Warum-Zeile:** 20 Situationen aus fünf Spielen in beiden Sprachen wortgenau, dazu 280 zufällig ausgeteilte Flops und Turns, bei denen die genannten Karten zusammen die Outs ergeben und die Rechnung die des Schilds ist.
+
+Die übrigen Prüfungen laufen mit abgeschaltetem Austeilen, weil sie tausende Hände ohne Wartezeit spielen: `npm test`, `node test/smoke.js` mit und ohne Doctype und gegen den entpackten Website-Ordner, `node test/modes.js`, `node test/sound.js`, `node test/site.js`, alle ohne Befund. `node test/widths.js` prüft jetzt auch die Warum-Zeile: 5714 Messungen von 320 bis 1400 px in Schritten von 10 px, 3034 ohne Doctype, 2154 im Website-Ordner, 1394 mit den 15 px breiten Rollbalken eines Desktop-Browsers (ab 400 px), alle ohne Befund. Außerdem ist nachgestellt und angesehen, wie die fertige Seite im Rahmen von claude.ai aussieht, hell und dunkel: Startkarte, Austeilen, Erklärung und Warum-Zeile. Das ist eine eigene Kontrolle und kein Beleg dafür, wie die Seite dort tatsächlich erscheint.
+
+Nicht geprüft: echte Telefone, Tablets und Safari. Die Kopfzeile von claude.ai (Teilen, Kommentieren) lässt sich nur dort ansehen. Die Musik ist weiterhin nach Messwerten abgestimmt, nicht nach Gehör.
+
 ## 4.0.1 · 17. Dezember 2026
 
 Nachbesserung für mittlere Fensterbreiten und niedrige Fenster, also für den Trainer neben einem Chat oder in einem verkleinerten Fenster. Am Spiel selbst ändert sich nichts.

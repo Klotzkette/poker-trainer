@@ -34,6 +34,17 @@ const fails = [], check = (ok, what) => { if (!ok) fails.push(what); console.log
     return p;
   }
   const p = await open(1440, 900);
+  // Version 4.1 in the unpacked copy: the start card, then the deal; afterwards the key terms and the why line
+  const go = await p.evaluate(() => ({ dealing: UI.dealing, intro: DEAL.intro, card: !$('go').hidden, title: $('go').querySelector('.go-t').textContent, hidden: document.querySelectorAll('#dockMain .hand .card.wait').length }));
+  await p.click('#goBtn'); await p.waitForTimeout(500);
+  const fly = await p.evaluate(() => ({ dealing: UI.dealing, deck: !$('deck').hidden, got: DEAL.got.reduce((a, b) => a + b, 0), fly: $('fly').children.length }));
+  await p.waitForFunction(() => !UI.dealing, null, { timeout: 9000 });
+  const marks = await p.evaluate(() => { SET.deal = false; return { n: document.querySelectorAll('dfn.term').length, steps: document.querySelectorAll('#steps .sl dfn.term').length, wait: document.querySelectorAll('.card.wait').length, why: $('dockWhy').textContent.length }; });
+  await p.click('#steps dfn.term[data-k="g:blinds"]');
+  const tip = await p.evaluate(() => { const r = { open: TIP.open, title: TIP.el.querySelector('#gtipT').textContent }; tipClose(); return r; });
+  console.log('     ' + JSON.stringify([go, fly, marks, tip]));
+  check(go.dealing && go.intro && go.card && /Jetzt geht/.test(go.title) && go.hidden === 2 && fly.dealing && fly.deck && fly.got + fly.fly >= 2 && marks.wait === 0 && marks.steps === 6 && marks.n >= 15 && marks.why > 20 && tip.open && /^Blinds/.test(tip.title),
+    'opens with the start card and deals; then the key terms are marked and explained on a click, and the why line stands under the cards');
   check(requests.length >= 8 && requests.every(u => u.startsWith('file://' + site)), `offline and from files only: ${requests.length} requests, all inside the folder`);
   const st = await p.evaluate(async () => {
     await document.fonts.ready;
@@ -64,7 +75,7 @@ const fails = [], check = (ok, what) => { if (!ok) fails.push(what); console.log
   check(await p.evaluate(() => document.documentElement.getAttribute('data-theme') === 'dark' && SET.theme === 'dark'), 'after a reload the page is dark again');
   // every game plays, with back and forward, in the unpacked copy
   const play = await p.evaluate(() => {
-    const out = {}; SET.banter = 0; SET.theme = 'auto'; applyTheme();
+    const out = {}; SET.banter = 0; SET.theme = 'auto'; SET.deal = false; dealSkip(); applyTheme();      // the deal is switched off here: these hands are played without waiting
     const act = () => { const k = peek(); if (k === 'over') { const h = G.players[0]; if (h.stack < G.bb * 20) h.stack = G.buyin; nextHand(); } else if (k === 'hero') { if (G.phase === 'betting') heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true); else { UI.discard = G.phase === 'toss' ? [0, 1].slice(0, rulesOf(G.variant).toss) : [0]; heroDraw(); } } else autoStep(); };
     for (const v of VARIANT_KEYS) {
       SET.variant = v; SET.n = 6; cleanSet(); newGame(); stopTimer();
@@ -92,7 +103,8 @@ const fails = [], check = (ok, what) => { if (!ok) fails.push(what); console.log
   await p.evaluate(() => { openRef('combos'); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(shots, 's3-desktop-combos.png') });
   await p.evaluate(() => { closeDlg('dlgRef'); try { localStorage.removeItem('pokertrainer1'); } catch (e) { /* nothing stored */ } });
   await p.context().close();
-  const m = await open(390, 844, 'dark'); await m.screenshot({ path: path.join(shots, 's4-phone-dark.png') });
+  const m = await open(390, 844, 'dark'); await m.screenshot({ path: path.join(shots, 's4-phone-dark-start.png') });
+  await m.evaluate(() => dealSkip()); await m.waitForTimeout(200); await m.screenshot({ path: path.join(shots, 's4-phone-dark.png') });
   check(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && getComputedStyle(document.body).backgroundColor === 'rgb(11, 18, 15)'), 'phone width: no sideways scrolling, and a dark system setting gives the dark page');
   await m.context().close();
   await browser.close();

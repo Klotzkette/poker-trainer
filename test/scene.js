@@ -6,13 +6,17 @@ const root = path.resolve(__dirname, '..');
 const pageUrl = () => 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));
 /* BARS=1: with the classic scrollbars of a desktop browser, which take 15 px of the width (headless Chrome hides them otherwise) */
 async function launch() { return chromium.launch({ executablePath: require('../tools/chrome.js'), args: ['--no-sandbox'], ignoreDefaultArgs: process.env.BARS ? ['--hide-scrollbars'] : [] }); }
-async function openPage(browser, w, h, scheme) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1 });
+/* opt.deal: leave the start card and the deal running (otherwise they are ended at once, so that the scene can be set);
+   opt.calm: the visitor asked for reduced motion */
+async function openPage(browser, w, h, scheme, opt) {
+  opt = opt || {};
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1, reducedMotion: opt.calm ? 'reduce' : 'no-preference' });
   const p = await ctx.newPage();
   p.errors = [];
   p.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text())) p.errors.push('console: ' + m.text()); });
   p.on('pageerror', e => p.errors.push('pageerror: ' + (e.stack || e.message).slice(0, 500)));
   await p.goto(pageUrl()); await p.waitForTimeout(350);
+  if (!opt.deal) await p.evaluate(() => { if (typeof dealSkip === 'function') dealSkip(); });      // (an older build, looked at for comparison, has no deal)
   return p;
 }
 /* The game `variant` with n players in language `lang`; you hold `hero`; the deck is arranged so that `board` comes; the game runs

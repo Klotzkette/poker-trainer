@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -16,12 +16,16 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
   const browser = await chromium.launch({ executablePath: require('../tools/chrome.js'), args: ['--no-sandbox'] });
   const errors = [], fails = [];
   const check = (ok, what) => { if (!ok) fails.push(what); return ok ? 'ok' : 'FAIL'; };
-  async function open(w, h, scheme) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1 });
+  /* opt.deal: leave the start card and the deal running. Everywhere else they are switched off, because the checks play
+     thousands of hands without waiting; the part v41 looks at the deal itself. opt.calm: the visitor asked for reduced motion. */
+  async function open(w, h, scheme, opt) {
+    opt = opt || {};
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme || 'light', deviceScaleFactor: 1, reducedMotion: opt.calm ? 'reduce' : 'no-preference' });
     const p = await ctx.newPage();
     p.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text())) errors.push(`[${w}] console: ` + m.text()); });
     p.on('pageerror', e => errors.push(`[${w}] pageerror: ` + (e.stack || e.message).slice(0, 700)));
     await p.goto(url); await p.waitForTimeout(400);
+    if (!opt.deal) await p.evaluate(() => { SET.deal = false; dealSkip(); });
     await p.evaluate(helpers);
     return p;
   }
@@ -556,21 +560,26 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 4 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 5 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 4 && r.hint && r.saved.banter === 0 && r.saved.seen === 4, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 5 && r.hint && r.saved.banter === 0 && r.saved.seen === 5, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 4));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 5));
+    // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
+    await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
+    await v2.reload(); await v2.waitForTimeout(500);
+    r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 5 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && r.deal === true, JSON.stringify(r));
     await ctx2.close();
 
     // the numbers beside the cards
     await v.evaluate(helpers);
-    const dockText = () => v.evaluate(() => $('dockInfo').innerText.replace(/\s+/g, ' ').trim());
+    const dockText = () => v.evaluate(() => ($('dockInfo').innerText + ' | ' + $('dockWhy').innerText).replace(/\s+/g, ' ').trim());      // the plate with the numbers, and the line under the cards that says why
     const deal = (hero, board) => v.evaluate(([hero, board]) => {
       SET.variant = SET.variant; newGame(); stopTimer();
       const sw = (c, set) => { const di = G.deck.indexOf(c); if (di >= 0) { G.deck[di] = set; return; } for (const q of G.players) { const k = q.cards.indexOf(c); if (k >= 0) { q.cards[k] = set; return; } } };
@@ -589,7 +598,7 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     await tryDeal('8s 8d'); t = await dockText();
     T('pocket pair: three of a kind on the flop, 2 × 6 = 12 %, exact 11,8 %', /88/.test(t) && /Pocket Pair/.test(t) && /Drilling am Flop 2 × 6 = 12\s%\s*11,8\s%/.test(t), t);
     await tryDeal('Ah 7h', 'Kh 9c 2h'); t = await dockText();
-    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 = 36 % / 35,0 %', /9 Outs: Flush \(9\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 = 36\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt bei \d Spielern/.test(t), t);
+    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 = 36 % / 35,0 %', /9 Herz machen den Flush \(9 Outs\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 = 36\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt bei \d Spielern/.test(t), t);
     await v.waitForTimeout(400); t = await dockText();
     T('the chance to win follows a moment later', /Gewinnchance \d+\s%/.test(t), t);
     r = await v.evaluate(() => { const an = analyzeOuts(G.variant, G.players[0].cards, G.board); return { o: an.total, ex1: hitProb(an.total, an.unseen, 1), ex2: hitProb(an.total, an.unseen, 2), coach: $('coachBody').innerText.replace(/\s+/g, ' ') }; });
@@ -603,7 +612,7 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     r = await v.evaluate(() => { SET.coach = 'off'; applyStatic(); render(); const a = $('dockInfo').innerHTML; SET.coach = 'quiz'; QUIZ = null; applyStatic(); render(); const b = $('dockInfo').innerHTML, shown = getComputedStyle($('dockInfo')).display; window.__t.answerQuiz('#coachQuiz', true); if (!QUIZ.done) grade(QUIZ, false); render(); const c = $('dockInfo').innerText; SET.coach = 'show'; applyStatic(); render(); return { off: a, quiz: b, shown, after: c.replace(/\s+/g, ' ') }; });
     T('coach off or a question open: nothing given away at the cards', r.off === '' && r.quiz === '' && r.shown === 'none' && /Full House/.test(r.after), JSON.stringify({ off: r.off.length, quiz: r.quiz.length, shown: r.shown }));
     await v.evaluate(() => { SET.variant = 'short'; cleanSet(); }); await tryDeal('Ah 7h', 'Kh 9c 8h'); t = await dockText();
-    T('short deck: × 3 and × 6, and the ace below the six counts for the straight', /8 Outs: Flush \(5\) \+ Straße \(3\)/.test(t) && /8 × 3 = 24\s%/.test(t) && /8 × 6 = 48\s%/.test(t), t);
+    T('short deck: × 3 and × 6, and the ace below the six counts for the straight', /5 Herz machen den Flush, 3 Sechsen die Straße \(8 Outs\)/.test(t) && /1 von 31 unbekannten Karten ≈ 3\s%/.test(t) && /8 × 3 = 24\s%/.test(t) && /8 × 6 = 48\s%/.test(t), t);
     await v.evaluate(() => { SET.variant = 'holdem'; cleanSet(); });
 
     // what the cards can become
@@ -635,9 +644,10 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
       return { n: seen.size, bad, list: [...seen].sort().join(' ') };
     });
     T('question marks: every term has an entry, in both languages', r.bad.length === 0 && r.n >= 8, `${r.n} terms: ${r.list}` + (r.bad.length ? ' MISSING ' + r.bad.join(' ') : ''));
-    await v.click('#dockInfo .qm'); await v.waitForTimeout(250);
-    r = await v.evaluate(() => ({ open: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab }));
-    T('a question mark at the cards opens the glossary at that term', r.open && r.tab === 'gloss' && /Faustregel/.test(r.hit || ''), JSON.stringify(r));
+    await v.click('#dockInfo dfn.term[data-k="g:rule24"]'); await v.waitForTimeout(250);
+    r = await v.evaluate(() => ({ tip: TIP.open, title: TIP.el.querySelector('#gtipT').textContent })); await v.click('#gtip .gtip-more'); await v.waitForTimeout(250);
+    r = Object.assign(r, await v.evaluate(() => ({ open: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab })));
+    T('"Faustregel" at the cards is explained on the spot and leads to the glossary at that term', r.tip && /Faustregel/.test(r.title) && r.open && r.tab === 'gloss' && /Faustregel/.test(r.hit || ''), JSON.stringify(r));
     await v.evaluate(() => closeDlg('dlgRef'));
     r = await v.evaluate(() => { const c = $('coachBody').innerText.replace(/\s+/g, ' '); return { chen: /Chen-Punkte: eine Faustformel/.test(c) && /So gerechnet:/.test(c), tag: /Kurz geschrieben:/.test(c), pos: Object.values(tr.posWhat).some(x => c.includes(x)), what: c.includes(tr.what.start), fold: (document.querySelector('#actions [data-act="fold"] small') || document.querySelector('#actions [data-act="check"] small')).textContent, raise: (document.querySelector('#raiseBtn small') || {}).textContent }; });
     T('terms explained where they stand: Chen score with its sum, shorthand, seat, buttons', r.chen && r.tag && r.pos && r.what && /aussteigen|schieben/.test(r.fold) && /erhöhen|setzen/.test(r.raise || ''), JSON.stringify(r));
@@ -686,7 +696,7 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     await v.evaluate(() => { setLang('en'); SET.variant = 'holdem'; SET.coach = 'show'; SET.hint = false; cleanSet(); applyStatic(); });
     await tryDeal('Ah 7h', 'Kh 9c 2h'); t = await dockText();
     r = await v.evaluate(() => ({ bc: document.querySelector('.become').innerText.replace(/\s+/g, ' ').slice(0, 260), fold: (document.querySelector('#actions [data-act="fold"] small') || document.querySelector('#actions [data-act="check"] small')).textContent, btn: $('btnMusic').title, restart: $('btnRestart').textContent.trim() }));
-    T('English: the same at the cards and in the coach', /9 outs: Flush \(9\)/.test(t) && /Next card.*9 × 2 = 18%\s*19\.1%/.test(t) && /By the river.*9 × 4 = 36%\s*35\.0%/.test(t) && /What can this become\?/i.test(r.bc) && /1 card missing, 9 cards fit/.test(r.bc) && /give up the hand|pass without betting/.test(r.fold) && /Switch the music on/.test(r.btn) && r.restart === 'Restart', t + ' | ' + r.bc.slice(0, 120));
+    T('English: the same at the cards and in the coach', /9 hearts make the flush \(9 outs\)/.test(t) && /Next card.*9 × 2 = 18%\s*19\.1%/.test(t) && /By the river.*9 × 4 = 36%\s*35\.0%/.test(t) && /What can this become\?/i.test(r.bc) && /1 card missing, 9 cards fit/.test(r.bc) && /give up the hand|pass without betting/.test(r.fold) && /Switch the music on/.test(r.btn) && r.restart === 'Restart', t + ' | ' + r.bc.slice(0, 120));
     await v.evaluate(() => setLang('de'));
 
     // narrow and phone
@@ -698,6 +708,293 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
       if (w === 390 || w === 1120) await shot(v, 'v4-' + w, false);
     }
     await v.context().close();
+  }
+
+  /* ---------- Version 4.1: the start card and the deal, key terms with short explanations, the why line ---------- */
+  if (on('v41')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v41 ' + name + (detail ? ': ' + detail : '')); };
+    const dealt = pg => pg.waitForFunction(() => !UI.dealing, null, { timeout: 9000 });
+    /* watches the cards on their way: where each one was just before it landed, against the place of the card it stands for */
+    const track = pg => pg.evaluate(() => {
+      const F = window.__fly = { order: dealList(), n: 0, live: new Map(), worst: 0, landed: 0, maxTick: 0, t0: performance.now(), ms: 0 };
+      const target = n => { const [i, k] = F.order[n] || []; return document.querySelectorAll(i === 0 ? '#dockMain .hand .card' : '#seat' + i + ' .hc .card')[k]; };
+      const step = () => {
+        for (const el of $('fly').children) { if (el.__n === undefined) el.__n = F.n++; F.live.set(el.__n, [el, el.getBoundingClientRect()]); }
+        for (const [n, [el, r]] of F.live) if (!el.isConnected) {
+          const t = target(n); F.live.delete(n); F.landed++;
+          if (t) { const q = t.getBoundingClientRect(); F.worst = Math.max(F.worst, Math.abs(r.left + r.width / 2 - q.left - q.width / 2), Math.abs(r.top + r.height / 2 - q.top - q.height / 2)); } else F.worst = 999;
+        }
+        if (UI.dealing) { F.maxTick = Math.max(F.maxTick, G.tick); requestAnimationFrame(step); } else F.ms = Math.round(performance.now() - F.t0);
+      };
+      requestAnimationFrame(step);
+    });
+    const flown = pg => pg.evaluate(() => { const F = window.__fly; return { cards: F.n, landed: F.landed, worst: Math.round(F.worst * 10) / 10, ms: F.ms, maxTick: F.maxTick }; });
+    console.log('V4.1 here we go');
+    let d = await open(1280, 800, 'light', { deal: true });
+    let r = await d.evaluate(() => ({ dealing: UI.dealing, intro: DEAL.intro, go: !$('go').hidden, title: $('go').querySelector('.go-t').textContent, sub: $('goSub').textContent, line: $('goLine').textContent, btn: $('goBtn').textContent,
+      mine: document.querySelectorAll('#dockMain .hand .card.wait').length, theirs: document.querySelectorAll('#seats .hc .card.wait').length, all: document.querySelectorAll('#seats .hc .card').length,
+      hidden: ['dockInfo', 'dockWhy', 'coachBody'].map(id => getComputedStyle($(id)).visibility).join(), board: getComputedStyle(document.querySelector('#center .board')).visibility, status: document.querySelector('#actions .status').textContent,
+      skip: !!document.querySelector('#actions [data-act="dealskip"]'), myturn: $('actions').classList.contains('myturn'), turnSeat: document.querySelectorAll('.seat.turn, .me.turn').length, step: document.querySelector('#steps .now .sl').textContent, tick: G.tick, deck: !$('deck').hidden, over: document.documentElement.scrollWidth - innerWidth }));
+    T('a new game opens with the start card: the table is set, no card is shown and nothing gives one away', r.dealing && r.intro && r.go && /^Jetzt geht.s los$/.test(r.title) && /^Texas Hold'em · 6 Spieler · Blinds /.test(r.sub) && /Jeder bekommt 2 verdeckte Karten/.test(r.line) && r.btn === 'Karten geben'
+      && r.mine === 2 && r.theirs === 10 && r.all === 10 && r.hidden === 'hidden,hidden,hidden' && r.board === 'hidden' && /Jetzt geht.s los/.test(r.status) && r.skip && !r.myturn && r.turnSeat === 0 && r.step === 'Blinds' && r.tick === 0 && !r.deck && r.over <= 0, JSON.stringify(r));
+    await shot(d, 'v41-1-start-card', false);
+    await track(d); await d.click('#goBtn'); await d.waitForTimeout(700);
+    r = await d.evaluate(() => ({ dealing: UI.dealing, intro: DEAL.intro, go: !$('go').hidden, deck: !$('deck').hidden, fly: $('fly').children.length, got: DEAL.got.reduce((a, b) => a + b, 0), status: document.querySelector('#actions .status').textContent, tick: G.tick }));
+    T('its button ends the card at once and the dealer deals: cards are on their way, the first have landed', r.dealing && !r.intro && !r.go && r.deck && r.fly >= 1 && r.got >= 2 && r.got < 12 && /Die Karten werden gegeben/.test(r.status) && r.tick === 0, JSON.stringify(r));
+    await shot(d, 'v41-2-dealing', false);
+    await dealt(d); r = Object.assign(await flown(d), await d.evaluate(() => ({ wait: document.querySelectorAll('.card.wait').length, fly: $('fly').children.length, deck: !$('deck').hidden, cls: $('app').className, odds: getComputedStyle($('dockInfo')).visibility, coach: getComputedStyle($('coachBody')).visibility, step: document.querySelector('#steps .now .sl').textContent, tick: G.tick })));
+    T('twelve cards fly out, one each and then the second, and each lands on its place; the game waits meanwhile', r.cards === 12 && r.landed === 12 && r.worst <= 8 && r.ms > 900 && r.ms < 3200 && r.maxTick === 0 && r.wait === 0 && r.fly === 0 && !r.deck && r.cls === 'app' && r.odds === 'visible' && r.coach === 'visible' && r.step === 'Preflop', JSON.stringify(r));
+    await d.waitForTimeout(1400);
+    r = await d.evaluate(() => ({ k: peek(), tick: G.tick, myturn: $('actions').classList.contains('myturn'), buttons: document.querySelectorAll('#actions [data-act="fold"], #actions [data-act="check"], #actions [data-act="call"]').length }));
+    T('then the hand goes on as always', r.k === 'hero' ? r.myturn && r.buttons >= 1 : r.tick >= 1, JSON.stringify(r));
+    // the order of the deal: left of the button first, the button last, round by round
+    r = await d.evaluate(() => { const o = dealList(), n = G.players.length; return { first: o[0][0] === (G.button + 1) % n, last: o[o.length - 1][0] === G.button, rounds: o.slice(0, n).every(x => x[1] === 0) && o.slice(n).every(x => x[1] === 1), each: new Set(o.map(x => x.join())).size === o.length }; });
+    T('dealt in the order of the table: the seat left of the button first, the button last, one card each per round', r.first && r.last && r.rounds && r.each, JSON.stringify(r));
+    // every further hand: the deal without the card
+    r = await d.evaluate(() => { stopTimer(); newGame(); return { dealing: UI.dealing, intro: DEAL.intro, go: !$('go').hidden, deck: !$('deck').hidden, mine: document.querySelectorAll('#dockMain .hand .card.wait').length }; });
+    T('a further hand is dealt without the card', r.dealing && !r.intro && !r.go && r.deck && r.mine === 2, JSON.stringify(r));
+    await d.click('#table', { position: { x: 30, y: 30 } });
+    r = await d.evaluate(() => ({ dealing: UI.dealing, wait: document.querySelectorAll('.card.wait').length, fly: $('fly').children.length, deck: !$('deck').hidden, mine: document.querySelectorAll('#dockMain .hand .card').length }));
+    T('a click on the table ends the deal: every card lies where it belongs', !r.dealing && r.wait === 0 && r.fly === 0 && !r.deck && r.mine === 2, JSON.stringify(r));
+    // keys: they end the deal and play no move
+    r = await d.evaluate(() => { for (let i = 0; i < 60; i++) { stopTimer(); newGame(); if (peek() === 'hero') break; } return { hero: peek() === 'hero', dealing: UI.dealing, myturn: $('actions').classList.contains('myturn') }; });
+    await d.keyboard.press('f'); const afterF = await d.evaluate(() => ({ dealing: UI.dealing, folded: G.players[0].folded, warn: !!UI.warn, tick: G.tick, myturn: $('actions').classList.contains('myturn') }));
+    T('first to act: no buttons while the cards fly; the F key then ends the deal and does not fold', r.hero && r.dealing && !r.myturn && !afterF.dealing && !afterF.folded && !afterF.warn && afterF.tick === 0 && afterF.myturn, JSON.stringify([r, afterF]));
+    r = await d.evaluate(() => { stopTimer(); newGame(null, true); document.activeElement.blur(); return { intro: DEAL.intro }; });
+    await d.keyboard.press('Enter'); const e1 = await d.evaluate(() => ({ dealing: UI.dealing, intro: DEAL.intro, deck: !$('deck').hidden }));
+    await d.keyboard.press('Escape'); const e2 = await d.evaluate(() => ({ dealing: UI.dealing }));
+    T('Enter on the start card deals, Escape ends the deal', r.intro && e1.dealing && !e1.intro && e1.deck && !e2.dealing, JSON.stringify([r, e1, e2]));
+    r = await d.evaluate(() => { stopTimer(); newGame(null, true); const a = UI.dealing; openExplain(); const b = UI.dealing, c = document.querySelectorAll('.card.wait').length; closeDlg('dlgExplain'); return { a, b, c }; });
+    T('opening a dialog ends it too', r.a && !r.b && r.c === 0, JSON.stringify(r));
+    r = await d.evaluate(() => { stopTimer(); newGame(); const a = UI.dealing; window.dispatchEvent(new Event('resize')); return { a, b: UI.dealing }; });
+    T('and so does a change of the window', r.a && !r.b, JSON.stringify(r));
+    // stepping back into the start of a hand does not deal again; the restart button brings the card back
+    r = await d.evaluate(async () => { stopTimer(); newGame(); dealSkip(); stopTimer(); for (let g = 0; g < 40 && peek() !== 'hero' && peek() !== 'over'; g++) autoStep(); render(); const moved = G.tick; while (canBack()) stepBack(); const back = { dealing: UI.dealing, tick: G.tick };
+      openRestart(); $('rsGo').click(); return { moved, back, restart: { dealing: UI.dealing, intro: DEAL.intro, go: !$('go').hidden, hand: G.handNo } }; });
+    T('stepping back to the start of a hand deals nothing again; "Neustart" opens with the card', r.back.dealing === false && r.restart.dealing && r.restart.intro && r.restart.go && r.restart.hand === 1, JSON.stringify(r));
+    // forty cards: eight players with five cards each
+    await d.evaluate(() => { stopTimer(); SET.variant = 'omaha5'; SET.n = 8; cleanSet(); newGame(); }); await track(d); await dealt(d); r = await flown(d);
+    T('Omaha 5 with eight players: forty cards in about the same time, each on its place', r.cards === 40 && r.landed === 40 && r.worst <= 8 && r.ms < 2800 && r.maxTick === 0, JSON.stringify(r));
+    await d.evaluate(() => { stopTimer(); SET.variant = 'draw'; SET.n = 4; cleanSet(); newGame(); }); await track(d); await dealt(d); r = await flown(d);
+    T('Five Card Draw with four players: twenty cards', r.cards === 20 && r.landed === 20 && r.worst <= 8, JSON.stringify(r));
+    // English, and the setting
+    r = await d.evaluate(() => { stopTimer(); setLang('en'); SET.variant = 'holdem'; SET.n = 6; cleanSet(); newGame(null, true); const en = { title: $('go').querySelector('.go-t').textContent, line: $('goLine').textContent, btn: $('goBtn').textContent, st: document.querySelector('#actions .status').textContent, skip: document.querySelector('#actions [data-act="dealskip"]').textContent };
+      setLang('de'); const de = $('goLine').textContent; stopTimer(); return { en, de }; });
+    T('the card in English, and it follows a change of language', r.en.title === 'Here we go' && /Everyone gets 2 cards face down/.test(r.en.line) && r.en.btn === 'Deal the cards' && /Here we go/.test(r.en.st) && /^Skip/.test(r.en.skip) && /Jeder bekommt 2/.test(r.de), JSON.stringify(r));
+    r = await d.evaluate(() => { openSetup(); const box = $('setDeal'), was = box.checked; box.click(); const off = SET.deal; closeDlg('dlgSetup'); stopTimer(); newGame(null, true); const st = { dealing: UI.dealing, go: !$('go').hidden, classic: document.querySelectorAll('#dockMain .hand .card.deal').length, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set.deal };
+      SET.deal = true; stopTimer(); return { was, off, st }; });
+    T('switched off in the settings: no card, no deal, the cards simply appear', r.was === true && r.off === false && !r.st.dealing && !r.st.go && r.st.classic === 2 && r.st.saved === false, JSON.stringify(r));
+    // an evening in real time with the deal on: hands are played with the real buttons, every other deal is cut short by a click
+    r = await d.evaluate(async () => {
+      const wait = ms => new Promise(q => setTimeout(q, ms)), btn = a => document.querySelector(`#actions [data-act="${a}"]`), bad = []; let deals = 0, cut = 0, was = false;
+      setLang('de'); SET.variant = 'holdem'; SET.n = 6; SET.speed = 2; SET.coach = 'show'; SET.deal = true; cleanSet(); applyStatic(); stopTimer(); newGame(null, true);
+      const t0 = performance.now(), h0 = G.handNo;
+      while (performance.now() - t0 < 45000 && G.handNo - h0 < 5) {
+        const now = UI.dealing;
+        if (now && !was) { deals++; if (deals % 2 === 0) { await wait(300); $('table').click(); cut++; } }
+        was = now;
+        if (UI.dealing) { if (G.tick !== 0 || $('actions').classList.contains('myturn') || getComputedStyle($('dockInfo')).visibility !== 'hidden') bad.push('during a deal: tick ' + G.tick); }
+        else {
+          if (document.querySelector('.card.wait') || $('fly').children.length || !$('deck').hidden || !$('go').hidden || $('app').classList.contains('dealing')) bad.push('after a deal something is left over');
+          const k = peek();
+          if ($('dlgBust').open) $('bustRebuy').click();
+          else if (k === 'over') btn('next').click();
+          else if (k === 'hero') { const b = btn('check') || btn('call'); if (!b) bad.push('your turn without buttons'); else { b.click(); if (UI.warn) btn('warngo').click(); } }
+        }
+        await wait(50);
+      }
+      if (UI.dealing && !was) deals++;                              // the hand that was just started when the time was up
+      stopTimer(); SET.speed = 1;
+      const all = G.deck.concat(G.board); for (const q of G.players) all.push(...q.cards);
+      return { hands: G.handNo - h0 + 1, deals, cut, ms: Math.round(performance.now() - t0), bad: [...new Set(bad)].slice(0, 4), sound: new Set(all).size === all.length };
+    });
+    T('an evening in real time with the deal on: every hand is dealt, every other deal is cut short, and nothing is left over or out of step', r.hands >= 4 && r.deals === r.hands && r.cut >= 2 && r.bad.length === 0 && r.sound, JSON.stringify(r));
+    await d.context().close();
+    // a visitor who asked for less motion: the card, but nothing flies
+    d = await open(1280, 800, 'light', { deal: true, calm: true });
+    r = await d.evaluate(() => ({ dealing: UI.dealing, intro: DEAL.intro, motion: DEAL.motion, go: !$('go').hidden })); await d.click('#goBtn');
+    const calm = await d.evaluate(() => { const a = { dealing: UI.dealing, wait: document.querySelectorAll('.card.wait').length, fly: $('fly').children.length }; stopTimer(); newGame(); return { a, next: UI.dealing }; });
+    T('with reduced motion: the start card stays, nothing flies, further hands are simply there', r.dealing && r.intro && r.motion === false && r.go && !calm.a.dealing && calm.a.wait === 0 && calm.a.fly === 0 && calm.next === false, JSON.stringify([r, calm]));
+    await d.context().close();
+    // on a phone, and in a low window where your cards sit in the panel
+    for (const [w, h] of [[390, 844], [1000, 600], [820, 1000]]) {
+      d = await open(w, h, 'light', { deal: true });
+      r = await d.evaluate(() => { const g = $('go').getBoundingClientRect(), b = $('goBtn').getBoundingClientRect(); return { go: !$('go').hidden, left: Math.round(g.left), right: Math.round(g.right), top: Math.round(g.top), btnIn: b.top >= g.top && b.bottom <= g.bottom, over: document.documentElement.scrollWidth - innerWidth, W: innerWidth }; });
+      if (w === 390) await shot(d, 'v41-3-phone-start-card', false);
+      await track(d); await d.click('#goBtn'); await d.waitForTimeout(600); if (w === 390) await shot(d, 'v41-4-phone-dealing', false);
+      await dealt(d); const f = await flown(d);
+      T(`${w}×${h}: the card fits the window, the cards land in your corner`, r.go && r.left >= 0 && r.right <= r.W && r.top >= 0 && r.btnIn && r.over <= 0 && f.cards === 12 && f.landed === 12 && f.worst <= 8 && f.maxTick === 0, JSON.stringify([r, f]));
+      await d.context().close();
+    }
+
+    console.log('V4.1 key terms');
+    const k = await open(1280, 860);
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    const audit = () => {                                           // runs in the page: what is wrong with the marks that are there
+      const bad = [], refs = new Set(), marks = [...document.querySelectorAll('dfn.term')];
+      for (const m of marks) {
+        refs.add(m.dataset.k);
+        if (!termInfo(m.dataset.k)) bad.push('no explanation for ' + m.dataset.k);
+        if (m.closest('button, a, label, input, select, textarea, summary, .card, .ct, .me, #seats, #talk, .gtip, #setupBody')) bad.push('a mark where none belongs: ' + m.textContent);
+        if (m.getAttribute('role') !== 'button' || m.tabIndex !== 0) bad.push('not reachable by keyboard: ' + m.textContent);
+        const block = m.closest('#log') || m.parentElement.closest('p, li, td, th, dd, dt, h2, h3, div, section');
+        if (block && [...block.querySelectorAll(`dfn.term[data-k="${m.dataset.k}"]`)].filter(x => (x.closest('#log') || x.parentElement.closest('p, li, td, th, dd, dt, h2, h3, div, section')) === block).length > 1) bad.push('marked twice in one paragraph: ' + m.textContent);
+        const cs = getComputedStyle(m), k255 = /^color\(/.test(cs.textDecorationColor) ? 255 : 1, c = (cs.textDecorationColor.replace(/^color\(srgb/, '').match(/[\d.]+/g) || []).map(x => x * k255);
+        if (!/underline/.test(cs.textDecorationLine) || !(c[0] > c[1] + 40 && c[0] > c[2] + 40)) bad.push('not underlined in red: ' + m.textContent + ' ' + cs.textDecorationLine + ' ' + cs.textDecorationColor);
+      }
+      for (const id of ['steps', 'center', 'dockInfo', 'dockWhy', 'actions', 'log', 'coachHead', 'coachBody']) { const el = $(id); if (el.__h === undefined) continue; const t = document.createElement('div'); t.innerHTML = el.__h; if (t.textContent !== el.textContent) bad.push('the text of #' + id + ' changed'); }
+      return { n: marks.length, refs: [...refs], bad: [...new Set(bad)] };
+    };
+    await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.waitForTimeout(400);
+    r = await k.evaluate(audit);
+    const here = await k.evaluate(() => ({ steps: [...document.querySelectorAll('#steps .sl dfn.term')].map(x => x.dataset.k).join(), felt: [...document.querySelectorAll('#center dfn.term')].map(x => x.textContent).join(), plate: [...document.querySelectorAll('#dockInfo dfn.term')].map(x => x.textContent).join('|'),
+      why: [...document.querySelectorAll('#dockWhy dfn.term')].map(x => x.textContent).join('|'), status: [...document.querySelectorAll('#actions .status dfn.term')].map(x => x.textContent).join('|'), inButtons: document.querySelectorAll('#actions button dfn, .toolbar dfn, .topbar dfn').length, qmPlate: document.querySelectorAll('#dockInfo .qm').length }));
+    T('on the flop, in German: the terms are underlined in red where they stand, once per paragraph, and never inside a button', r.n >= 40 && r.bad.length === 0 && here.steps === 'g:blinds,g:preflop,g:flop,g:turn,g:river,g:showdown' && /Pot/.test(here.felt) && /Flop/.test(here.felt) && /River/.test(here.felt) && /High Card/.test(here.plate) && /Faustregel/.test(here.plate) && /Exakt/.test(here.plate) && /Gewinnchance/.test(here.plate)
+      && /Flush\|Outs\|Faustregel/.test(here.why) && /Check|Pot/.test(here.status) && here.inButtons === 0 && here.qmPlate === 0, JSON.stringify({ n: r.n, bad: r.bad.slice(0, 6), here }));
+    // every game, every stage, both languages, with the dialogs
+    r = await k.evaluate(async (auditSrc) => {
+      const audit = new Function('return (' + auditSrc + ')()'), bad = [], refs = new Set(); let least = 1e9, states = 0;
+      const look = async tag => { await new Promise(q => setTimeout(q, 0)); const a = audit(); states++; least = Math.min(least, a.n); a.refs.forEach(x => refs.add(x)); for (const b of a.bad) bad.push(tag + ': ' + b); };
+      for (const lang of ['de', 'en']) for (const variant of VARIANT_KEYS) {
+        setLang(lang); SET.variant = variant; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer();
+        for (const st of [0, 1, 2, 3]) { if (!window.__t.toHero(() => G.street === st)) continue; await look(`${lang}/${variant}/street ${st}`); }
+        openExplain(); await look(`${lang}/${variant}/pause`); closeDlg('dlgExplain');
+        for (const tab of ['rules', 'rank', 'combos', 'gloss']) { openRef(tab); await look(`${lang}/${variant}/${tab}`); } closeDlg('dlgRef');
+        window.__t.playOut(); render(); await look(`${lang}/${variant}/over`);
+      }
+      openJoker(); await look('joker'); closeDlg('dlgJoker'); UI.drillType = 'pot'; newDrill(); openDlg('dlgDrill'); await look('drill'); closeDlg('dlgDrill');
+      setLang('de'); SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer();
+      return { states, least, refs: refs.size, bad: [...new Set(bad)] };
+    }, audit.toString());
+    T('all eight games, every stage, the pause dialog, rules, ranking, hands and glossary, in both languages: every mark has its explanation', r.bad.length === 0 && r.states >= 140 && r.least >= 12 && r.refs >= 50, JSON.stringify({ states: r.states, least: r.least, refs: r.refs, bad: r.bad.slice(0, 8) }));
+    // words with two meanings are left alone where they mean something else
+    r = await k.evaluate(async () => {
+      const out = {}; setLang('en'); SET.variant = 'holdem'; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.street === 0); await new Promise(q => setTimeout(q, 0));
+      out.yourTurn = /Your turn/.test(document.querySelector('#actions .status').textContent) && !document.querySelector('#actions .status dfn[data-k="g:turn"]');
+      SET.coach = 'off'; applyStatic(); render(); await new Promise(q => setTimeout(q, 0)); out.pauseButton = /pause button/.test($('coachBody').textContent) && !document.querySelector('#coachBody dfn[data-k="g:button"]'); SET.coach = 'show'; applyStatic();
+      const hit = s => termHits(s).map(h => s.slice(h.start, h.end) + '>' + h.ref).join(' ');
+      out.en = [hit('Poker players call this equity.'), hit('Every possible pair of cards is played out.'), hit('all in the same suit'), hit('Set bet sizes instead of free amounts'), hit('The turn is out. In turn, everyone may act.'), hit('Five Card Draw has no board'), hit('the pot odds are good'), hit('a straight flush beats a flush')];
+      setLang('de'); out.de = [hit('ein paar Karten und ein Paar Asse'), hit('Five Card Draw'), hit('Pot Odds und Pot'), hit('Der Flop, der Turn und der River'), hit('Schieben (Check) kostet nichts'), hit('ein Herz-Flush')];
+      render(); return out;
+    });
+    T('words with a second meaning are left alone there ("your turn", "pause button", "call this", "ein paar")', r.yourTurn && r.pauseButton && r.en[0] === 'equity>g:equity' && r.en[1] === '' && r.en[2] === '' && r.en[3] === '' && r.en[4] === 'turn>g:turn' && r.en[5] === 'board>g:board' && r.en[6] === 'pot odds>g:potodds'
+      && r.en[7] === 'straight flush>h:8 flush>h:5' && r.de[0] === 'ein Paar>h:1' && r.de[1] === '' && r.de[2] === 'Pot Odds>g:potodds Pot>g:pot' && r.de[3] === 'Flop>g:flop Turn>g:turn River>g:river' && r.de[4] === 'Check>g:check' && r.de[5] === 'Flush>h:5', JSON.stringify(r));
+    // a click shows the short explanation; the game holds meanwhile
+    await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.waitForTimeout(300);
+    const tip = () => k.evaluate(() => { const el = TIP.el, q = el && !el.hidden ? el.getBoundingClientRect() : null; return { open: TIP.open, paused, title: el ? el.querySelector('#gtipT').textContent : '', text: el ? el.querySelector('.gtip-d').textContent : '', beats: el ? el.querySelector('.gtip-b').textContent : '', cards: el ? el.querySelectorAll('.gtip-ex .card').length : 0,
+      more: el ? el.querySelector('.gtip-more').textContent : '', host: el && el.parentElement ? el.parentElement.id || el.parentElement.tagName : '', inside: !!q && q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight, on: document.querySelectorAll('dfn.term.on').length, focus: document.activeElement === el ? 'card' : document.activeElement && document.activeElement.matches('dfn.term') ? 'term' : 'other' }; });
+    await k.click('#steps dfn.term[data-k="g:flop"]'); r = await tip();
+    T('a click on "Flop" shows what it means, in a small card at the word; the game holds', r.open && r.paused && r.title === 'Flop' && /ersten drei Gemeinschaftskarten/.test(r.text) && r.cards === 0 && r.more === 'Im Glossar ansehen' && r.host === 'BODY' && r.inside && r.on === 1, JSON.stringify(r));
+    await k.waitForTimeout(250); await shot(k, 'v41-5-term-flop', false);
+    await k.click('#steps dfn.term[data-k="g:flop"]'); const t2 = await tip(); await k.click('#steps dfn.term[data-k="g:river"]'); const t3 = await tip(); await k.mouse.click(4, 4); const t4 = await tip();
+    T('the same word closes it again, another word shows its own card, a click elsewhere closes it', !t2.open && !t2.paused && t3.open && t3.title === 'River' && !t4.open && !t4.paused && t4.on === 0, JSON.stringify([t2.open, t3.title, t4.open]));
+    await k.click('#coachBody .become dfn.term[data-k="h:5"]'); r = await tip(); await k.waitForTimeout(250); await shot(k, 'v41-6-term-flush', false);
+    T('a hand: its five example cards, what it is, what it beats and what beats it', r.open && r.title === 'Flush' && r.cards === 5 && /Fünf Karten derselben Farbe/.test(r.text) && /Schlägt Straße und alles darunter, verliert gegen Full House und alles darüber/.test(r.beats) && r.more === 'Rangfolge ansehen' && r.inside, JSON.stringify(r));
+    await k.keyboard.press('Escape'); const esc = await tip();
+    await k.focus('#dockWhy dfn.term[data-k="g:outs"]'); await k.keyboard.press('Enter'); const viaKey = await tip(); await k.keyboard.press('f'); const stillOpen = await k.evaluate(() => ({ open: TIP.open, folded: G.players[0].folded, warn: !!UI.warn })); await k.keyboard.press('Escape'); const back = await tip();
+    T('by keyboard: Enter on the word opens the card, the keys of the game rest meanwhile, Escape closes it and returns to the word', !esc.open && viaKey.open && viaKey.title === 'Outs' && viaKey.focus === 'card' && stillOpen.open && !stillOpen.folded && !stillOpen.warn && !back.open && back.focus === 'term', JSON.stringify([viaKey.title, viaKey.focus, stillOpen, back.focus]));
+    await k.click('#dockInfo dfn.term[data-k="g:exact"]'); r = await tip(); await k.click('#gtip .gtip-more'); await k.waitForTimeout(250);
+    let g = await k.evaluate(() => ({ tip: TIP.open, ref: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab, paused })); await k.evaluate(() => closeDlg('dlgRef')); await k.waitForTimeout(80);
+    T('"Exakt" at the odds explains the exact figure, and its link opens the glossary at that entry', r.title === 'Exakte Wahrscheinlichkeit' && /Outs geteilt durch die unbekannten Karten/.test(r.text) && !g.tip && g.ref && g.tab === 'gloss' && /Exakte Wahrscheinlichkeit/.test(g.hit || '') && g.paused && await k.evaluate(() => !paused), JSON.stringify([r.title, g]));
+    // the question marks that are left open the same card
+    await scene(k, { variant: 'holdem', hero: 'Ac 6d' }); await k.waitForTimeout(300);
+    r = await k.evaluate(() => ({ qm: [...document.querySelectorAll('#coachBody .qm')].map(b => b.dataset.term).join() })); await k.click('#coachBody .qm[data-term="notation"]'); g = await tip(); await k.keyboard.press('Escape');
+    T('the question marks that are left show the same card (a heading that is itself a marked term needs none)', /holecards/.test(r.qm) && /notation/.test(r.qm) && /position/.test(r.qm) && !/chen|equity|outs|rule24/.test(r.qm) && g.open && /^Kurzschreibweise/.test(g.title), JSON.stringify([r.qm, g.title]));
+    // a long entry is cut at a sentence; the rest is in the glossary
+    r = await k.evaluate(() => { const out = []; for (const l of ['de', 'en']) { setLang(l); for (const x of tr.gloss) { const s = termInfo('g:' + x.k).d; if (s.length > 250 || !x.d.startsWith(s) || !/[.!?]$/.test(s)) out.push(l + '/' + x.k + ' ' + s.length); } for (const id of Object.keys(tr.cb)) if (!termInfo('c:' + id) || termInfo('c:' + id).d.length > 250) out.push(l + '/c:' + id); for (let c = 0; c < 10; c++) if (!termInfo('h:' + c).b || termInfo('h:' + c).d.length > 120) out.push(l + '/h:' + c); } setLang('de'); return out; });
+    T('every explanation is short (at most 250 characters) and ends with a full sentence, in both languages', r.length === 0, r.join(' '));
+    r = await k.evaluate(() => { SET.variant = 'short'; cleanSet(); newGame(); stopTimer(); const a = termInfo('h:5').b, b = termInfo('h:6').b, n = termInfo('h:5').ex.match(/class="card/g).length; SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); return { a, b, n, top: termInfo('h:9').b, low: termInfo('h:0').b, pair: termInfo('h:1').b, sf: termInfo('h:8').b }; });
+    T('the order of the hands follows the game (short deck: a flush beats a full house), and the ends of the ranking read right', /Schlägt Full House und alles darunter, verliert gegen Vierling/.test(r.a) && /Schlägt Straße und alles darunter, verliert gegen Flush/.test(r.b) && r.n === 5 && /Darüber gibt es nichts/.test(r.top) && /schwächste Hand/.test(r.low) && /Schlägt nur High Card/.test(r.pair) && /verliert nur gegen Royal Flush/.test(r.sf), JSON.stringify(r));
+    // inside a dialog: the card belongs to the dialog; Escape closes the card first, then the dialog
+    await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.click('#btnExplain'); await k.waitForTimeout(250);
+    await k.click('#explainBody dfn.term[data-k="g:button"]'); r = await tip(); await k.waitForTimeout(250); await shot(k, 'v41-7-term-in-dialog', false);
+    await k.keyboard.press('Escape'); const d1 = await k.evaluate(() => ({ tip: TIP.open, dlg: $('dlgExplain').open, paused })); await k.keyboard.press('Escape'); await k.waitForTimeout(120); const d2 = await k.evaluate(() => ({ dlg: $('dlgExplain').open, paused }));
+    T('in the pause dialog the card opens inside it; Escape closes the card, a second Escape the dialog', r.open && r.host === 'dlgExplain' && r.inside && /^Button/.test(r.title) && !d1.tip && d1.dlg && d1.paused && !d2.dlg && !d2.paused, JSON.stringify([r.host, r.inside, d1, d2]));
+    r = await k.evaluate(async () => { openRef('combos'); await new Promise(q => setTimeout(q, 0)); document.querySelector('#refBody [data-row="toppair"]').click(); await new Promise(q => setTimeout(q, 0)); const m = document.querySelector('#refBody .cat-detail dfn.term[data-k="g:kicker"]'); if (!m) return 'no mark in the detail text';
+      m.click(); const a = { open: TIP.open, host: TIP.el.parentElement.id, title: TIP.el.querySelector('#gtipT').textContent }; closeDlg('dlgRef'); await new Promise(q => setTimeout(q, 60)); return Object.assign(a, { after: TIP.open, shown: !TIP.el.hidden }); });
+    T('closing a dialog closes its card with it', r.open && r.host === 'dlgRef' && /^Kicker/.test(r.title) && r.after === false && r.shown === false, JSON.stringify(r));
+    r = await k.evaluate(async () => { const m = [...document.querySelectorAll('#coachBody dfn.term')].find(x => x.dataset.k[0] === 'h'); const info = termInfo('c:toppair'); info.go(); await new Promise(q => setTimeout(q, 30)); const a = { ref: $('dlgRef').open, tab: UI.refTab, open: UI.catOpen, row: !!document.querySelector('#refBody tr.row.open') }; closeDlg('dlgRef'); return a; });
+    T('an entry of "Hände & Chancen" opens there, with its row unfolded', r.ref && r.tab === 'combos' && r.open === 'toppair' && r.row, JSON.stringify(r));
+    // the card always lies inside the window, wherever the word stands
+    r = await k.evaluate(async () => { const out = []; let n = 0; for (const m of document.querySelectorAll('dfn.term')) { const q = m.getBoundingClientRect(); if (q.width === 0 || q.top < 0 || q.bottom > innerHeight) continue; tipOpen(m, m.dataset.k); n++; const t = TIP.el.getBoundingClientRect(); if (t.left < 0 || t.top < 0 || t.right > innerWidth + 0.5 || t.bottom > innerHeight + 0.5) out.push(m.textContent + ' ' + [t.left, t.top, t.right, t.bottom].map(Math.round)); tipClose(); } return { n, out }; });
+    T('wherever the word stands, the card lies inside the window', r.n >= 25 && r.out.length === 0, JSON.stringify(r));
+    // the game really holds, and goes on afterwards
+    r = await k.evaluate(async () => { const wait = ms => new Promise(q => setTimeout(q, ms)); SET.speed = 2; newGame(); dealSkip(); for (let i = 0; i < 200 && !isAuto(peek()); i++) { stopTimer(); newGame(); dealSkip(); } loop(); const t0 = G.tick; await wait(0);
+      tipOpen(document.querySelector('#steps dfn.term'), 'g:blinds'); await wait(1300); const held = G.tick - t0; tipClose(); await wait(1300); const went = G.tick - t0; stopTimer(); SET.speed = 1; return { auto: isAuto('bot'), held, went }; });
+    T('while a card is open the opponents wait; they go on when it closes', r.held === 0 && r.went >= 1, JSON.stringify(r));
+    // language: the marks follow
+    r = await k.evaluate(async () => { setLang('en'); await new Promise(q => setTimeout(q, 0)); const en = [...document.querySelectorAll('#steps .sl dfn.term')].map(x => x.dataset.k).join(); tipOpen(document.querySelector('#steps dfn.term[data-k="g:showdown"]'), 'g:showdown'); const t = TIP.el.querySelector('.gtip-d').textContent, m = TIP.el.querySelector('.gtip-more').textContent; setLang('de'); await new Promise(q => setTimeout(q, 0)); return { en, t, m, closed: !TIP.open, de: document.querySelectorAll('#steps .sl dfn.term').length }; });
+    T('in English the same words are marked and explained in English; a change of language closes an open card', r.en === 'g:blinds,g:preflop,g:flop,g:turn,g:river,g:showdown' && /they show their cards/.test(r.t) && r.m === 'See the glossary' && r.closed && r.de === 6, JSON.stringify(r));
+    // the log: a term once, where it first appears
+    r = await k.evaluate(async () => { newGame(); stopTimer(); window.__t.toHero(() => G.street >= 2); await new Promise(q => setTimeout(q, 0)); const ks = [...document.querySelectorAll('#log dfn.term')].map(x => x.dataset.k); return { n: ks.length, unique: new Set(ks).size, lines: $('log').children.length }; });
+    T('in the log of the hand each term is marked once, at its first line', r.n >= 3 && r.n === r.unique && r.lines > r.n, JSON.stringify(r));
+    // dark page, phone
+    await k.context().close();
+    const kd = await open(390, 844, 'dark'); await scene(kd, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await kd.waitForTimeout(300); r = await kd.evaluate(audit);
+    await kd.click('#dockWhy dfn.term[data-k="h:5"]'); await kd.waitForTimeout(250); g = await kd.evaluate(() => { const q = TIP.el.getBoundingClientRect(); return { open: TIP.open, inside: q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight, w: Math.round(q.width), over: document.documentElement.scrollWidth - innerWidth }; }); await shot(kd, 'v41-8-phone-dark-term', false);
+    T('on a dark phone: the marks are red there too, the card fits the screen', r.bad.length === 0 && r.n >= 15 && g.open && g.inside && g.w <= 374 && g.over <= 0, JSON.stringify([r.n, r.bad.slice(0, 4), g]));
+    await kd.context().close();
+
+    console.log('V4.1 why');
+    const y = await open(1440, 900);
+    const why = async (o) => { const ok = await scene(y, o); await y.waitForTimeout(250); return ok ? y.evaluate(() => $('dockWhy').textContent.replace(/\s+/g, ' ').trim()) : 'scene failed'; };
+    const WHY = [
+      ['de', 'holdem', 'Ah 7h', 'Kh 2h 9c', [/^Warum\? Weil dir noch 1 Karte fehlt: 9 Herz machen den Flush \(9 Outs\)\./, /Faustregel: 1 Out = 1 von 47 unbekannten Karten ≈ 2\s%, bei 2 Karten × 4\./, /Exakt je Karte: 9 ÷ 47\.$/]],
+      ['en', 'holdem', 'Ah 7h', 'Kh 2h 9c', [/^Why\? Because you still need 1 card: 9 hearts make the flush \(9 outs\)\./, /Rule of thumb: 1 out = 1 of 47 unknown cards ≈ 2%, × 4 with 2 cards to come\./, /Exact per card: 9 ÷ 47\.$/]],
+      ['de', 'holdem', 'Ah 7h', 'Kh 2h 9c 3s', [/9 Herz machen den Flush \(9 Outs\)/, /1 von 46 unbekannten Karten ≈ 2\s%\. Exakt: 9 ÷ 46\.$/]],
+      ['de', 'holdem', 'Ac 6d', '', [/Weil nur 3 Asse und 3 Sechsen dir ein Paar geben \(6 Outs\)\./, /1 Out ≈ 2\s% je Karte, am Flop kommen 3: × 6\./, /Exakt über alle 50 unbekannten Karten\.$/]],
+      ['en', 'holdem', 'Ac 6d', '', [/Because only 3 aces and 3 sixes give you a pair \(6 outs\)\./, /the flop brings 3: × 6\./, /counted over all 50 unknown cards\.$/]],
+      ['de', 'holdem', '8c 8d', '', [/Weil nur 2 Achten aus deinem Paar einen Drilling machen \(2 Outs\)\./]],
+      ['en', 'holdem', '8c 8d', '', [/Because only 2 eights turn your pair into three of a kind \(2 outs\)\./]],
+      ['de', 'holdem', 'Ac Kd', '7h 2s 9c', [/3 Asse und 3 Könige machen das höchste Paar \(6 Outs\)/]],
+      ['de', 'holdem', 'Jc Td', '9h 8s 2c 2d', [/4 Damen und 4 Siebenen machen die Straße, 3 Buben und 3 Zehnen zwei Paare \(14 Outs\)/, /Exakt: 14 ÷ 46\./]],
+      ['en', 'holdem', '9h 8h', '7h 6c 2h', [/9 hearts make the flush, 3 tens and 3 fives the straight \(15 outs\)/]],
+      ['de', 'holdem', '8c 8d', '8h Ks 2c', [/1 Acht macht den Vierling, 3 Könige und 3 Zweien das Full House \(7 Outs\)/]],
+      ['de', 'holdem', 'Ac Kd', '7h 2s 9c 4d 3h', [/^Warum\? Die Gewinnchance ist simuliert: tausende Male gegen zufällige Karten von \d Gegnern?\.$/]],
+      ['de', 'short', 'Ah Kh', 'Qh 9h 7c', [/5 Herz machen den Flush \(5 Outs\)/, /1 von 31 unbekannten Karten ≈ 3\s%, bei 2 Karten × 6/]],
+      ['de', 'omaha', 'Ah Kh 7d 2c', '', [/Die Gewinnchance ist simuliert/]],
+      ['de', 'omaha', 'Ah Kh 7d 2c', 'Qh 3h 9c', [/9 Herz machen den Flush \(9 Outs\)/, /1 von 45 unbekannten Karten/]],
+      ['de', 'irish', 'Ah Ad As 7c', '', [/Weil nur 1 Ass aus deinem Paar einen Drilling macht \(1 Out\)\./, /48 unbekannten Karten/]],
+      ['en', 'irish', 'Ah Kd Ks 7c', '', [/Because only 2 kings turn your pair into three of a kind \(2 outs\)\./]],
+      ['de', 'draw', 'Ah Kh 7h 2h 9c', '', [/Weil 21 der 47 Karten, die du nicht siehst, die Hand verbessern \(Paar, Flush\)\./, /Faustregel: 1 Out ≈ 2\s%\. Exakt: 21 ÷ 47\./]],
+      ['en', 'draw', 'Ah Ad 7h 7c 9c', '', [/Because 4 of the 47 cards you cannot see improve the hand \(full house\)\./]],
+      ['de', 'draw', 'Ah Ad 7h 2c 9c', '', [/Weil du 3 neue Karten bekommst: Alle Möglichkeiten aus den 47 unbekannten Karten sind durchgezählt\./, /Eine Faustregel gibt es nur für 1 Karte\./]],
+    ];
+    const wrong = [];
+    for (const [lang, variant, hero, board, want] of WHY) { const t = await why({ lang, variant, hero, board, anyPhase: true }); for (const rx of want) if (!rx.test(t)) wrong.push(`${lang}/${variant} ${hero} | ${board}: wanted ${rx} in "${t}"`); }
+    T(`under the cards: why the numbers are what they are, in ${WHY.length} situations of five games and both languages`, wrong.length === 0, wrong.slice(0, 4).join(' ;; '));
+    await scene(y, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await y.waitForTimeout(300); await shot(y, 'v41-9-why', false);
+    // it agrees with the numbers of the plate, whatever is dealt
+    r = await y.evaluate(() => {
+      const bad = []; let n = 0, multi = 0; SET.variant = 'holdem'; SET.coach = 'show'; cleanSet(); applyStatic();
+      for (const variant of ['holdem', 'short', 'omaha', 'limit']) { SET.variant = variant; cleanSet(); newGame(); stopTimer();
+        for (let i = 0; i < 70; i++) { if (!window.__t.toHero(() => G.board.length >= 3 && G.board.length < 5 && G.phase === 'betting')) break; const an = analyzeOuts(G.variant, G.players[0].cards, G.board), t = $('dockWhy').textContent, plate = $('dockInfo').textContent; n++;
+          if (an.total > 0) { if (an.groups.length > 1) multi++; const lead = LANG === 'de' ? `(${an.total === 1 ? '1 Out' : an.total + ' Outs'})` : ''; if (!t.includes(lead) || !t.includes(`${an.total} ÷ ${an.unseen}`) || !plate.includes(`${an.total} × `)) bad.push(variant + ': ' + t.slice(0, 120));
+            for (const g of an.groups) { const sum = (whyCards(g.cards).match(/\d+/g) || []).map(Number).reduce((a, b) => a + b, 0); if (sum !== g.cards.length) bad.push(variant + ': ' + whyCards(g.cards) + ' for ' + g.cards.length + ' cards'); } }
+          else if (!/simuliert/.test(t)) bad.push(variant + ' without outs: ' + t.slice(0, 80));
+          nextHand(); stopTimer(); } }
+      SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); return { n, multi, bad: bad.slice(0, 5) };
+    });
+    T('whatever is dealt: the cards named add up to the outs, and the sum is the one of the plate', r.n >= 200 && r.multi >= 5 && r.bad.length === 0, JSON.stringify(r));
+    // when there is nothing to say, the line keeps its room; with the coach off it is gone; before a quiz answer it gives nothing away
+    r = await y.evaluate(async () => {
+      const el = $('dockWhy'), st = () => ({ h: el.offsetHeight, text: el.textContent.replace(/\u200b/g, '').trim().length, shown: getComputedStyle(el).display !== 'none' }), out = {};
+      SET.variant = 'holdem'; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.street === 0); out.pre = st();
+      window.__t.toHero(() => G.board.length === 3 && analyzeOuts(G.variant, G.players[0].cards, G.board).total > 0); out.flop = st();
+      window.__t.playOut(); render(); out.over = st();
+      SET.coach = 'quiz'; applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 3 && analyzeOuts(G.variant, G.players[0].cards, G.board).total > 0); out.quiz = st(); document.querySelector('#coachQuiz [data-act="qshow"]').click(); out.answered = st();
+      SET.coach = 'off'; applyStatic(); render(); out.off = st(); SET.coach = 'show'; applyStatic(); render(); return out;
+    });
+    T('the line keeps two rows free from street to street; it is empty before a quiz answer and gone with the coach off', r.pre.text > 40 && r.flop.text > 40 && r.pre.h === r.flop.h && r.over.h === r.pre.h && r.over.text === 0 && r.over.shown && r.quiz.text === 0 && r.quiz.h === r.pre.h && r.answered.text > 40 && !r.off.shown && r.off.text === 0, JSON.stringify(r));
+    await y.context().close();
+    for (const [w, h, both] of [[390, 844, false], [1000, 600, true], [760, 900, true]]) {
+      const yp = await open(w, h); await scene(yp, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await yp.waitForTimeout(300);
+      r = await yp.evaluate(() => { const el = $('dockWhy'), a = el.querySelector('.y-a'), b = el.querySelector('.y-b'), q = el.getBoundingClientRect(), act = $('actions').getBoundingClientRect(); return { panel: $('hold').classList.contains('panel'), a: a && a.getClientRects().length > 0, b: !!b && b.getClientRects().length > 0, in: q.left >= 0 && q.right <= innerWidth, clear: q.bottom <= act.top + 3, cut: el.scrollWidth > el.clientWidth + 1, over: document.documentElement.scrollWidth - innerWidth }; });
+      T(`${w}×${h}: the why line stands with your cards, uncut${both ? '' : ' (on a phone only what is missing; the sum is in the coach)'}`, r.a && r.b === both && r.in && r.clear && !r.cut && r.over <= 0, JSON.stringify(r));
+      if (w === 390) await shot(yp, 'v41-10-phone-why', false);
+      await yp.context().close();
+    }
   }
 
   if (p) await p.context().close();

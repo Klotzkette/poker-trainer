@@ -89,6 +89,12 @@ const WORDS = {
   drawPhase: P('Tauschrunde', 'Drawing round'),
   dealerTitle: P('Dealer-Button', 'Dealer button'),
 
+  /* ---- here we go: the short card at the start of a game, and the deal ---- */
+  goTitle: P('Jetzt geht’s los', 'Here we go'),
+  goLine: P(n => `Jeder bekommt ${n} verdeckte Karten. Die Blinds liegen schon, dann wird reihum gesetzt.`, n => `Everyone gets ${n} cards face down. The blinds are in, then the betting goes round the table.`),
+  goBtn: P('Karten geben', 'Deal the cards'),
+  dealMsg: P('Die Karten werden gegeben …', 'The cards are being dealt …'), dealSkip: P('Überspringen', 'Skip'),
+
   /* ---- actions ---- */
   betLbl: P('Dein Einsatz', 'Your bet'), raiseLbl: P('Erhöhen auf', 'Raise to'),
   btnBet: P(a => `Bet ${a}`, a => `Bet ${a}`), btnRaise: P(a => `Raise auf ${a}`, a => `Raise to ${a}`), btnAllin: P(a => `All-in ${a}`, a => `All-in ${a}`), btnCall: P(a => `Call ${a}`, a => `Call ${a}`),
@@ -142,6 +148,26 @@ const WORDS = {
   odWinNote: P((n, fair) => `Schnitt bei ${n + 1} Spielern: ${fair}`, (n, fair) => `average with ${n + 1} players: ${fair}`),
   odDraw: P(n => (n === 0 ? 'Ohne Tausch' : n === 1 ? 'Besser nach 1 neuen Karte' : `Besser nach ${n} neuen Karten`), n => (n === 0 ? 'Standing pat' : n === 1 ? 'Better after 1 new card' : `Better after ${n} new cards`)),
   odBest2: P('mit deinen besten zwei Karten', 'with your best two cards'),
+  /* why the numbers are what they are: what is still missing, and how the sum goes */
+  whyLab: P('Warum?', 'Why?'),
+  whyMake: { 1: P('das höchste Paar', 'top pair'), 2: P('zwei Paare', 'two pair'), 3: P('den Drilling', 'three of a kind'), 4: P('die Straße', 'the straight'), 5: P('den Flush', 'the flush'), 6: P('das Full House', 'a full house'), 7: P('den Vierling', 'four of a kind'), 8: P('den Straight Flush', 'a straight flush') },
+  whyCards: P(n => (n === 1 ? '1 Karte' : `${n} Karten`), n => (n === 1 ? '1 card' : `${n} cards`)),
+  whySuit: P((n, s) => `${n} ${s}`, (n, s) => `${n} ${n === 1 ? s.slice(0, -1) : s}`),
+  whyRank: P((n, one, many) => `${n} ${n === 1 ? one : many}`, (n, one, many) => `${n} ${(n === 1 ? one : many).toLowerCase()}`),
+  whyList: P(a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1]), a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1])),
+  whyGroup: P((cards, n, what, more) => (more ? `${cards} ${what}` : `${cards} ${n === 1 ? 'macht' : 'machen'} ${what}`), (cards, n, what, more) => (more ? `${cards} ${what}` : `${cards} ${n === 1 ? 'makes' : 'make'} ${what}`)),      // more: a further kind in the same sentence, the verb is not said again
+  whyOuts: P((list, o) => `Weil dir noch 1 Karte fehlt: ${list} (${o === 1 ? '1 Out' : o + ' Outs'}).`, (list, o) => `Because you still need 1 card: ${list} (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyRule: P((u, p, f2, o) => `Faustregel: 1 Out = 1 von ${u} unbekannten Karten ≈ ${p}${f2 ? `, bei 2 Karten × ${f2}` : ''}. Exakt${f2 ? ' je Karte' : ''}: ${o} ÷ ${u}.`,
+    (u, p, f2, o) => `Rule of thumb: 1 out = 1 of ${u} unknown cards ≈ ${p}${f2 ? `, × ${f2} with 2 cards to come` : ''}. Exact${f2 ? ' per card' : ''}: ${o} ÷ ${u}.`),
+  whyPre: P((cards, o) => `Weil nur ${cards} dir ein Paar geben (${o === 1 ? '1 Out' : o + ' Outs'}).`, (cards, o) => `Because only ${cards} give you a pair (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyPrePair: P((cards, o) => `Weil nur ${cards} aus deinem Paar einen Drilling ${o === 1 ? 'macht' : 'machen'} (${o === 1 ? '1 Out' : o + ' Outs'}).`, (cards, o) => `Because only ${cards} ${o === 1 ? 'turns' : 'turn'} your pair into three of a kind (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyPreRule: P((p, f3, u) => `Faustregel: 1 Out ≈ ${p} je Karte, am Flop kommen 3: × ${f3}. Exakt über alle ${u} unbekannten Karten.`, (p, f3, u) => `Rule of thumb: 1 out ≈ ${p} per card, the flop brings 3: × ${f3}. Exact: counted over all ${u} unknown cards.`),
+  whyDraw1: P((o, u, kinds) => `Weil ${o} der ${u} Karten, die du nicht siehst, die Hand verbessern${kinds ? ` (${kinds})` : ''}.`, (o, u, kinds) => `Because ${o} of the ${u} cards you cannot see improve the hand${kinds ? ` (${kinds.toLowerCase()})` : ''}.`),
+  whyDrawRule: P((o, u, p) => `Faustregel: 1 Out ≈ ${p}. Exakt: ${o} ÷ ${u}.`, (o, u, p) => `Rule of thumb: 1 out ≈ ${p}. Exact: ${o} ÷ ${u}.`),
+  whyDrawN: P((n, u, exact) => `Weil du ${n} neue Karten bekommst: ${exact ? `Alle Möglichkeiten aus den ${u} unbekannten Karten sind durchgezählt.` : 'geschätzt aus 40.000 zufälligen Ziehungen.'}`,
+    (n, u, exact) => `Because you get ${n} new cards: ${exact ? `every possibility from the ${u} unknown cards is counted.` : 'estimated from 40,000 random draws.'}`),
+  whyNoRule: P('Eine Faustregel gibt es nur für 1 Karte.', 'A rule of thumb only exists for 1 card.'),
+  whySim: P(n => `Die Gewinnchance ist simuliert: tausende Male gegen zufällige Karten von ${n === 1 ? '1 Gegner' : n + ' Gegnern'}.`, n => `The chance to win is simulated: thousands of times against random cards for ${n === 1 ? '1 opponent' : n + ' opponents'}.`),
   tagPair: P(r => `Paar ${r} auf der Hand (Pocket Pair)`, r => `Pair of ${r} in your hand (a pocket pair)`),
   tagSuited: P((a, b) => `${a} und ${b} in einer Farbe (suited)`, (a, b) => `${a} and ${b} of one suit (suited)`),
   tagOff: P((a, b) => `${a} und ${b} in zwei Farben (offsuit)`, (a, b) => `${a} and ${b} of two suits (offsuit)`),
@@ -418,6 +444,7 @@ const WORDS = {
   suLevelNote: P('Die Gegner sind Computerspieler mit festen Regeln, keine KI. Leicht: Sie gehen zu oft mit und bluffen kaum. Mittel: Sie spielen ihren Stil solide. Schwer: Sie rechnen genauer, setzen ihre Draws und geben schwache Hände gegen Druck auf.',
     'The opponents are computer players following fixed rules, not an AI. Easy: they call too often and hardly bluff. Medium: they play their style solidly. Hard: they judge more exactly, bet their draws and give up weak hands under pressure.'),
   suWarn: P('Vor klaren Fehlern warnen. Du kannst trotzdem weitermachen.', 'Warn me before clear mistakes. You can go ahead anyway.'),
+  suDeal: P('Startkarte und Austeilen zeigen: Zu Beginn jeder Hand fliegen die Karten sichtbar zu den Spielern.', 'Show the start card and the deal: at the start of every hand the cards visibly fly out to the players.'),
   suTheme: P('Darstellung', 'Appearance'), suThemes: P(['Automatisch', 'Hell', 'Dunkel'], ['Automatic', 'Light', 'Dark']),
   suName: P('Dein Name', 'Your name'), suVariant: P('Spiel', 'Game'), suPlayers: P('Spieler am Tisch', 'Players at the table'), suBlinds: P('Blinds', 'Blinds'), suBuyin: P('Startgeld (Buy-in)', 'Starting money (buy-in)'),
   suSpeed: P('Tempo der Gegner', 'Speed of the opponents'), suSpeeds: P(['Langsam', 'Normal', 'Schnell'], ['Slow', 'Normal', 'Fast']),
@@ -426,8 +453,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Bei deinen Karten stehen immer die Faustregel und die exakte Chance. Der Coach zeigt, was aus deinen Karten noch werden kann und welche Karten dafür fehlen. Ein Fragezeichen erklärt den Begriff daneben, „Pause“ erklärt die ganze Lage. „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
-    'With your cards you always see the rule of thumb and the exact chance. The coach shows what your cards can still become and which cards are missing for it. A question mark explains the term next to it, “Pause” explains the whole situation. “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
+  hint: P('Bei deinen Karten stehen immer die Faustregel, die exakte Chance und darunter kurz, warum. Rot unterstrichene Begriffe kannst du antippen: Dann steht da, was sie bedeuten. Der Coach zeigt, was aus deinen Karten noch werden kann. „Pause“ erklärt die ganze Lage, „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
+    'With your cards you always see the rule of thumb, the exact chance and, below them, briefly why. Terms underlined in red can be tapped: a short explanation appears. The coach shows what your cards can still become. “Pause” explains the whole situation, “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -1015,6 +1042,41 @@ const WORDS = {
     weakace: { n: P('Ass mit kleiner Beikarte', 'Ace with a small side card'), w: P('Ein Ass mit einer Karte von Zwei bis Neun.', 'An ace with a card from two to nine.'),
       r: P('Sieht besser aus, als es ist. Triffst du das Ass, verlierst du oft gegen ein Ass mit höherer Beikarte. Für Einsteiger eine teure Falle: meist wegwerfen.', 'Looks better than it is. When you hit the ace, you often lose to an ace with a higher side card. An expensive trap for beginners: mostly throw it away.') }
   },
+
+  /* ---- key terms: the words that are underlined wherever they stand. [what it points to, form, form ...]
+     g: a glossary entry, c: an entry of "hands & odds", h: a place in the ranking. A form with = in front must match letter for
+     letter; { f, after, notAfter, notBefore } only counts next to (or not next to) the words given. ---- */
+  tipMoreG: P('Im Glossar ansehen', 'See the glossary'), tipMoreC: P('Bei „Hände & Chancen“ ansehen', 'See “Hands & odds”'), tipMoreH: P('Rangfolge ansehen', 'See the ranking'),
+  tipBeats: P((lo, hi, onlyLo, onlyHi) => (!lo ? `Die schwächste Hand: verliert gegen ${hi} und alles darüber.` : `Schlägt ${onlyLo ? 'nur ' + lo : lo + ' und alles darunter'}` + (!hi ? '. Darüber gibt es nichts.' : `, verliert ${onlyHi ? 'nur gegen ' + hi : 'gegen ' + hi + ' und alles darüber'}.`)),
+    (lo, hi, onlyLo, onlyHi) => (!lo ? `The weakest hand: loses to ${hi} and everything above.` : `Beats ${onlyLo ? 'only ' + lo : lo + ' and everything below'}` + (!hi ? '. Nothing ranks above it.' : `, loses ${onlyHi ? 'only to ' + hi : 'to ' + hi + ' and everything above'}.`))),
+  termAria: P('Erklärung:', 'Explanation:'),
+  terms: P([
+    ['g:blinds', 'Small Blind', 'Big Blind', 'Blinds', '=Blind'], ['g:button', 'Dealer-Button', 'Button'], ['g:holecards', 'Hole Cards', 'Handkarten', 'Handkarte'],
+    ['g:board', 'Board', 'Gemeinschaftskarten', 'Gemeinschaftskarte'], ['g:preflop', 'Preflop'], ['g:flop', 'Flop', 'Flops'], ['g:turn', 'Turn', 'Turns'], ['g:river', 'River', 'Rivers'],
+    ['g:showdown', 'Showdown'], ['g:pot', '=Pot', '=Pots'], ['g:check', '=Check', 'checken'], ['g:bet', '=Bet'], ['g:call', '=Call', '=Calls'], ['g:raise', '=Raise'], ['g:threebet', 'Re-Raise', '3-Bet'],
+    ['g:fold', '=Fold', 'Folden'], ['g:allin', 'All-in'], ['g:sidepot', 'Side Pot', 'Nebenpot'], ['g:outs', '=Outs', '=Out'], ['g:rule24', 'Faustregel'], ['g:potodds', 'Pot Odds'],
+    ['g:equity', 'Equity', 'Gewinnchance'], ['g:position', '=Position'], ['g:utg', 'Under the Gun', '=UTG'], ['g:cutoff', 'Cutoff'], ['g:kicker', 'Kicker', 'Beikarte'], ['g:suited', 'suited', 'offsuit'],
+    ['g:pocketpair', 'Pocket Pair', 'Pocket Pairs'], ['g:set', '=Set', '=Trips'], ['g:flushdraw', 'Flush Draw', 'Flush Draws'], ['g:oesd', 'Open-Ended Straight Draw', 'Offener Straight Draw'],
+    ['g:gutshot', 'Gutshot'], ['c:dgut', 'Double Gutshot'], ['g:overcards', 'Overcards', 'Overcard'], ['g:bluff', '=Bluff'], ['g:limp', '=Limp'], ['g:stack', '=Stack'], ['g:buyin', 'Buy-in', 'Rebuy'],
+    ['g:split', 'Split Pot'], ['g:nuts', '=Nuts'], ['g:limit', 'No-Limit', 'Pot-Limit'], ['g:fixedlimit', 'Fixed-Limit'], ['g:shortdeck', 'Short Deck'], ['g:toss', 'Abwurfrunde', 'Abwurf'],
+    ['g:draw', { f: 'Draw', cs: true, notAfter: ['card '] }, '=Draws', 'Tauschrunde', '=Tausch'], ['c:combo', 'Combo Draw'], ['g:standpat', 'Stand Pat'], ['g:chen', 'Chen-Punkte', 'Chen-Formel'], ['g:backdoor', 'Backdoor'],
+    ['g:madehand', 'fertige Hand', 'fertigen Hand', 'Made Hand'], ['g:cashgame', 'Cash Game'], ['c:toppair', 'Top Pair'], ['c:overpair', 'Overpair'], ['c:suitedconn', 'Suited Connectors'], ['c:connectors', 'Connectors'],
+    ['h:0', 'High Card'], ['h:1', '=Paar', '=Paare', '=Ein Paar', '=ein Paar'], ['h:2', 'Zwei Paare', 'Zwei Paaren'], ['h:3', 'Drilling', 'Drillinge'], ['h:4', 'Straße', 'Straßen', '=Straight'], ['h:5', '=Flush', '=Flushes'],
+    ['h:6', 'Full House'], ['h:7', 'Vierling'], ['h:8', 'Straight Flush'], ['h:9', 'Royal Flush']
+  ], [
+    ['g:blinds', 'small blind', 'big blind', 'blinds', 'blind'], ['g:button', 'dealer button', { f: 'button', notAfter: ['pause '] }], ['g:holecards', 'hole cards', 'hole card'],
+    ['g:board', 'board', 'boards', 'community cards', 'shared cards', 'shared card'], ['g:preflop', 'preflop'], ['g:flop', 'flop', 'flops'], ['g:turn', '=Turn', { f: 'turn', after: ['the ', '3, '] }], ['g:river', 'river', 'rivers'],
+    ['g:showdown', 'showdown'], ['g:pot', 'pot'], ['g:check', 'check', 'checking'], ['g:bet', '=Bet'], ['g:call', { f: 'call', notBefore: [' this'] }, 'calling'], ['g:raise', 'raise', 'raises', 'raising'], ['g:threebet', 're-raise', '3-bet'],
+    ['g:fold', 'fold', 'folds', 'folding', 'folded'], ['g:allin', 'all-in'], ['g:sidepot', 'side pot'], ['g:outs', 'outs'], ['g:rule24', 'rule of thumb'], ['g:potodds', 'pot odds'],
+    ['g:equity', 'equity', 'chance to win'], ['g:position', 'position'], ['g:utg', 'under the gun', '=UTG'], ['g:cutoff', 'cutoff'], ['g:kicker', 'kicker', 'side card'], ['g:suited', 'suited', 'offsuit'],
+    ['g:pocketpair', 'pocket pair', 'pocket pairs'], ['g:set', { f: 'Set', cs: true, notBefore: [' bet'] }, { f: 'set', after: ['a ', 'the '] }, 'trips'], ['g:flushdraw', 'flush draw', 'flush draws'], ['g:oesd', 'open-ended straight draw'],
+    ['g:gutshot', 'gutshot'], ['c:dgut', 'double gutshot'], ['g:overcards', 'overcards', 'overcard'], ['g:bluff', 'bluff'], ['g:limp', 'limp'], ['g:stack', 'stack'], ['g:buyin', 'buy-in', 'rebuy'],
+    ['g:split', 'split pot'], ['g:nuts', 'nuts'], ['g:limit', 'no-limit', 'pot-limit', 'pot limit'], ['g:fixedlimit', 'fixed-limit', 'fixed limit'], ['g:shortdeck', 'short deck'], ['g:toss', 'discard round', 'discard', 'discards'],
+    ['g:draw', { f: 'draw', notAfter: ['card '] }, { f: 'draws', notAfter: ['random '] }, 'drawing round', 'drawing'], ['c:combo', 'combo draw'], ['g:standpat', 'stand pat', 'stands pat', 'standing pat'], ['g:chen', 'Chen score', 'Chen formula'], ['g:backdoor', 'backdoor'],
+    ['g:madehand', 'made hand', 'made hands', 'finished hand'], ['g:cashgame', 'cash game'], ['c:toppair', 'top pair'], ['c:overpair', 'overpair'], ['c:suitedconn', 'suited connectors'], ['c:connectors', 'connectors'],
+    ['h:0', 'high card'], ['h:1', 'one pair', { f: 'pair', notBefore: [' of cards'] }, 'pairs'], ['h:2', 'two pair'], ['h:3', 'three of a kind'], ['h:4', 'straight', 'straights'], ['h:5', 'flush', 'flushes'],
+    ['h:6', 'full house'], ['h:7', 'four of a kind', 'quads'], ['h:8', 'straight flush'], ['h:9', 'royal flush']
+  ]),
 
   /* ---- glossary ---- */
   gloss: [

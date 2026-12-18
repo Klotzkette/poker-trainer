@@ -1,6 +1,6 @@
 /* Every window width from a small phone to a wide desktop, in every game and both languages: nothing may leave the window,
    be cut off or overlap, the header and the toolbar keep tidy rows, and in a window of ordinary height your cards, the odds
-   beside them and the buttons are on screen together.
+   beside them, the line that says why and the buttons are on screen together.
    Usage: node test/widths.js [from] [to] [step]      (default 320 1400 10)
    QUIRKS=1 uses the page without a doctype. GAMES=holdem,omaha5 and LANGS=de limit the run. SHOTS=1 writes pictures to shots-w/. */
 const S = require('./scene.js'), fs = require('fs'), path = require('path');
@@ -40,7 +40,7 @@ function measure(COMPACT) {
   const over = document.documentElement.scrollWidth - W;
   if (over > 0) bad.push('sideways scrolling ' + over + ' px');
   // nothing of these leaves the window to the left or the right
-  for (const sel of ['.top', '.topbar > *', '.toolbar > *', '.steps li', '#table', '.seat', '#dock .me', '#dock .hand', '#dockInfo', '#dockInfo .o-t', '#dockInfo .o-w', '#dockInfo .hlabel', '#actions', '#actions button', '.strip']) {
+  for (const sel of ['.top', '.topbar > *', '.toolbar > *', '.steps li', '#table', '.seat', '#dock .me', '#dock .hand', '#dockInfo', '#dockInfo .o-t', '#dockInfo .o-w', '#dockInfo .hlabel', '#dockWhy', '#actions', '#actions button', '.strip']) {
     for (const e of document.querySelectorAll(sel)) {
       if (!vis(e)) continue; const b = R(e); if (b.width === 0) continue;
       if (b.left < -0.5 || b.right > W + 0.5) { bad.push(`${sel} outside the window (${Math.round(b.left)}..${Math.round(b.right)} of ${W})`); break; }
@@ -54,6 +54,15 @@ function measure(COMPACT) {
   if (boxed && cut(info, me) > 4) bad.push('the odds plate covers your name plate');
   if (boxed && info.scrollWidth > info.clientWidth + 1) bad.push(`the odds plate is too narrow for its content (${info.scrollWidth} in ${info.clientWidth})`);
   if (vis(me) && R(me).left < R(dock).left - 1 && !dock.classList.contains('mini')) bad.push('your name plate sticks out of the corner on the left');
+  // the line that says why: under your cards, in one piece, covering nothing
+  const why = document.getElementById('dockWhy'), said = why.textContent.trim().length > 1;
+  if (said && vis(why)) {
+    if (why.scrollWidth > why.clientWidth + 1) bad.push('the why line is cut');
+    for (const [what, e] of [['your cards', hand], ['your name plate', me], ['the odds', boxed ? info : dock.querySelector('.odds')]]) if (cut(why, e) > 4) bad.push('the why line covers ' + what);
+    if (R(why).left < R(dock).left - 1 || R(why).right > R(dock).right + 1) bad.push('the why line leaves your corner');
+    const lh = parseFloat(getComputedStyle(why).lineHeight) || 17, rowsY = Math.round(why.getBoundingClientRect().height / lh);
+    if (!dock.classList.contains('mini') && rowsY > (dock.clientWidth >= 760 ? 2 : 3)) bad.push(`the why line takes ${rowsY} rows`);      // two rows are kept free for it; three kinds of outs at once may need a third where it is narrow
+  }
   if (dock.classList.contains('mini')) {                           // cards, name, hand and odds in the panel with the buttons
     const parts = [['your cards', hand], ['your name', me], ['the name of your hand', dock.querySelector('.hlabel')], ['the odds', dock.querySelector('.odds')]].filter(q => vis(q[1]) && R(q[1]).width > 0);
     const dr = R(dock);
@@ -85,6 +94,9 @@ function together() {
   if (a.bottom > H + 1) bad.push(`buttons end ${Math.round(a.bottom - H)} px below the window`);
   if (vis(hand) && R(hand).bottom > a.top + 6 && !document.getElementById('dock').classList.contains('mini')) bad.push(`the bar with the buttons covers ${Math.round(R(hand).bottom - a.top)} px of your cards`);
   if (info.firstChild && getComputedStyle(info).display !== 'contents' && R(info).bottom > a.top + 6) bad.push(`the bar with the buttons covers ${Math.round(R(info).bottom - a.top)} px of the odds`);
+  const why = document.getElementById('dockWhy');
+  if (why.textContent.trim().length > 1 && vis(why) && !document.getElementById('dock').classList.contains('mini') && R(why).bottom > a.top + 3) bad.push(`the bar with the buttons covers ${Math.round(R(why).bottom - a.top)} px of the why line`);
+  if (why.textContent.trim().length > 1 && vis(why) && (R(why).top < 0 || R(why).bottom > H + 1)) bad.push('the why line is not on screen');
   return { bad, table: Math.round(R(tbl).width) + 'x' + Math.round(R(tbl).height), actTop: Math.round(a.top), H };
 }
 
@@ -144,7 +156,7 @@ const settled = p => p.evaluate(() => new Promise(r => requestAnimationFrame(() 
   for (const f of fails) { const m = /^(.*?) at (\d+): (.*)$/.exec(f); if (!m) { grouped.set(f, null); continue; } const k = m[1] + ' | ' + m[3].replace(/\d+/g, '#'); if (!grouped.has(k)) grouped.set(k, []); grouped.get(k).push(+m[2]); }
   const span = ws => { const out = []; let a = ws[0], b = ws[0]; for (const w of ws.slice(1)) { if (w - b <= STEP) b = w; else { out.push(a === b ? '' + a : a + '–' + b); a = b = w; } } out.push(a === b ? '' + a : a + '–' + b); return out.join(', '); };
   console.log(`${n} measurements: ${scenes.length} hands × ${LANGS.length} languages, widths ${FROM}–${TO} in steps of ${STEP}${process.env.QUIRKS ? ', without a doctype' : ''}`);
-  if (!fails.length) { console.log('WIDTHS OK: nothing leaves the window, is cut off or overlaps; cards, odds and buttons are on screen together'); return; }
+  if (!fails.length) { console.log('WIDTHS OK: nothing leaves the window, is cut off or overlaps; cards, odds, the why line and buttons are on screen together'); return; }
   console.log(`WIDTHS: ${fails.length} complaints in ${grouped.size} groups`);
   for (const [k, ws] of grouped) console.log('  ' + (ws ? k + ' | at ' + span(ws) : k));
   process.exit(1);
