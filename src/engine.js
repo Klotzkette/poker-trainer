@@ -195,6 +195,21 @@ function hitProb(outs, unseen, cards) {
 // Rule of 2 and 4: outs x 2 for every card still to come, so x 2 for one card, x 4 for two, x 6 for the three of the flop.
 // Result in percent. With the short deck of 36 cards every out weighs more: outs x 3 a card.
 function ruleOfThumb(outs, cards, deck) { return outs * Math.max(1, cards | 0) * (deck === 36 ? 3 : 2); }
+/* A chance said as "a of b": 0.19 is about 1 of 5, 0.35 about 1 of 3, 0.43 about 2 of 5, 0.85 about 5 of 6.
+   For telling, not for reckoning: the simple fraction that is nearest (measured on the odds, so that 2 % and 4 % are told apart
+   as carefully as 40 % and 60 %). Returns { a, b }; a = 0: practically never, a = b: practically always (or certain). */
+const FREQ_N = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const FREQ_MID = [[2, 5], [3, 10], [3, 5], [2, 3], [7, 10], [3, 4], [4, 5], [5, 6], [9, 10], [14, 15], [19, 20], [29, 30], [49, 50], [99, 100]];
+function freqOf(p) {
+  if (!(p > 0.000007)) return { a: 0, b: 1 };
+  if (p >= 0.993) return { a: 1, b: 1 };
+  const lg = x => Math.log(x / (1 - x)), want = lg(p);
+  let best = null, err = Infinity;
+  const tryIt = (a, b) => { const e = Math.abs(lg(a / b) - want); if (e < err - 1e-9) { err = e; best = { a, b }; } };
+  for (const n of FREQ_N) tryIt(1, n);
+  for (const f of FREQ_MID) tryIt(f[0], f[1]);
+  return best;
+}
 /* Before the flop, with two own cards: the cards you cannot see that would pair one of them, or make three of a kind
    out of a pair in hand. `dead` are further cards you know are gone (thrown away, or own cards that will not count). */
 function flopOuts(hole, dead, deckSize) {
@@ -202,16 +217,24 @@ function flopOuts(hole, dead, deckSize) {
   if (dead) for (const c of dead) if ((c >> 2) === (hole[0] >> 2) || (c >> 2) === (hole[1] >> 2)) outs--;
   return { pair, outs: Math.max(0, outs), unseen: deckSize - 2 - (dead ? dead.length : 0) };
 }
+/* the same outs as cards, for drawing them: every card of the rank of one of your two that you cannot see */
+function flopOutCards(hole, dead) {
+  const gone = new Set(hole.concat(dead || [])), out = [];
+  for (let c = 51; c >= 0; c--) if (!gone.has(c) && ((c >> 2) === (hole[0] >> 2) || (c >> 2) === (hole[1] >> 2))) out.push(c);
+  return out;
+}
 
 /* Which unseen cards improve the hand on the next card?
    A card counts as an out when it lifts the player's hand category by more than it lifts the board alone
    (a board pair helps everybody, so it is no out). A new pair only counts as top pair (overcard), and only
-   when there is no better draw: next to a flush or straight draw it is listed under `side`, not counted. */
-function analyzeOuts(variant, hole, board) {
+   when there is no better draw: next to a flush or straight draw it is listed under `side`, not counted.
+   `dead`: further cards you know are gone (own cards that will be thrown away): they cannot come, and you do not divide by them. */
+function analyzeOuts(variant, hole, board, dead) {
   const V = rulesOf(variant), short = V.deck === 36;
   const known = new Uint8Array(52); let nk = 0;
   for (const c of hole) { known[c] = 1; nk++; }
   for (const c of board) { known[c] = 1; nk++; }
+  if (dead) for (const c of dead) if (!known[c]) { known[c] = 1; nk++; }
   const score = handScore(variant, hole, board), cat = score >> 20;      // cat: the place in the ranking (see evalCards)
   const toCome = V.board ? 5 - board.length : 0;
   const res = { score, cat: catId(variant, score), toCome, unseen: V.deck - nk, deck: V.deck, groups: [], side: [], total: 0, strong: 0 };
@@ -385,6 +408,33 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
     rows.push(row);
   }
   return { toCome, exact: fk.exact, n: fk.n, cur, rows, gone, unseen: fk.unseen };
+}
+/* Five Card Draw: what the cards you keep can become once the new ones have come. The same rows as becomeInfo gives, strongest first,
+   with the numbers of drawOdds (`od`, if it is at hand already). `help`: with one new card, the single cards that lift the hand above
+   what you hold now, by the kind they make ([{ cat, cards }], strongest first). */
+function drawBecome(cards, discardIdx, od) {
+  const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length;
+  od = od || drawOdds(cards, discardIdx);
+  const fit = new Array(9).fill(0), by = {};
+  if (k === 1) {
+    const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
+    const h = keep.concat([0]);
+    for (let c = 51; c >= 0; c--) {
+      if (used[c]) continue;
+      h[h.length - 1] = c; const kind = evalCards(h) >> 20;
+      fit[kind]++; if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
+    }
+  }
+  const rows = []; let cur = -1;
+  for (let kind = 8; kind >= 0; kind--) {
+    const p = od.byCat[kind]; if (!(p > 0)) continue;
+    const way = keep.length ? wayTo(kind, keep, [], false, k) : null, now = cur < 0 && !!way && way.miss === 0;
+    if (now) cur = kind;
+    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
+      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: !!(way && way.royal) });
+  }
+  const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });
+  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: 52 - cards.length, keep, drop: discardIdx.map(i => cards[i]), help };
 }
 
 /* Monte Carlo: how often does this hand win at showdown against nOpp random hands? (ties count as a share)
@@ -1038,5 +1088,5 @@ if (typeof module !== 'undefined' && module.exports) {
     analyzeOuts, simEquity, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
     liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
-    rand32, randBelow, fairShuffle, flopOuts, chenParts, finalKinds, straightWindows, wayTo, becomeInfo };
+    rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome };
 }
