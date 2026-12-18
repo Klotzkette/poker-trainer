@@ -13,10 +13,10 @@ const SPEEDS = [1.7, 1, 0.5];
 const REF_TABS = ['rules', 'rank', 'combos', 'gloss'];
 const CAT_COLS = ['name', 'str', 'p0', 'p1', 'p2', 'p3', 'outs'];
 const SET = { variant: 'holdem', n: 6, blind: 1, buyinBB: 100, speed: 1, coach: 'show', name: 'Tom', open: false, hint: true, banter: 0, banterOn: 1, talkTips: 0,
-  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'auto', become: true };
+  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'auto', become: true, deal: true };
 const STATS = { right: 0, total: 0, streak: 0, best: 0 };
 const UI = { betTo: 0, turnKey: '', discard: [], fast: false, hold: false, shownBoard: 0, shownHand: 0, drillType: 'all', draft: null,
-  peekHand: -1, warn: null, rewound: false, refTab: 'rules', refGame: 'holdem', glossTerm: '', catOpen: '', catSuit: null, jokerNext: '', cheatSay: '' };
+  peekHand: -1, warn: null, rewound: false, dealing: false, refTab: 'rules', refGame: 'holdem', glossTerm: '', catOpen: '', catSuit: null, jokerNext: '', cheatSay: '' };
 const TALK = { who: -1, shown: -1, last: 0, hideT: 0, used: {}, lastLine: '', key: '', sec: 0, nextAt: Infinity, count: 0, folds: 0, hello: false, overHand: -1 };
 const HIST = { past: [], future: [] };      // earlier and later states of the game, for stepping back and forward
 let LANG = 'de', tr = TX.de;
@@ -71,6 +71,8 @@ function catOf(score, v) { const c = catId(v || (G ? G.variant : 'holdem'), scor
 function nm(i) { return esc(G.players[i].name); }
 /* a small question mark that opens the glossary at one term */
 function qm(term) { const g = tr.gloss.find(x => x.k === term), lab = tr.qmAria + (g ? ' ' + g.t : ''); return `<button type="button" class="qm" data-term="${term}" aria-label="${esc(lab)}" title="${esc(lab)}">?</button>`; }
+/* a key term, marked by hand where the search for terms would not find it (see markTerms) */
+function tm(ref, text) { return `<dfn class="term" role="button" tabindex="0" data-k="${ref}">${text}</dfn>`; }
 /* two own cards in words: what the shorthand such as A6o stands for */
 function tagWords(c1, c2) {
   let a = c1 >> 2, b = c2 >> 2; if (a < b) { const t = a; a = b; b = t; }
@@ -102,7 +104,7 @@ function cleanSet() {
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
   if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
-  SET.become = SET.become !== false;
+  SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
   if (!['auto', 'light', 'dark'].includes(SET.theme)) SET.theme = 'auto';
@@ -120,18 +122,19 @@ function applyTheme() {                     // only the website copy chooses lig
 
 /* ---------- running the game ---------- */
 function cfg() { const b = BLINDS[SET.blind]; return { variant: SET.variant, n: SET.n, sb: b[0], bb: b[1], buyin: b[1] * SET.buyinBB, heroName: SET.name, level: SET.level }; }
-function stopTimer() { clearTimeout(timer); timer = 0; pending = null; }
-function schedule(fn, ms) {
+function stopTimer() { clearTimeout(timer); timer = 0; pending = null; dealEnd(true); }
+/* plus: a wait on top that does not go faster or slower with the speed of the opponents (the time the deal takes) */
+function schedule(fn, ms, plus) {
   clearTimeout(timer); pending = fn;
   if (paused) return;
-  timer = setTimeout(() => { pending = null; timer = 0; fn(); }, ms * SPEEDS[SET.speed]);
+  timer = setTimeout(() => { pending = null; timer = 0; fn(); }, ms * SPEEDS[SET.speed] + (plus || 0));
 }
 function setPaused(v) {
   if (paused === v) return;
   paused = v;
   if (v) { clearTimeout(timer); timer = 0; } else if (pending) schedule(pending, 350);
 }
-function newGame(keep) {
+function newGame(keep, intro) {                                   // intro: you started this game yourself, so it opens with the short "here we go" card
   stopTimer(); hideTalk();                                          // before the seats change
   G = createGame(cfg());
   if (keep && keep.stacks && keep.stacks.length === G.players.length) {
@@ -140,11 +143,11 @@ function newGame(keep) {
   }
   HIST.past.length = 0; HIST.future.length = 0;
   QUIZ = null; QDONE = {}; TALK.folds = 0; TALK.key = '';
-  UI.peekHand = -1; UI.warn = null; UI.rewound = false; UI.jokerNext = '';
+  UI.peekHand = -1; UI.warn = null; UI.rewound = false; UI.jokerNext = ''; UI.shownHand = 0;
   buildSeats();
-  nextHand();
+  nextHand(intro);
 }
-function nextHand() {
+function nextHand(intro) {
   stopTimer(); UI.hold = false; UI.rewound = false; UI.warn = null; paused = anyDlgOpen();
   if (G.players[0].stack < G.unit) {
     render(); $('bustText').textContent = tr.bustText(eur(G.buyin));
@@ -159,7 +162,9 @@ function nextHand() {
   startHand(G);                                                     // shuffles the whole deck afresh (see fairShuffle)
   $('coach').scrollTop = 0;
   UI.discard = []; UI.fast = false; UI.turnKey = ''; UI.shownBoard = 0;
-  loop();
+  const wait = dealPlan(!!intro);                                   // 0: no deal to watch (switched off, or nobody is looking)
+  loop(wait);
+  if (UI.dealing) dealShow();
 }
 function peek() {
   if (!G || G.phase === 'idle') return 'idle';
@@ -171,6 +176,7 @@ function peek() {
 function isAuto(k) { return k === 'bot' || k === 'street' || k === 'botdraw'; }
 function autoStep() {
   const k = peek(); if (!isAuto(k)) return false;
+  dealEnd(true);
   remember();
   if (k === 'botdraw') {
     const i = G.drawIdx;
@@ -180,16 +186,16 @@ function autoStep() {
   G.tick++;
   return true;
 }
-function loop() {
+function loop(wait) {                                               // wait: the deal is being shown first and takes this long
   render();
   const k = peek();
   if (k === 'over') handOverTalk();
   if (!isAuto(k)) return;
-  schedule(() => { UI.rewound = false; autoStep(); loop(); }, UI.fast ? 260 : k === 'street' ? 900 : 850);
+  schedule(() => { UI.rewound = false; autoStep(); loop(); }, wait ? AFTER_DEAL : UI.fast ? 260 : k === 'street' ? 900 : 850, wait);
 }
-function anyDlgOpen() { return !!document.querySelector('dialog[open]'); }
+function anyDlgOpen() { return TIP.open || !!document.querySelector('dialog[open]'); }      // a short explanation that is open holds the game like a dialog
 function heroAct(type, force) {
-  if (peek() !== 'hero' || G.phase !== 'betting' || anyDlgOpen()) return;
+  if (peek() !== 'hero' || G.phase !== 'betting' || anyDlgOpen() || UI.dealing) return;
   const L = legal(G, 0);
   if (type === 'call' && L.toCall === 0) type = 'check';
   if ((type === 'check' && L.toCall > 0) || (type === 'fold' && L.canCheck) || (type === 'raise' && !L.canRaise)) return;
@@ -206,7 +212,7 @@ function heroAct(type, force) {
   loop();
 }
 function heroDraw() {                                               // swap cards (Five Card Draw) or throw cards away (Crazy Pineapple, Irish)
-  if (peek() !== 'hero' || (G.phase !== 'draw' && G.phase !== 'toss') || anyDlgOpen()) return;
+  if (peek() !== 'hero' || (G.phase !== 'draw' && G.phase !== 'toss') || anyDlgOpen() || UI.dealing) return;
   const d = UI.discard.slice();
   if (G.phase === 'toss') { if (d.length !== rulesOf(G.variant).toss) return; remember(); doToss(G, 0, d); }
   else { remember(); doDraw(G, 0, d); }
@@ -229,6 +235,87 @@ function stageKey() {
   if (!rulesOf(G.variant).board) return G.phase === 'draw' ? 'draw' : G.street === 0 ? 'd1' : 'd2';
   if (G.phase === 'toss') return 'toss';
   return ['pre', 'flop', 'turn', 'river'][G.street];
+}
+
+/* ---------- here we go: a short card at the start of a game, and the deal at the start of every hand ----------
+   Only for the eye. startHand() has dealt the hand before any of this, and nothing here touches the game. A card that has not
+   landed yet is drawn but not shown (class wait), so everything has its final place from the first moment. What would give
+   the cards away (the odds, the coach) stays hidden meanwhile. A click on the table or on your corner, or a key, ends it. */
+const DEAL = { got: [], t: [], fx: [], intro: false, motion: true, up: -1 };
+const NOMOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const GO_MS = 2300, AFTER_DEAL = 420;
+function dealList() {                                               // one card each, beginning left of the button, as often as the game has own cards
+  const n = G.players.length, per = Math.max(...G.players.map(p => p.cards.length)), list = [];
+  for (let k = 0; k < per; k++) for (let j = 1; j <= n; j++) { const i = (G.button + j) % n; if (k < G.players[i].cards.length) list.push([i, k]); }
+  return list;
+}
+function dealTimes() {
+  const pace = Math.sqrt(SPEEDS[SET.speed]), count = dealList().length, gap = Math.max(22, Math.min(80, 800 / count)) * pace, fly = 300 * pace;   // about a second and a third, however many cards
+  return { pre: 200, gap, fly, total: 200 + (count - 1) * gap + fly + 60 };
+}
+function dealPlan(intro) {                                          // decides whether there is a deal to watch; returns how long it will take
+  dealEnd(true);
+  if (!SET.deal || !G || G.phase !== 'betting' || !G.players[0].cards.length || document.hidden || anyDlgOpen()) return 0;
+  const motion = !NOMOTION.matches && typeof Element.prototype.animate === 'function';
+  if (!intro && !motion) return 0;
+  UI.dealing = true; DEAL.intro = intro; DEAL.motion = motion; DEAL.up = -1;
+  DEAL.got = G.players.map(() => 0);
+  $('app').classList.add('dealing');
+  return (intro ? GO_MS : 0) + (motion ? dealTimes().total : 0);
+}
+function goText() {
+  $('goSub').textContent = `${tr.vname[G.variant]} · ${tr.playersN(G.players.length)} · Blinds ${eur(G.sb)} / ${eur(G.bb)}`;
+  $('goLine').textContent = tr.goLine(rulesOf(G.variant).hole);
+}
+function dealShow() {                                               // called once the new hand is drawn
+  if (!DEAL.intro) { dealFly(); return; }
+  goText(); $('go').style.setProperty('--go-ms', GO_MS + 'ms'); $('go').hidden = false;
+  DEAL.t.push(setTimeout(dealGo, GO_MS));
+}
+function dealGo() {                                                 // the card has had its time, or its button was pressed: now the cards
+  if (!UI.dealing || !DEAL.intro) return;
+  DEAL.intro = false; for (const t of DEAL.t) clearTimeout(t); DEAL.t.length = 0;
+  $('go').hidden = true;
+  if (!DEAL.motion) { dealSkip(); return; }
+  renderActions(); dealFly();
+  if (pending && !paused) schedule(pending, AFTER_DEAL, dealTimes().total);
+}
+function dealFly() {
+  const T = dealTimes(), tb = $('table').getBoundingClientRect(), mid = (document.querySelector('#center .board, #center .nb') || $('center')).getBoundingClientRect(), deck = $('deck');
+  deck.style.left = (mid.left + mid.width / 2 - tb.left).toFixed(1) + 'px'; deck.style.top = (mid.top + mid.height / 2 - tb.top).toFixed(1) + 'px';
+  deck.hidden = false;
+  dealList().forEach(([i, k], n) => DEAL.t.push(setTimeout(() => flyCard(i, k, T.fly), T.pre + n * T.gap)));
+  DEAL.t.push(setTimeout(() => dealEnd(), T.total));
+}
+function flyCard(i, k, ms) {
+  if (!UI.dealing) return;
+  const land = () => { if (!UI.dealing) return; DEAL.got[i] = Math.max(DEAL.got[i], k + 1); DEAL.up = i === 0 ? k : -1; if (i === 0) renderDock(); else renderSeats(); };
+  const to = document.querySelectorAll(i === 0 ? '#dockMain .hand .card' : '#seat' + i + ' .hc .card')[k], from = document.querySelector('#deck .card');
+  if (!to || !from) { land(); return; }
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), o = $('fly').getBoundingClientRect(), w = to.offsetWidth, h = to.offsetHeight;
+  const bx = b.left + b.width / 2, by = b.top + b.height / 2, rot = getComputedStyle(to).rotate, el = document.createElement('span');
+  el.className = 'card back flyc' + (i === 0 ? '' : ' sm'); el.style.setProperty('--w', w + 'px');
+  el.style.left = (bx - w / 2 - o.left).toFixed(1) + 'px'; el.style.top = (by - h / 2 - o.top).toFixed(1) + 'px';
+  $('fly').appendChild(el);
+  const fx = el.animate([{ transform: `translate(${(a.left + a.width / 2 - bx).toFixed(1)}px, ${(a.top + a.height / 2 - by).toFixed(1)}px) rotate(0deg) scale(${(a.width / w).toFixed(3)})` },
+    { transform: `translate(0px, 0px) rotate(${rot && rot !== 'none' ? rot : '0deg'}) scale(1)` }], { duration: ms, easing: 'cubic-bezier(.22, .7, .25, 1)', fill: 'both' });
+  DEAL.fx.push(fx);
+  fx.onfinish = () => { el.remove(); land(); };
+}
+function dealEnd(quiet) {                                           // everything lies where it belongs; quiet: the caller draws the page itself
+  if (!UI.dealing) return;
+  UI.dealing = false; DEAL.intro = false; DEAL.up = -1;
+  for (const t of DEAL.t) clearTimeout(t); DEAL.t.length = 0;
+  for (const f of DEAL.fx) { f.onfinish = null; try { f.cancel(); } catch (e) { /* gone already */ } } DEAL.fx.length = 0;
+  $('fly').textContent = ''; $('go').hidden = true; $('deck').hidden = true;
+  $('app').classList.remove('dealing');
+  if (!quiet && G) render();
+}
+function dealSkip() {                                               // you have seen enough: the game goes on at once
+  if (!UI.dealing) return false;
+  dealEnd();
+  if (pending && !paused) schedule(pending, 300);
+  return true;
 }
 
 /* ---------- back, forward, once more ----------
@@ -301,14 +388,16 @@ function fitDock() {
    table, and the bar with the buttons when it is your turn) go to the style sheet, which narrows the table in a low window.
    Neither depends on the size of the table, so this cannot chase its own tail. Both start from an estimate for the width of
    the window and only ever grow to what was really seen there, so the table does not breathe from move to move. */
-const FIT = {};
+/* how tall the bar with the buttons gets when it is your turn, for a play column of width P (measured; pot limit and fixed limit add a line) */
+function barRoom(P, limit) { return (P >= 745 ? 130 : 150) + (limit === 'pot' ? (P >= 745 ? 28 : 48) : limit === 'fixed' ? 14 : 0); }
+const FIT = {}, WHY_ROOM = 41;                                      // the line under your cards that says why: two lines and the gap above
 function fitTable() {
   const el = $('table'), play = el.parentElement, d = $('dock'), a = $('actions'), tr0 = el.getBoundingClientRect();
   const P = play.clientWidth, hw = parseFloat(getComputedStyle(d).getPropertyValue('--hw')) || 78, stack = d.classList.contains('stack'), phone = d.classList.contains('mini');
-  const pot = rulesOf(G ? G.variant : SET.variant).limit === 'pot', bar0 = (P >= 900 ? 128 : 150) + (pot ? (P >= 900 ? 28 : 48) : 0);   // pot limit adds a line
+  const lim = rulesOf(G ? G.variant : SET.variant).limit, pot = lim === 'pot', bar0 = barRoom(P, lim);
   const key = Math.round(P / 24) + (phone ? (el.classList.contains('portrait') ? 'p' : 'l') : stack ? 's' : 'b') + hw + (pot ? 'P' : '');
-  const f = FIT[key] || (FIT[key] = phone ? { hang: 0, bar: el.classList.contains('portrait') ? (pot ? 340 : 300) : 107 + bar0 }
-    : { hang: Math.round(stack ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6), bar: bar0 });
+  const f = FIT[key] || (FIT[key] = phone ? { hang: 0, bar: el.classList.contains('portrait') ? (pot ? 374 : 334) : 107 + bar0 }
+    : { hang: Math.round((stack ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6) + (SET.coach === 'off' ? 0 : WHY_ROOM)), bar: bar0 });
   const mine = a.classList.contains('myturn') && !a.classList.contains('warned');
   if (phone) { const h = $('hold').offsetHeight; if (mine && h > f.bar) f.bar = h; }       // the whole panel with cards and buttons
   else {
@@ -327,8 +416,8 @@ function fitTable() {
 function lowWindow() {
   const el = $('table'), P = el.parentElement.clientWidth, V = rulesOf(G ? G.variant : SET.variant), n = V.hole;
   const hw = n >= 5 ? 70 : 78, free = P - (n * hw + (n - 1) * 7) - 28, room = n >= 4 ? free * 0.725 : free / 2;
-  const hang = room < PLATE_MIN ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6;
-  const bar = (P >= 900 ? 130 : 160) + (V.limit === 'pot' ? 40 : 0);
+  const hang = (room < PLATE_MIN ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6) + (SET.coach === 'off' ? 0 : WHY_ROOM + (P < 700 ? 17 : 0));      // where it is narrow, a long why line may need a third row
+  const bar = barRoom(P, V.limit) + 2;
   const above = el.getBoundingClientRect().top + window.scrollY;
   return window.innerHeight - above - (hang + 12 + bar + 24) < tableMin() / 1.72 + 4;       // not even the smallest table would fit
 }
@@ -379,6 +468,7 @@ function renderSteps() {
   const over = G.phase === 'over', sd = over && G.result && G.result.showdown;
   let cur = !V.board ? (G.phase === 'draw' ? 2 : G.street === 0 ? 1 : 3) : G.street + 1;
   if (sd) cur = names.length - 1;
+  if (UI.dealing) cur = 0;                                          // the blinds are in, the cards are on their way
   setHTML($('steps'), names.map((n, i) => {
     const cls = i < cur || (over && !sd && i === cur) ? 'done' : i === cur ? 'now' : '';
     return `<li class="${cls}"${cls === 'now' ? ' aria-current="step"' : ''}><span class="sn">${i + 1}</span><span class="sl">${n}</span><span class="ss">${sub[i]}</span></li>`;
@@ -397,13 +487,13 @@ function sayBadge(p, over) {
 function winnersNow() { return G.phase === 'over' && G.result ? [...new Set(G.result.pots.flatMap(p => p.winners))] : []; }
 function turnSeat() { return G.phase === 'betting' ? G.toAct : G.phase === 'draw' || G.phase === 'toss' ? G.drawIdx : -1; }
 function renderSeats() {
-  const n = G.players.length, over = G.phase === 'over', sd = over && G.result && G.result.showdown, win = winnersNow(), turn = turnSeat();
-  const peeking = UI.peekHand === G.handNo;
+  const n = G.players.length, over = G.phase === 'over', sd = over && G.result && G.result.showdown, win = winnersNow(), turn = UI.dealing ? -1 : turnSeat();
+  const peeking = UI.peekHand === G.handNo, wt = (i, k) => (UI.dealing && k >= DEAL.got[i] ? ' wait' : '');
   for (let i = 1; i < n; i++) {
     const p = G.players[i], el = $('seat' + i), open = (p.show || SET.open || peeking) && !p.folded && p.cards.length > 0;
     let cards = '';
-    if (open) cards = p.cards.map(c => card(c, 'sm' + (sd && win.includes(i) ? (p.best.includes(c) ? ' win' : ' dim') : ''))).join('');
-    else if (p.cards.length && !p.folded) cards = back('sm').repeat(p.cards.length);
+    if (open) cards = p.cards.map((c, k) => card(c, 'sm' + wt(i, k) + (sd && win.includes(i) ? (p.best.includes(c) ? ' win' : ' dim') : ''))).join('');
+    else if (p.cards.length && !p.folded) cards = p.cards.map((c, k) => back('sm' + wt(i, k))).join('');
     const cls = 'seat' + (el.dataset.rt ? ' rt' : '') + (turn === i ? ' turn' : '') + (p.folded ? ' folded' : '') + (win.includes(i) ? ' winner' : '') + (open ? ' open' : '')
       + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '');
     if (el.className !== cls) el.className = cls;
@@ -459,21 +549,35 @@ function heroTwo() {
 /* The numbers beside your cards: the rule of thumb you can do in your head, and the exact figure next to it. */
 function oddsBox() {
   const h = G.players[0], V = rulesOf(G.variant), nOpp = heroOpp(), rows = [], B = x => `<b>${x}</b>`;
-  if (SET.coach === 'off' || quizOpen() || G.phase === 'over' || !heroIn()) return { head: '', body: '', win: '' };
-  let head = '', note = '', eq = null, f1 = V.deck === 36 ? 3 : 2;
+  if (SET.coach === 'off' || quizOpen() || G.phase === 'over' || !heroIn()) return { head: '', body: '', win: '', why: null };
+  let head = '', note = '', eq = null, why = null, f1 = V.deck === 36 ? 3 : 2;
+  const P1 = num(f1) + tr.pctSign;                                  // what one out is worth for one card, roughly
   if (!V.board) {
     if (G.street === 0) {
       const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0, sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
       if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
       const od = ODDS[key];
-      if (sel.length) rows.push([tr.odDraw(sel.length), sel.length === 1 && od.outs > 0 ? `${od.outs} × 2 = ${B(num(od.outs * 2) + tr.pctSign)}` : '', B(pct(od.improve))]);
+      if (sel.length) {
+        rows.push([tr.odDraw(sel.length), sel.length === 1 && od.outs > 0 ? `${od.outs} × 2 = ${B(num(od.outs * 2) + tr.pctSign)}` : '', B(pct(od.improve))]);
+        const U = 52 - h.cards.length, kinds = [];
+        for (let c = 8; c > od.cur; c--) if (od.byCat[c] > 0) kinds.push([od.byCat[c], tr.catShort[c]]);
+        kinds.sort((a, b) => b[0] - a[0]);
+        if (sel.length > 1) why = { a: tr.whyDrawN(sel.length, U, od.exact), b: tr.whyNoRule };
+        else if (od.outs > 0) why = { a: tr.whyDraw1(od.outs, U, kinds.slice(0, 2).map(x => x[1]).join(', ')), b: tr.whyDrawRule(od.outs, U, P1) };
+      }
     }
     eq = eqNow(h, nOpp);
   } else if (G.board.length < 3) {
     if (V.use !== 'two') {
       const two = heroTwo(), fo = flopOuts(two.hole, two.dead, V.deck);
       if (two.picked) head = `${tr.odBest2}: ${cts(two.hole)}`;
-      if (fo.outs > 0) rows.push([tr.odFlop(fo.pair), `${fo.outs} × ${f1 * 3} = ${B(num(ruleOfThumb(fo.outs, 3, V.deck)) + tr.pctSign)}`, B(pct(hitProb(fo.outs, fo.unseen, 3))), tr.odFlopTip(fo.outs, fo.pair)]);
+      if (fo.outs > 0) {
+        rows.push([tr.odFlop(fo.pair), `${fo.outs} × ${f1 * 3} = ${B(num(ruleOfThumb(fo.outs, 3, V.deck)) + tr.pctSign)}`, B(pct(hitProb(fo.outs, fo.unseen, 3))), tr.odFlopTip(fo.outs, fo.pair)]);
+        const left = r => (fo.pair ? 2 : 3) - two.dead.filter(c => (c >> 2) === r).length;      // how many of that rank you cannot see
+        const rs = [...new Set(two.hole.map(c => c >> 2))].sort((a, b) => b - a).filter(r => left(r) > 0);
+        const cards = tr.whyList(rs.map(r => tr.whyRank(left(r), tr.rank1[r], tr.rankN[r])));
+        why = { a: fo.pair ? tr.whyPrePair(cards, fo.outs) : tr.whyPre(cards, fo.outs), b: tr.whyPreRule(P1, f1 * 3, fo.unseen) };
+      }
     }
     eq = eqNow(h, nOpp);
   } else {
@@ -483,7 +587,7 @@ function oddsBox() {
     else if (an.total === 0) note = an.cat >= 4 ? tr.odMade : tr.odNoOuts;
     else {
       const o = an.total, u = an.unseen;
-      head = `<span title="${tr.odOutsTip}">${tr.odOuts(o, groupsText(an))}</span>${qm('outs')}`;
+      why = { a: tr.whyOuts(an.groups.map((g, i) => tr.whyGroup(whyCards(g.cards), g.cards.length, tr.whyMake[g.cat], i > 0)).join(', '), o), b: tr.whyRule(u, P1, an.toCome === 2 ? f1 * 2 : 0, o) };
       const lab = (long, short) => `<span class="l-long">${long}</span><span class="l-short">${short}</span>`;
       rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), `${o} × ${f1} = ${B(num(ruleOfThumb(o, 1, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 1)))]);
       if (an.toCome === 2) rows.push([lab(tr.odRiver, tr.odRiverShort), `${o} × ${f1 * 2} = ${B(num(ruleOfThumb(o, 2, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 2)))]);
@@ -491,27 +595,37 @@ function oddsBox() {
   }
   let t = '';
   if (rows.length) {
-    t = `<table class="o-t"><thead><tr><td></td><th scope="col">${tr.odRule}${qm('rule24')}</th><th scope="col">${tr.odExact}</th></tr></thead><tbody>`
+    t = `<table class="o-t"><thead><tr><td></td><th scope="col">${tm('g:rule24', tr.odRule)}</th><th scope="col">${tm('g:exact', tr.odExact)}</th></tr></thead><tbody>`
       + rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td></tr>`).join('') + '</tbody></table>';
   }
   const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0);
   const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}"><span>${tr.odWin}</span> <b>${win}</b> <small>${tr.odWinNote(nOpp, pct(1 / (nOpp + 1), 0))}</small></p>` : '';
-  return { head, body: t || note || wl ? `<div class="odds">${t}${note ? `<p class="o-n">${note}</p>` : ''}${wl}</div>` : '', win };
+  if (!why && win) why = { a: tr.whySim(nOpp), b: '' };            // no rule of thumb to explain: then at least where the chance to win comes from
+  return { head, body: t || note || wl ? `<div class="odds">${t}${note ? `<p class="o-n">${note}</p>` : ''}${wl}</div>` : '', win, why };
+}
+/* the cards of one kind of out in words: "9 Herz", "4 Fünfen und 4 Zehnen", or simply "8 Karten" */
+function whyCards(cards) {
+  const n = cards.length, s0 = cards[0] & 3;
+  if (n >= 5 && cards.every(c => (c & 3) === s0)) return tr.whySuit(n, tr.suit[s0]);
+  const by = {}; for (const c of cards) by[c >> 2] = (by[c >> 2] || 0) + 1;
+  const rs = Object.keys(by).map(Number).sort((a, b) => b - a);
+  return rs.length > 3 ? tr.whyCards(n) : tr.whyList(rs.map(r => tr.whyRank(by[r], tr.rank1[r], tr.rankN[r])));
 }
 function renderInfo() {
   const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
   const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
   setHTML($('dockInfo'), top + od.body);
+  setHTML($('dockWhy'), od.why ? `<b>${tr.whyLab}</b> <span class="y-a">${od.why.a}</span>${od.why.b ? ` <span class="y-b">${od.why.b}</span>` : ''}` : SET.coach === 'off' ? '' : '\u200b');      // nothing to say just now: the line keeps its room
   fitDock(); fitTable();
 }
 function renderDock() {
   const h = G.players[0], over = G.phase === 'over', sd = over && G.result && G.result.showdown;
   const picking = (G.phase === 'draw' || G.phase === 'toss') && G.drawIdx === 0;
-  const turn = picking || (G.phase === 'betting' && G.toAct === 0);
+  const turn = !UI.dealing && (picking || (G.phase === 'betting' && G.toAct === 0));
   const fresh = UI.shownHand !== G.handNo, won = over && h.won > 0;
   const cards = h.cards.map((c, k) => {
     const sel = picking && UI.discard.includes(k);
-    const cls = (fresh ? 'deal' : '') + (h.folded ? ' dim' : sd && won ? (h.best.includes(c) ? ' win' : ' dim') : '');
+    const cls = (UI.dealing ? (k >= DEAL.got[0] ? 'wait' : k === DEAL.up ? 'up' : '') : fresh ? 'deal' : '') + (h.folded ? ' dim' : sd && won ? (h.best.includes(c) ? ' win' : ' dim') : '');
     const inner = card(c, cls);
     return picking ? `<button type="button" class="pick${sel ? ' on' : ''}" data-k="${k}" aria-pressed="${sel}">${inner}${sel ? `<span class="outmark">${tr.swapMark}</span>` : ''}</button>` : inner;
   }).join('');
@@ -548,7 +662,10 @@ function renderActions() {
   const box = $('actions'), k = peek(), h = G.players[0], V = rulesOf(G.variant);
   const ae = document.activeElement, fa = ae && box.contains(ae) ? ae.dataset.act || '' : '';
   let st, main = '', note = '';
-  if (k === 'over') {
+  if (UI.dealing) {
+    st = `<b>${DEAL.intro ? tr.goTitle + '.' : tr.dealMsg}</b>`;
+    main = `<button type="button" class="btn" data-act="dealskip">${tr.dealSkip}<kbd>␣</kbd></button>`;
+  } else if (k === 'over') {
     st = `<b>${bannerText()}</b><span>${tr.yourNet(seur(h.stack - h.start))}</span>`;
     main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`;
   } else if (k === 'hero' && G.phase !== 'betting') {
@@ -596,7 +713,7 @@ function renderActions() {
     if (UI.hold) note = tr.rewoundHint;
   }
   setHTML(box, `<div class="a-top"><p class="status">${st}</p>${timeHTML()}</div>` + (main ? `<div class="a-main">${main}</div>` : '') + (note ? `<p class="note">${note}</p>` : ''));
-  box.classList.toggle('myturn', k === 'hero'); box.classList.toggle('warned', k === 'hero' && !!UI.warn);
+  box.classList.toggle('myturn', k === 'hero' && !UI.dealing); box.classList.toggle('warned', k === 'hero' && !!UI.warn && !UI.dealing);
   if (fa && !box.contains(document.activeElement)) {                // the button that had the focus was redrawn: give it back
     const nb = box.querySelector(`[data-act="${UI.warn && k === 'hero' ? 'warnback' : fa}"]`);
     if (nb && !nb.disabled) nb.focus();
@@ -644,7 +761,7 @@ function renderStrip() {
 }
 
 /* ---------- coach ---------- */
-function sec(title, inner, term, what) { return `<section class="c-sec"><h3>${title}${term ? qm(term) : ''}</h3>${what ? `<p class="c-what">${what}</p>` : ''}${inner}</section>`; }
+function sec(title, inner, term, what) { return `<section class="c-sec"><h3>${title}${term && !termHits(title).some(x => x.ref === 'g:' + term) ? qm(term) : ''}</h3>${what ? `<p class="c-what">${what}</p>` : ''}${inner}</section>`; }
 function eqGet(key, fn) {
   if (EQ[key] === undefined) {
     const box = EQ; EQ[key] = null;
@@ -776,7 +893,7 @@ function coachPre(h, nOpp) {
     + (two ? `<p class="c-small">${tagWords(h.cards[0], h.cards[1])}. ${tr.tagNote(si.tag)}${qm('notation')}</p>` : '')
     + `<p class="cls ${si.cls}">${tr.clsLong[si.cls]}</p>`
     + (why.length ? `<ul class="why">${why.map(w => `<li>${w}</li>`).join('')}</ul>` : '')
-    + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : two ? `<p class="c-small">${tr.chenWhat} ${tr.chenNote(si.score)}${qm('chen')}</p><p class="c-small">${chenLine(h.cards[0], h.cards[1])}</p>` : `<p class="c-small">${tr.tossPre(h.cards.length)}</p>`)
+    + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : two ? `<p class="c-small">${tr.chenWhat} ${tr.chenNote(si.score)}</p><p class="c-small">${chenLine(h.cards[0], h.cards[1])}</p>` : `<p class="c-small">${tr.tossPre(h.cards.length)}</p>`)
     + (V.deck === 36 ? `<p class="c-small">${tr.shortNote}</p>` : '')
     + `<p class="c-note">${tr.posLine(tr.posName[posKey(G, 0)], tr.posHint[posClass(G, 0)])}${qm('position')}</p><p class="c-small">${tr.posWhat[posKey(G, 0)]}</p>`, 'holecards', tr.what.start);
   const eq = eqNow(h, nOpp);
@@ -1029,6 +1146,7 @@ function renderDrill() {
 /* ---------- dialogs ---------- */
 function openDlg(id) {
   const d = $(id); if (d.open) return;
+  dealEnd();
   setPaused(true);
   if (d.showModal) d.showModal(); else d.setAttribute('open', '');
 }
@@ -1263,7 +1381,7 @@ function toggleTalk() {
 }
 /* ---------- restart: the same game from the beginning ---------- */
 function openRestart() { if (!G) return; openDlg('dlgRestart'); $('rsGo').focus(); }
-function restart() { closeDlg('dlgRestart'); closeDlg('dlgBust'); newGame(); }
+function restart() { closeDlg('dlgRestart'); closeDlg('dlgBust'); newGame(null, true); }
 
 /* ---------- settings ---------- */
 function openSetup() { UI.draft = { name: SET.name, variant: SET.variant, n: SET.n, blind: SET.blind, buyinBB: SET.buyinBB }; renderSetup(); openDlg('dlgSetup'); }
@@ -1291,6 +1409,7 @@ function renderSetup() {
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
     ${STANDALONE ? `<fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>` : ''}
+    <label class="chk"><input type="checkbox" id="setDeal"${SET.deal ? ' checked' : ''}><span>${tr.suDeal}</span></label>
     <label class="chk"><input type="checkbox" id="setWarn"${SET.warn ? ' checked' : ''}><span>${tr.suWarn}</span></label>
     <label class="chk"><input type="checkbox" id="setOpen"${SET.open ? ' checked' : ''}><span>${tr.suOpen}</span></label>
     <h3 class="su-h">${tr.suGame}</h3>
@@ -1326,6 +1445,7 @@ function wireSetup() {
     else if (t.id === 'setSpeed') { SET.speed = +t.value; cleanSet(); save(); }
     else if (t.id === 'setOpen') { SET.open = t.checked; save(); render(); }
     else if (t.id === 'setWarn') { SET.warn = t.checked; save(); }
+    else if (t.id === 'setDeal') { SET.deal = t.checked; save(); }
     else if (t.id === 'setStyle') { SET.musicStyle = t.value; cleanSet(); save(); MUSIC.setStyle(SET.musicStyle); if (MUSIC.on) MUSIC.skip(); renderFx(); }
     else if (t.id === 'setVol') save();
   });
@@ -1334,7 +1454,7 @@ function wireSetup() {
     e.preventDefault(); readDraft();
     const d = UI.draft;
     SET.name = d.name.trim() || 'Tom'; SET.variant = d.variant; SET.n = d.n; SET.blind = d.blind; SET.buyinBB = d.buyinBB;
-    cleanSet(); save(); newGame(); closeDlg('dlgSetup');
+    cleanSet(); save(); closeDlg('dlgSetup'); newGame(null, true);
   });
 }
 
@@ -1431,7 +1551,7 @@ function talkDelay(who, first) {   // seconds until the table loses patience
   return (first ? (often ? 9 + r * 5 : 20 + r * 12) : (often ? 15 + r * 8 : 30 + r * 15)) * quiz;
 }
 function talkTick() {   // runs once a second; time only counts while the game is really waiting for you
-  if (!G || !SET.banter || paused || anyDlgOpen() || document.hidden) return;
+  if (!G || !SET.banter || paused || UI.dealing || anyDlgOpen() || document.hidden) return;
   const key = talkKey();
   if (key !== TALK.key) { TALK.key = key; TALK.sec = 0; TALK.count = 0; TALK.nextAt = key ? talkDelay(key[0], true) : Infinity; return; }
   if (!key || ++TALK.sec < TALK.nextAt) return;
@@ -1491,6 +1611,139 @@ async function askCoach() {
   }
 }
 
+/* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
+   The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
+   them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, .foot';
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt';      // .said: what the opponents say is talk, not teaching
+let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
+function termIndex() {
+  if (TERM_RX && TERM_LANG === LANG) return;
+  TERM_LANG = LANG; TERM_MAP = new Map();
+  for (const row of tr.terms) for (let i = 1; i < row.length; i++) {
+    const x = row[i], o = typeof x === 'string' ? (x[0] === '=' ? { f: x.slice(1), cs: true } : { f: x }) : Object.assign({}, x), key = o.f.toLowerCase();
+    o.ref = row[0];
+    if (!TERM_MAP.has(key)) TERM_MAP.set(key, []);
+    TERM_MAP.get(key).push(o);
+  }
+  const alt = [...TERM_MAP.keys()].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');   // the longest first: "Pot Odds" before "Pot"
+  try { TERM_RX = new RegExp('(^|[^\\p{L}\\p{N}])(' + alt + ')(?![\\p{L}\\p{N}])', 'giu'); } catch (e) { TERM_RX = /(?!)/g; }      // a browser too old for this pattern marks nothing
+}
+function termHits(text) {                                           // [{ start, end, ref }] for every term in a piece of text
+  termIndex();
+  const out = []; let m; TERM_RX.lastIndex = 0;
+  while ((m = TERM_RX.exec(text))) {
+    const word = m[2], start = m.index + m[1].length, end = start + word.length;
+    const before = text.slice(Math.max(0, start - 14), start).toLowerCase(), after = text.slice(end, end + 14).toLowerCase();
+    const hit = (TERM_MAP.get(word.toLowerCase()) || []).find(o => !(o.cs && o.f !== word) && !(o.after && !o.after.some(x => before.endsWith(x)))
+      && !(o.notAfter && o.notAfter.some(x => before.endsWith(x))) && !(o.notBefore && o.notBefore.some(x => after.startsWith(x))));
+    if (hit) out.push({ start, end, ref: hit.ref });
+    TERM_RX.lastIndex = end;                                        // the sign after a word may stand before the next one
+  }
+  return out;
+}
+function markNode(n) {
+  const text = n.nodeValue, hits = termHits(text); if (!hits.length) return;
+  const par = n.parentElement, block = par.closest('#log') || par.closest('p, li, td, th, dd, dt, h2, h3, div, section') || par;
+  const entry = par.closest('.gl > div'), own = entry ? 'g:' + entry.id.slice(2) : '';      // in the glossary an entry does not point to itself
+  const frag = document.createDocumentFragment(), seen = new Set(); let at = 0;
+  for (const h of hits) {
+    if (h.ref === own || seen.has(h.ref) || block.querySelector(`dfn.term[data-k="${h.ref}"]`)) continue;
+    seen.add(h.ref);
+    if (h.start > at) frag.appendChild(document.createTextNode(text.slice(at, h.start)));
+    const d = document.createElement('dfn'); d.className = 'term'; d.dataset.k = h.ref; d.tabIndex = 0; d.setAttribute('role', 'button'); d.textContent = text.slice(h.start, h.end);
+    frag.appendChild(d); at = h.end;
+  }
+  if (!seen.size) return;
+  if (at < text.length) frag.appendChild(document.createTextNode(text.slice(at)));
+  par.replaceChild(frag, n);
+}
+function markTerms(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) { const n = w.currentNode, p = n.parentElement; if (n.nodeValue.length > 2 && p && !p.closest(TERM_SKIP) && p.closest(TERM_ZONES)) nodes.push(n); }
+  for (const n of nodes) markNode(n);
+}
+function watchTerms() {
+  markTerms(document.body);
+  if (!window.MutationObserver) return;
+  const ob = new MutationObserver(recs => {
+    const roots = new Set();
+    for (const r of recs) {
+      if (r.type === 'characterData') { if (r.target.parentElement) roots.add(r.target.parentElement); continue; }
+      for (const n of r.addedNodes) { if (n.nodeType === 1) roots.add(n); else if (n.nodeType === 3 && n.parentElement) roots.add(n.parentElement); }
+    }
+    for (const el of roots) if (el.isConnected && (el.closest(TERM_ZONES) || el.querySelector(TERM_ZONES))) markTerms(el);
+    ob.takeRecords();                                               // what was just marked is not news
+  });
+  ob.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+/* the short explanation: a small card at the term. It holds the game while it is open, like a dialog. */
+const TIP = { open: false, el: null, from: null, go: null };
+function shortDef(d) {                                              // a long entry of the glossary: its first sentences; the rest is one click away
+  if (d.length <= 250) return d;
+  let out = '';
+  for (const s of d.match(/[^.!?]+[.!?]+(\s|$)/g) || [d]) { if (out && (out + s).length > 235) break; out += s; }
+  return out.trim();
+}
+function termInfo(ref) {
+  const kind = ref[0], id = ref.slice(2);
+  if (kind === 'g') { const g = tr.gloss.find(x => x.k === id); return g ? { t: g.t, d: shortDef(g.d), more: tr.tipMoreG, go: () => openGloss(id) } : null; }
+  if (kind === 'c') {
+    const c = tr.cb[id]; if (!c) return null;
+    return { t: c.n, d: c.w, more: tr.tipMoreC, go: () => { openRef('combos'); SET.catKind = 'all'; UI.catOpen = id; renderRef(); const r = $('refBody').querySelector(`[data-row="${id}"]`); if (r) r.scrollIntoView({ block: 'center' }); } };
+  }
+  const c = +id, short = rulesOf(G ? G.variant : 'holdem').deck === 36, order = short ? [0, 1, 2, 3, 4, 6, 5, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], at = order.indexOf(c);
+  return { t: tr.cat[c], d: tr.hdDesc[c], ex: parseCards((short ? HAND_EXS : HAND_EX)[c]).map((x, i) => card(x, 'sm' + (i < HAND_KEY[c] ? '' : ' dim'))).join(''),
+    b: tr.tipBeats(at > 0 ? tr.cat[order[at - 1]] : '', at < 9 ? tr.cat[order[at + 1]] : '', at === 1, at === 8), more: tr.tipMoreH, go: () => openRef('rank') };
+}
+function tipEl() {
+  if (TIP.el) return TIP.el;
+  const el = TIP.el = document.createElement('div');
+  el.className = 'gtip'; el.id = 'gtip'; el.hidden = true; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'gtipT');
+  el.innerHTML = '<div class="gtip-h"><b id="gtipT"></b><button type="button" class="gtip-x" data-tip="x">×</button></div><div class="gtip-ex"></div><p class="gtip-d"></p><p class="gtip-b"></p><button type="button" class="link gtip-more" data-tip="more"></button>';
+  el.addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b) return; const go = TIP.go; tipClose(b.dataset.tip === 'x'); if (b.dataset.tip === 'more' && go) go(); });
+  return el;
+}
+function tipOpen(from, ref, byKey) {
+  const info = termInfo(ref); if (!info) return;
+  tipClose();
+  const el = tipEl(), host = from.closest('dialog') || document.body;
+  if (el.parentElement !== host) host.appendChild(el);
+  el.querySelector('#gtipT').textContent = info.t; el.querySelector('.gtip-x').setAttribute('aria-label', tr.tClose);
+  el.querySelector('.gtip-ex').innerHTML = info.ex || ''; el.querySelector('.gtip-d').textContent = info.d; el.querySelector('.gtip-b').textContent = info.b || '';
+  el.querySelector('.gtip-more').textContent = info.more;
+  TIP.open = true; TIP.from = from; TIP.go = info.go; el.hidden = false; from.classList.add('on');
+  const r = from.getClientRects()[0] || from.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, w = el.offsetWidth, h = el.offsetHeight;
+  let top = r.bottom + 8; if (top + h > vh - 8) top = r.top - h - 8; if (top < 8) top = Math.max(8, vh - h - 8);
+  el.style.left = Math.round(Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2))) + 'px'; el.style.top = Math.round(top) + 'px';
+  setPaused(true);
+  if (byKey) try { el.focus({ preventScroll: true }); } catch (e) { /* stays where it is */ }
+}
+function tipClose(back) {                                           // back: give the focus back to the term (closed from the keyboard)
+  if (!TIP.open) return false;
+  const f = TIP.from;
+  TIP.open = false; TIP.from = null; TIP.go = null; TIP.el.hidden = true;
+  if (f) { f.classList.remove('on'); if (back && f.isConnected) try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+  if (!anyDlgOpen() && !UI.hold) setPaused(false);
+  return true;
+}
+function wireTerms() {
+  document.addEventListener('click', e => {
+    const t = e.target.closest('dfn.term, .qm');
+    if (t) { e.preventDefault(); if (TIP.open && TIP.from === t) tipClose(); else tipOpen(t, t.dataset.k || 'g:' + t.dataset.term); return; }
+    const b = e.target.closest('[data-term]'); if (b) { e.preventDefault(); openGloss(b.dataset.term); }      // the chips in the pause dialog go to the glossary
+  });
+  document.addEventListener('keydown', e => {
+    if (TIP.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tipClose(true); return; }
+    const t = e.target;
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('dfn.term')) { e.preventDefault(); e.stopPropagation(); if (TIP.open && TIP.from === t) tipClose(true); else tipOpen(t, t.dataset.k, true); }
+  }, true);
+  document.addEventListener('pointerdown', e => { if (TIP.open && !e.target.closest('.gtip') && !(TIP.from && TIP.from.contains(e.target))) tipClose(); }, true);
+  document.addEventListener('scroll', e => { if (TIP.open && !(e.target.closest && e.target.closest('.gtip, #log'))) tipClose(); }, true);
+  window.addEventListener('resize', () => tipClose());
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('cancel', e => { if (TIP.open) { e.preventDefault(); tipClose(true); } }));
+}
+
 /* ---------- language ---------- */
 function applyStatic() {
   document.documentElement.lang = LANG;
@@ -1502,7 +1755,7 @@ function applyStatic() {
   $('hint').hidden = !SET.hint;
   renderFx();
 }
-function setLang(l) { if (l !== 'de' && l !== 'en') return; LANG = l; tr = TX[l]; QUIZ = null; QDONE = {}; hideTalk(); applyStatic(); save(); render(); }
+function setLang(l) { if (l !== 'de' && l !== 'en') return; tipClose(); LANG = l; tr = TX[l]; QUIZ = null; QDONE = {}; hideTalk(); applyStatic(); save(); if (UI.dealing && G) goText(); render(); }
 
 /* ---------- wiring ---------- */
 function wire() {
@@ -1510,7 +1763,8 @@ function wire() {
     const b = e.target.closest('[data-act],[data-bet]'); if (!b || b.disabled) return;
     if (b.dataset.bet) { UI.betTo = +b.dataset.bet; syncBet(false); return; }
     const a = b.dataset.act;
-    if (a === 'next') nextHand(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
+    if (a === 'dealskip') dealSkip();
+    else if (a === 'next') nextHand(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
     else if (a === 'hold') toggleHold();
     else if (a === 'back') { if (stepBack()) maybeSay('undo'); }
     else if (a === 'fwd') stepForward();
@@ -1543,6 +1797,10 @@ function wire() {
     if (e.target.closest('[data-act="statreset"]')) { STATS.right = STATS.total = STATS.streak = STATS.best = 0; save(); renderCoach(); }
     else if (e.target.closest('[data-act="bctoggle"]')) { SET.become = !SET.become; save(); renderCoach(); const b = $('coachBody').querySelector('[data-act="bctoggle"]'); if (b) b.focus(); }
   });
+  $('go').addEventListener('click', dealGo);
+  $('table').addEventListener('click', e => { if (UI.dealing && !e.target.closest('#go')) dealSkip(); });
+  $('hold').addEventListener('click', e => { if (UI.dealing && !e.target.closest('button')) dealSkip(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) dealSkip(); });
   $('btnMusic').addEventListener('click', () => toggleMusic());
   $('btnTalk').addEventListener('click', toggleTalk);
   $('btnRestart').addEventListener('click', openRestart);
@@ -1564,7 +1822,7 @@ function wire() {
   $('hintOk').addEventListener('click', () => { SET.hint = false; save(); $('hint').hidden = true; });
   $('strip').addEventListener('click', () => $('coach').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('explainBody').addEventListener('click', e => { const b = e.target.closest('[data-ref]'); if (b) openRef(b.dataset.ref); });
-  document.addEventListener('click', e => { const b = e.target.closest('[data-term]'); if (b) { e.preventDefault(); openGloss(b.dataset.term); } });
+  wireTerms();
   /* the reference dialog */
   $('refTabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === UI.refTab) return;
@@ -1605,6 +1863,7 @@ function wire() {
   $('dlgBust').addEventListener('cancel', e => e.preventDefault());
   document.querySelectorAll('dialog').forEach(d => {
     d.addEventListener('close', () => {
+      tipClose();
       if (d.id === 'dlgExplain' && aiCtl) aiCtl.abort();
       if (d.id === 'dlgJoker' && UI.cheatSay) { const kind = UI.cheatSay; UI.cheatSay = ''; setTimeout(() => { if (!anyDlgOpen()) maybeSay(kind); }, 450); }
       if (!anyDlgOpen() && !UI.hold) setPaused(false);
@@ -1616,6 +1875,12 @@ function wire() {
     const t = e.target, tag = t && t.tagName, range = tag === 'INPUT' && t.type === 'range';
     if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !range)) return;
     const k = e.key.toLowerCase();
+    if (UI.dealing && k !== 'p' && k !== 'm') {                     // any key of the game ends the deal; it does not play a move as well
+      if (k === 'tab' || k === 'shift' || ((k === ' ' || k === 'enter') && tag === 'BUTTON')) return;
+      e.preventDefault();
+      if (DEAL.intro && (k === ' ' || k === 'enter')) dealGo(); else dealSkip();
+      return;
+    }
     if (k === 'arrowleft' || k === 'arrowright') {                  // back and forward; a slider keeps its arrow keys
       if (range) return;
       e.preventDefault();
@@ -1627,7 +1892,7 @@ function wire() {
     else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
   });
   if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(layoutTable)).observe($('table'));   // a frame later: the layout may change the table itself
-  window.addEventListener('resize', () => layoutTable(true));
+  window.addEventListener('resize', () => { dealSkip(); layoutTable(true); });
 }
 function snapshot() {
   return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };
@@ -1635,12 +1900,14 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 4) { SET.seen = 4; SET.hint = true; SET.banter = 0; save(); }   // new since the last visit: the short note once more, and the remarks start switched off
+  if (SET.seen !== 5) { if (SET.seen !== 4) SET.banter = 0; SET.seen = 5; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
-  newGame(data && data.game);
+  newGame(data && data.game, true);
+  watchTerms();
   setInterval(talkTick, 1000);
-  setTimeout(() => { if (!TALK.hello && !anyDlgOpen()) { TALK.hello = true; say('hello', true); } }, 1600);
+  const hello = () => { if (TALK.hello) return; if (UI.dealing || anyDlgOpen()) { setTimeout(hello, 900); return; } TALK.hello = true; say('hello', true); };
+  setTimeout(hello, 1600);
   (async () => {
     try { const s = window.claude && window.claude.use ? await window.claude.use('sample') : null; if (s) { sampleFn = s; document.documentElement.classList.add('has-ai'); } } catch (e) { /* no coach questions in this view */ }
   })();

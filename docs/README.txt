@@ -1,4 +1,4 @@
-POKER TRAINER – website folder (as of 2026-12-17)
+POKER TRAINER – website folder (as of 2026-12-18)
 
 START
   Double-click index.html. The page runs in the browser at once, without an internet connection too.
@@ -29,6 +29,11 @@ GOOD TO KNOW
   - Only the "Ask the coach" box is missing here: it needs claude.ai.
   - The deck is shuffled afresh before every hand, with the browser's secure random numbers
     (crypto.getRandomValues). Every order of the cards is equally likely.
+  - A new game opens with a short start card, and at the start of every hand the cards are dealt
+    out visibly. A click or a key ends both; it can be switched off under "Settings". Visitors who
+    asked their system for reduced motion see no flying cards.
+  - Key terms are underlined in red; a click shows a short explanation. The words and their forms
+    are in js/texts.js under "terms", the explanations in the glossary below them.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
