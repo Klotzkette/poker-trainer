@@ -1203,9 +1203,9 @@ function openExplain() { if (!G) return; $('explainBody').innerHTML = explainHTM
 const HAND_EX = ['As Jd 9h 6c 3s', 'Ts Th Ad 8c 3s', 'Js Jd 4h 4c As', '8s 8h 8d Kc 3s', '9c 8d 7s 6h 5c', 'Ad Jd 8d 6d 2d', 'Ks Kh Kd 4c 4s', 'Qs Qh Qd Qc 7s', '9h 8h 7h 6h 5h', 'As Ks Qs Js Ts'];
 const HAND_EXS = ['As Jd 9h 8c 6s', 'Ts Th Ad 8c 6s', 'Js Jd 7h 7c As', '8s 8h 8d Kc 6s', 'Tc 9d 8s 7h 6c', 'Ad Jd 9d 8d 6d', 'Ks Kh Kd 7c 7s', 'Qs Qh Qd Qc 7s', 'Th 9h 8h 7h 6h', 'As Ks Qs Js Ts'];   // short deck: nothing below a six
 const HAND_KEY = [1, 2, 4, 3, 5, 5, 5, 4, 5, 5];
-function openRef(tab, arg) {
+function openRef(tab, arg, game) {                                  // game: show this game's rules and ranking. Otherwise the game being played; while the dialog is open, the game chosen in it stays
   UI.refTab = REF_TABS.includes(tab) ? tab : SET.refTab;
-  UI.refGame = G ? G.variant : 'holdem'; UI.glossTerm = arg || ''; UI.catOpen = '';
+  UI.refGame = game || ($('dlgRef').open ? UI.refGame : G ? G.variant : 'holdem'); UI.glossTerm = arg || ''; UI.catOpen = '';
   renderRef(); openDlg('dlgRef');
   const hit = UI.glossTerm && $('g-' + UI.glossTerm); if (hit) hit.scrollIntoView({ block: 'center' });
 }
@@ -1684,16 +1684,26 @@ function shortDef(d) {                                              // a long en
   for (const s of d.match(/[^.!?]+[.!?]+(\s|$)/g) || [d]) { if (out && (out + s).length > 235) break; out += s; }
   return out.trim();
 }
-function termInfo(ref) {
+/* The game an explanation speaks about, by the place of the word: in the rules and in the ranking the game on show there (it need not be
+   the one being played), in "Hände & Chancen" and in the drills Texas Hold'em, because both are worked out for it, everywhere else the game being played. */
+function tipGame(from) {
+  if (from && from.closest) {
+    if (from.closest('#drillBody')) return 'holdem';
+    if (from.closest('#refBody')) { if (UI.refTab === 'rules' || UI.refTab === 'rank') return UI.refGame; if (UI.refTab === 'combos') return 'holdem'; }
+  }
+  return G ? G.variant : 'holdem';
+}
+function termInfo(ref, game) {
   const kind = ref[0], id = ref.slice(2);
   if (kind === 'g') { const g = tr.gloss.find(x => x.k === id); return g ? { t: g.t, d: shortDef(g.d), more: tr.tipMoreG, go: () => openGloss(id) } : null; }
   if (kind === 'c') {
     const c = tr.cb[id]; if (!c) return null;
     return { t: c.n, d: c.w, more: tr.tipMoreC, go: () => { openRef('combos'); SET.catKind = 'all'; UI.catOpen = id; renderRef(); const r = $('refBody').querySelector(`[data-row="${id}"]`); if (r) r.scrollIntoView({ block: 'center' }); } };
   }
-  const c = +id, short = rulesOf(G ? G.variant : 'holdem').deck === 36, order = short ? [0, 1, 2, 3, 4, 6, 5, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], at = order.indexOf(c);
+  const v = game || (G ? G.variant : 'holdem'), c = +id, short = rulesOf(v).deck === 36, order = short ? [0, 1, 2, 3, 4, 6, 5, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], at = order.indexOf(c);
+  const swap = c === 5 || c === 6 ? ' ' + (short ? tr.tipShortOnly : tr.tipShortElse) : '';      // flush and full house change places in short deck: the card says so, whichever order it shows
   return { t: tr.cat[c], d: tr.hdDesc[c], ex: parseCards((short ? HAND_EXS : HAND_EX)[c]).map((x, i) => card(x, 'sm' + (i < HAND_KEY[c] ? '' : ' dim'))).join(''),
-    b: tr.tipBeats(at > 0 ? tr.cat[order[at - 1]] : '', at < 9 ? tr.cat[order[at + 1]] : '', at === 1, at === 8), more: tr.tipMoreH, go: () => openRef('rank') };
+    b: tr.tipBeats(at > 0 ? tr.cat[order[at - 1]] : '', at < 9 ? tr.cat[order[at + 1]] : '', at === 1, at === 8) + swap, more: tr.tipMoreH, go: () => openRef('rank', '', v) };
 }
 function tipEl() {
   if (TIP.el) return TIP.el;
@@ -1704,7 +1714,7 @@ function tipEl() {
   return el;
 }
 function tipOpen(from, ref, byKey) {
-  const info = termInfo(ref); if (!info) return;
+  const info = termInfo(ref, tipGame(from)); if (!info) return;
   tipClose();
   const el = tipEl(), host = from.closest('dialog') || document.body;
   if (el.parentElement !== host) host.appendChild(el);

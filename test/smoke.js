@@ -906,6 +906,65 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     T('every explanation is short (at most 250 characters) and ends with a full sentence, in both languages', r.length === 0, r.join(' '));
     r = await k.evaluate(() => { SET.variant = 'short'; cleanSet(); newGame(); stopTimer(); const a = termInfo('h:5').b, b = termInfo('h:6').b, n = termInfo('h:5').ex.match(/class="card/g).length; SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); return { a, b, n, top: termInfo('h:9').b, low: termInfo('h:0').b, pair: termInfo('h:1').b, sf: termInfo('h:8').b }; });
     T('the order of the hands follows the game (short deck: a flush beats a full house), and the ends of the ranking read right', /Schlägt Full House und alles darunter, verliert gegen Vierling/.test(r.a) && /Schlägt Straße und alles darunter, verliert gegen Flush/.test(r.b) && r.n === 5 && /Darüber gibt es nichts/.test(r.top) && /schwächste Hand/.test(r.low) && /Schlägt nur High Card/.test(r.pair) && /verliert nur gegen Royal Flush/.test(r.sf), JSON.stringify(r));
+    // The card speaks about the game on show where the word stands, which need not be the game being played (found in the review of the
+    // pull request): while Hold'em is played, "Flush" in the rules of Short Deck must not say that it loses to a full house.
+    r = await k.evaluate(async () => {
+      const wait = ms => new Promise(q => setTimeout(q, ms)), o = {};
+      const pick = async v => { const s = $('refGame'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); await wait(0); };
+      const tab = async t => { document.getElementById('tab-' + t).click(); await wait(0); };
+      const line = () => TIP.el.querySelector('.gtip-b').textContent, any = () => document.querySelector('#refBody dfn.term') || $('refBody');
+      openRef('rules'); await wait(0); o.first = UI.refGame; await pick('short');
+      const m = document.querySelector('#refBody dfn.term[data-k="h:5"]'); o.marked = !!m; if (!m) { closeDlg('dlgRef'); return o; }
+      m.click(); o.word = m.textContent; o.rules = line(); const ex = TIP.el.querySelector('.gtip-ex').innerHTML, norm = h => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML; }; o.exShort = ex === norm(termInfo('h:5', 'short').ex) && ex !== norm(termInfo('h:5', 'holdem').ex);
+      TIP.el.querySelector('.gtip-more').click(); await wait(0); o.more = [UI.refTab, UI.refGame, $('refGame').value, TIP.open].join();
+      tipOpen(any(), 'h:6'); o.rankShort = line(); tipClose();
+      await pick('holdem'); tipOpen(any(), 'h:5'); o.rankHoldem = line(); tipClose();
+      await pick('short'); await tab('gloss'); tipOpen(any(), 'h:5'); o.gloss = line(); tipClose();
+      openGloss('flop'); await wait(0); o.kept = UI.refGame; await tab('rules'); o.keptSel = $('refGame').value;
+      closeDlg('dlgRef'); await wait(60); openRef('rules'); await wait(0); o.fresh = UI.refGame; closeDlg('dlgRef'); await wait(60);
+      return o;
+    });
+    const stdFlush = /^Schlägt Straße und alles darunter, verliert gegen Full House und alles darüber\. In Short Deck ist es umgekehrt: Dort schlägt ein Flush ein Full House\.$/, shortFlush = /^Schlägt Full House und alles darunter, verliert gegen Vierling und alles darüber\. So ist es nur in Short Deck\. In den anderen Spielen schlägt ein Full House einen Flush\.$/;
+    T('in the rules of another game the card follows the game on show: while Hold\'em is played, "Flush" in the rules of Short Deck beats a full house and shows cards of the short deck; its link opens the ranking of that game',
+      r.first === 'holdem' && r.marked && r.word === 'Flush' && shortFlush.test(r.rules) && r.exShort && r.more === 'rank,short,short,false' && /^Schlägt Straße und alles darunter, verliert gegen Flush und alles darüber\. So ist es nur in Short Deck\./.test(r.rankShort) && stdFlush.test(r.rankHoldem), JSON.stringify(r));
+    T('the game chosen in the rules stays while the dialog is open and starts afresh with the game being played; the glossary speaks about the game being played', stdFlush.test(r.gloss) && r.kept === 'short' && r.keptSel === 'short' && r.fresh === 'holdem', JSON.stringify([r.gloss, r.kept, r.keptSel, r.fresh]));
+    g = await k.evaluate(async () => {
+      const wait = ms => new Promise(q => setTimeout(q, ms)), o = {}, line = () => TIP.el.querySelector('.gtip-b').textContent;
+      SET.variant = 'short'; cleanSet(); newGame(); stopTimer(); await wait(0);
+      tipOpen(document.querySelector('#steps dfn.term'), 'h:5'); o.table = line(); tipClose();
+      $('btnDrill').click(); await wait(0); o.drillOpen = $('dlgDrill').open;
+      tipOpen($('drillBody').querySelector('p') || $('drillBody'), 'h:5'); o.drill = line(); o.host = TIP.el.parentElement.id;
+      TIP.el.querySelector('.gtip-more').click(); await wait(0); o.more = [$('dlgRef').open, UI.refTab, UI.refGame, $('refGame') && $('refGame').value].join();
+      document.getElementById('tab-combos').click(); await wait(0); tipOpen(document.querySelector('#refBody dfn.term') || $('refBody'), 'h:6'); o.combos = line(); tipClose();
+      closeDlg('dlgRef'); await wait(60); closeDlg('dlgDrill'); await wait(60);
+      openRef('rules'); await wait(0); o.fresh = UI.refGame; tipOpen(document.querySelector('#refBody dfn.term') || $('refBody'), 'h:5'); o.rules = line(); tipClose(); closeDlg('dlgRef'); await wait(60);
+      setLang('en'); o.en = [termInfo('h:5', 'holdem').b, termInfo('h:6', 'short').b, termInfo('h:4', 'short').b, termInfo('h:7', 'holdem').b]; setLang('de'); o.de = [termInfo('h:4', 'short').b, termInfo('h:7', 'short').b];
+      const long = []; for (const l of ['de', 'en']) { setLang(l); for (const v of ['holdem', 'short', 'draw']) for (let c = 0; c < 10; c++) { const n = termInfo('h:' + c, v).b.length; if (n > 190) long.push(l + '/' + v + '/' + c + ' ' + n); } } setLang('de'); o.long = long;
+      SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); await wait(0);
+      return o;
+    });
+    T('drills and "Hände & Chancen" are worked out for Texas Hold\'em: while Short Deck is played their cards keep to its order and their link opens its ranking; the table and the rules of Short Deck keep to the other order',
+      shortFlush.test(g.table) && g.drillOpen && stdFlush.test(g.drill) && g.host === 'dlgDrill' && g.more === 'true,rank,holdem,holdem' && /^Schlägt Flush und alles darunter, verliert gegen Vierling und alles darüber\. In Short Deck ist es umgekehrt/.test(g.combos) && g.fresh === 'short' && shortFlush.test(g.rules), JSON.stringify(g));
+    T('flush and full house say in both languages that they change places in Short Deck, the other hands say nothing of it, and no such line is long',
+      /^Beats .* loses to .*\. In short deck it is the other way round: there a flush beats a full house\.$/.test(g.en[0]) && /\. That holds in short deck only\. In the other games a full house beats a flush\.$/.test(g.en[1]) && !/short deck/i.test(g.en[2] + g.en[3] + g.de.join('')) && /verliert gegen Full House/.test(g.de[0]) && /^Schlägt Flush/.test(g.de[1]) && g.long.length === 0, JSON.stringify([g.en, g.de, g.long]));
+    // numbers that hold for 52 cards or for Texas Hold'em say so, and the numbers of Short Deck stand beside them: such a card can open in any game
+    r = await k.evaluate(async () => {
+      const o = {}, keys = ['outs', 'rule24', 'exact', 'flushdraw', 'backdoor'];
+      for (const l of ['de', 'en']) { setLang(l); o[l] = keys.map(x => termInfo('g:' + x).d); o[l + 'Full'] = keys.every(x => termInfo('g:' + x).d === tr.gloss.find(e => e.k === x).d); o[l + 'Rules'] = tr.rules.map(x => (x.p || x.l).join(' ')).join(' '); }
+      setLang('de'); SET.variant = 'short'; cleanSet(); newGame(); stopTimer();
+      const an = analyzeOuts('short', parseCards('Ah 7h'), parseCards('Kh 8h 9c')), fl = an.groups.find(x => x.cat === 5);
+      o.shortFlushOuts = fl ? fl.cards.length : -1; o.shortUnseen = an.unseen; o.holdemTurn = analyzeOuts('holdem', parseCards('Ah 7h'), parseCards('Kh 2h 9c Qs')).unseen;
+      SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); await new Promise(q => setTimeout(q, 0));
+      return o;
+    });
+    T('explanations whose numbers hold for 52 cards or for Texas Hold\'em say so and give the numbers of Short Deck (5 outs for a flush draw, × 3 and × 6), in full and in both languages; the rules under every game do the same',
+      r.deFull && r.enFull && /Beispiel mit 52 Karten: .* 9 Outs .* In Short Deck gibt es nur 9 Herz, dort bleiben 5\.$/.test(r.de[0]) && /In Short Deck mit nur 36 Karten sind es × 3 und × 6\.$/.test(r.de[1]) && /bei Texas Hold'em nach dem Turn also durch 46\./.test(r.de[2]) && /Das sind 9 Outs, in Short Deck 5\.$/.test(r.de[3]) && /und 52 Karten in etwa 4 von 100/.test(r.de[4])
+      && /Example with 52 cards: .* Short deck has only 9 hearts, so 5 remain there\.$/.test(r.en[0]) && /In short deck, with only 36 cards, it is × 3 and × 6\.$/.test(r.en[1]) && /so by 46 after the turn in Texas Hold'em\./.test(r.en[2]) && /That is 9 outs, or 5 in short deck\.$/.test(r.en[3]) && /and 52 cards about 4 times in 100/.test(r.en[4])
+      && /bei Texas Hold'em zwei Asse im Schnitt einmal in 221 Händen/.test(r.deRules) && /Outs × 4 für zwei Karten nach dem Flop\. In Short Deck sind es × 3 und × 6\./.test(r.deRules) && /in Texas Hold'em two aces about once in 221 hands/.test(r.enRules) && /In short deck it is × 3 and × 6\./.test(r.enRules)
+      && r.shortFlushOuts === 5 && r.shortUnseen === 31 && r.holdemTurn === 46, JSON.stringify([r.de, r.en, r.shortFlushOuts, r.shortUnseen, r.holdemTurn]));
+    // the tab row of the rules dialog does not overflow its box (it did by one pixel, and a browser with classic scrollbars showed a scrollbar beside the tabs)
+    r = await k.evaluate(async () => { const out = []; for (const l of ['de', 'en']) { setLang(l); openRef('rules'); await new Promise(q => setTimeout(q, 0)); const t = $('refTabs'), sel = t.querySelector('[aria-selected="true"]').getBoundingClientRect(), box = t.getBoundingClientRect(); out.push([l, t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth, Math.round((box.bottom - sel.bottom) * 100) / 100].join(' ')); closeDlg('dlgRef'); await new Promise(q => setTimeout(q, 60)); } setLang('de'); return out; });
+    T('the tab row of the rules dialog does not overflow (no stray scrollbar in a browser with classic scrollbars), and the mark of the open tab lies on the line under the row', r.length === 2 && r.every(x => / 0 0 0$/.test(x)), r.join(' | '));
     // inside a dialog: the card belongs to the dialog; Escape closes the card first, then the dialog
     await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.click('#btnExplain'); await k.waitForTimeout(250);
     await k.click('#explainBody dfn.term[data-k="g:button"]'); r = await tip(); await k.waitForTimeout(250); await shot(k, 'v41-7-term-in-dialog', false);
