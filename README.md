@@ -4,7 +4,7 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 
 ![Der Tisch am Flop](docs/img/social.jpg)
 
-**Stand:** Version 4.0.1. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
+**Stand:** Version 4.1.0. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
 
 ## Starten
 
@@ -13,10 +13,11 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 ## Was die Seite kann
 
 - **Acht Spiele:** Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha, Omaha mit fünf Karten, Five Card Draw. Vier bis acht Spieler, Blinds und Startgeld einstellbar.
-- **Zahlen an den eigenen Karten:** die Faustregel, die man am Tisch im Kopf rechnet (Outs × 2 je Karte, also × 4 nach dem Flop und × 6 für den Flop selbst), und daneben die exakte Wahrscheinlichkeit; dazu die simulierte Gewinnchance.
+- **Start und Austeilen:** Ein neues Spiel beginnt mit einer kurzen Karte „Jetzt geht’s los“. Zu Beginn jeder Hand gibt die Hand eines Dealers die Karten sichtbar aus, reihum und beginnend links vom Button. Ein Klick oder eine Taste beendet beides; in den Einstellungen lässt es sich abschalten.
+- **Zahlen an den eigenen Karten:** die Faustregel, die man am Tisch im Kopf rechnet (Outs × 2 je Karte, also × 4 nach dem Flop und × 6 für den Flop selbst), und daneben die exakte Wahrscheinlichkeit; dazu die simulierte Gewinnchance. **Darunter steht in einem Satz, warum:** welche Karten noch fehlen („9 Herz machen den Flush“) und wie daraus die Rechnung wird („1 Out = 1 von 47 unbekannten Karten ≈ 2 %“).
 - **„Was kann daraus werden?“:** jede Hand, die mit den eigenen Karten noch möglich ist, als Bild: Karten, die schon da sind, und gestrichelt die Karten, die noch fehlen. Daneben steht, wie oft man am Ende genau damit dasteht (ab dem Flop exakt ausgezählt).
 - **Coach:** Outs, Trefferchance, Pot Odds, ein Tipp mit Begründung, Warnung vor klaren Fehlern. Im Abfrage-Modus fragt er erst und zeigt dann.
-- **Fachbegriffe werden erklärt, wo sie stehen;** ein Fragezeichen öffnet den Eintrag im Glossar.
+- **Wichtige Begriffe sind rot unterstrichen,** wo immer sie im Text stehen, deutsch und englisch. Ein Klick zeigt eine kurze Erklärung direkt am Wort, bei Handnamen mit fünf Beispielkarten; von dort geht es zum ganzen Eintrag im Glossar. Das Spiel hält so lange an.
 - **Zurück, Vor, diese Hand noch einmal** (mit denselben Karten), ein Joker, und **Neustart**.
 - **Regeln, Rangfolge, eine sortierbare Tabelle der Hände und Chancen, Glossar, Aufgaben.**
 - **Gegner:** Computerspieler mit festen Regeln und drei Spielstärken, keine KI. Ihre Sprüche sind aus, bis man sie einschaltet.
@@ -63,9 +64,9 @@ npm test             # Spiellogik, Bilder der möglichen Hände, Musik (ohne Bro
 npm run test:browser # die Seite im Browser: alle acht Spiele, Bedienung, jede Fensterbreite, Ton, Website-Ordner
 ```
 
-Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.js`, `node test/modes.js`), weil nicht jeder Betrachter die Seite im selben Modus zeigt.
+Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.js`, `node test/modes.js`), weil nicht jeder Betrachter die Seite im selben Modus zeigt. `PARTS=v41 node test/smoke.js` prüft allein, was mit 4.1 dazukam: Startkarte und Austeilen (jede Karte landet auf ihrem Platz, das Spiel wartet so lange), die markierten Begriffe mit ihren Erklärungen und die Warum-Zeile. Alle übrigen Prüfungen schalten das Austeilen ab, weil sie tausende Hände ohne Wartezeit spielen.
 
-`node test/widths.js` geht jede Fensterbreite von 320 bis 1400 px durch, in allen acht Spielen, deutsch und englisch: Nichts darf aus dem Fenster ragen, abgeschnitten sein oder etwas anderes verdecken, und die eigenen Karten, die Zahlen daneben und die Knöpfe müssen zusammen zu sehen sein. `BARS=1` rechnet die 15 px breiten Rollbalken eines Desktop-Browsers ein.
+`node test/widths.js` geht jede Fensterbreite von 320 bis 1400 px durch, in allen acht Spielen, deutsch und englisch: Nichts darf aus dem Fenster ragen, abgeschnitten sein oder etwas anderes verdecken, und die eigenen Karten, die Zahlen daneben, die Warum-Zeile und die Knöpfe müssen zusammen zu sehen sein. `BARS=1` rechnet die 15 px breiten Rollbalken eines Desktop-Browsers ein.
 
 ## Gut zu wissen
 
@@ -80,6 +81,6 @@ Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.j
 
 A practice table for poker in the browser: you play against four to seven computer opponents for play money while a coach does the sums. German and English, no server, no sign-up, no real stakes. The repository is private and nothing is published; GitHub Pages is off.
 
-Open `docs/index.html` to play. Beside your cards you always see the rule of thumb (outs × 2 for every card to come) and the exact probability; the coach pictures every hand your cards can still become, with the cards already there and the cards still missing. Eight games, step back and forward, replay, restart, rules, a sortable table of hands and odds, a glossary, drills. Remarks from the opponents and the synthesized background music stay off until switched on. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
+Open `docs/index.html` to play. A new game opens with a short “Here we go” card, and every hand is dealt out visibly (a click or a key ends it; it can be switched off). Key poker terms are underlined in red wherever they stand, and a click shows a short explanation at the word. Beside your cards you always see the rule of thumb (outs × 2 for every card to come) and the exact probability, and below them one sentence that says why: which cards are still missing and how the sum goes; the coach pictures every hand your cards can still become, with the cards already there and the cards still missing. Eight games, step back and forward, replay, restart, rules, a sortable table of hands and odds, a glossary, drills. Remarks from the opponents and the synthesized background music stay off until switched on. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
 
 Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium).

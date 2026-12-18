@@ -89,6 +89,12 @@ const WORDS = {
   drawPhase: P('Tauschrunde', 'Drawing round'),
   dealerTitle: P('Dealer-Button', 'Dealer button'),
 
+  /* ---- here we go: the short card at the start of a game, and the deal ---- */
+  goTitle: P('Jetzt geht’s los', 'Here we go'),
+  goLine: P(n => `Jeder bekommt ${n} verdeckte Karten. Die Blinds liegen schon, dann wird reihum gesetzt.`, n => `Everyone gets ${n} cards face down. The blinds are in, then the betting goes round the table.`),
+  goBtn: P('Karten geben', 'Deal the cards'),
+  dealMsg: P('Die Karten werden gegeben …', 'The cards are being dealt …'), dealSkip: P('Überspringen', 'Skip'),
+
   /* ---- actions ---- */
   betLbl: P('Dein Einsatz', 'Your bet'), raiseLbl: P('Erhöhen auf', 'Raise to'),
   btnBet: P(a => `Bet ${a}`, a => `Bet ${a}`), btnRaise: P(a => `Raise auf ${a}`, a => `Raise to ${a}`), btnAllin: P(a => `All-in ${a}`, a => `All-in ${a}`), btnCall: P(a => `Call ${a}`, a => `Call ${a}`),
@@ -142,6 +148,26 @@ const WORDS = {
   odWinNote: P((n, fair) => `Schnitt bei ${n + 1} Spielern: ${fair}`, (n, fair) => `average with ${n + 1} players: ${fair}`),
   odDraw: P(n => (n === 0 ? 'Ohne Tausch' : n === 1 ? 'Besser nach 1 neuen Karte' : `Besser nach ${n} neuen Karten`), n => (n === 0 ? 'Standing pat' : n === 1 ? 'Better after 1 new card' : `Better after ${n} new cards`)),
   odBest2: P('mit deinen besten zwei Karten', 'with your best two cards'),
+  /* why the numbers are what they are: what is still missing, and how the sum goes */
+  whyLab: P('Warum?', 'Why?'),
+  whyMake: { 1: P('das höchste Paar', 'top pair'), 2: P('zwei Paare', 'two pair'), 3: P('den Drilling', 'three of a kind'), 4: P('die Straße', 'the straight'), 5: P('den Flush', 'the flush'), 6: P('das Full House', 'a full house'), 7: P('den Vierling', 'four of a kind'), 8: P('den Straight Flush', 'a straight flush') },
+  whyCards: P(n => (n === 1 ? '1 Karte' : `${n} Karten`), n => (n === 1 ? '1 card' : `${n} cards`)),
+  whySuit: P((n, s) => `${n} ${s}`, (n, s) => `${n} ${n === 1 ? s.slice(0, -1) : s}`),
+  whyRank: P((n, one, many) => `${n} ${n === 1 ? one : many}`, (n, one, many) => `${n} ${(n === 1 ? one : many).toLowerCase()}`),
+  whyList: P(a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1]), a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1])),
+  whyGroup: P((cards, n, what, more) => (more ? `${cards} ${what}` : `${cards} ${n === 1 ? 'macht' : 'machen'} ${what}`), (cards, n, what, more) => (more ? `${cards} ${what}` : `${cards} ${n === 1 ? 'makes' : 'make'} ${what}`)),      // more: a further kind in the same sentence, the verb is not said again
+  whyOuts: P((list, o) => `Weil dir noch 1 Karte fehlt: ${list} (${o === 1 ? '1 Out' : o + ' Outs'}).`, (list, o) => `Because you still need 1 card: ${list} (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyRule: P((u, p, f2, o) => `Faustregel: 1 Out = 1 von ${u} unbekannten Karten ≈ ${p}${f2 ? `, bei 2 Karten × ${f2}` : ''}. Exakt${f2 ? ' je Karte' : ''}: ${o} ÷ ${u}.`,
+    (u, p, f2, o) => `Rule of thumb: 1 out = 1 of ${u} unknown cards ≈ ${p}${f2 ? `, × ${f2} with 2 cards to come` : ''}. Exact${f2 ? ' per card' : ''}: ${o} ÷ ${u}.`),
+  whyPre: P((cards, o) => `Weil nur ${cards} dir ein Paar geben (${o === 1 ? '1 Out' : o + ' Outs'}).`, (cards, o) => `Because only ${cards} give you a pair (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyPrePair: P((cards, o) => `Weil nur ${cards} aus deinem Paar einen Drilling ${o === 1 ? 'macht' : 'machen'} (${o === 1 ? '1 Out' : o + ' Outs'}).`, (cards, o) => `Because only ${cards} ${o === 1 ? 'turns' : 'turn'} your pair into three of a kind (${o === 1 ? '1 out' : o + ' outs'}).`),
+  whyPreRule: P((p, f3, u) => `Faustregel: 1 Out ≈ ${p} je Karte, am Flop kommen 3: × ${f3}. Exakt über alle ${u} unbekannten Karten.`, (p, f3, u) => `Rule of thumb: 1 out ≈ ${p} per card, the flop brings 3: × ${f3}. Exact: counted over all ${u} unknown cards.`),
+  whyDraw1: P((o, u, kinds) => `Weil ${o} der ${u} Karten, die du nicht siehst, die Hand verbessern${kinds ? ` (${kinds})` : ''}.`, (o, u, kinds) => `Because ${o} of the ${u} cards you cannot see improve the hand${kinds ? ` (${kinds.toLowerCase()})` : ''}.`),
+  whyDrawRule: P((o, u, p) => `Faustregel: 1 Out ≈ ${p}. Exakt: ${o} ÷ ${u}.`, (o, u, p) => `Rule of thumb: 1 out ≈ ${p}. Exact: ${o} ÷ ${u}.`),
+  whyDrawN: P((n, u, exact) => `Weil du ${n} neue Karten bekommst: ${exact ? `Alle Möglichkeiten aus den ${u} unbekannten Karten sind durchgezählt.` : 'geschätzt aus 40.000 zufälligen Ziehungen.'}`,
+    (n, u, exact) => `Because you get ${n} new cards: ${exact ? `every possibility from the ${u} unknown cards is counted.` : 'estimated from 40,000 random draws.'}`),
+  whyNoRule: P('Eine Faustregel gibt es nur für 1 Karte.', 'A rule of thumb only exists for 1 card.'),
+  whySim: P(n => `Die Gewinnchance ist simuliert: tausende Male gegen zufällige Karten von ${n === 1 ? '1 Gegner' : n + ' Gegnern'}.`, n => `The chance to win is simulated: thousands of times against random cards for ${n === 1 ? '1 opponent' : n + ' opponents'}.`),
   tagPair: P(r => `Paar ${r} auf der Hand (Pocket Pair)`, r => `Pair of ${r} in your hand (a pocket pair)`),
   tagSuited: P((a, b) => `${a} und ${b} in einer Farbe (suited)`, (a, b) => `${a} and ${b} of one suit (suited)`),
   tagOff: P((a, b) => `${a} und ${b} in zwei Farben (offsuit)`, (a, b) => `${a} and ${b} of two suits (offsuit)`),
@@ -418,6 +444,7 @@ const WORDS = {
   suLevelNote: P('Die Gegner sind Computerspieler mit festen Regeln, keine KI. Leicht: Sie gehen zu oft mit und bluffen kaum. Mittel: Sie spielen ihren Stil solide. Schwer: Sie rechnen genauer, setzen ihre Draws und geben schwache Hände gegen Druck auf.',
     'The opponents are computer players following fixed rules, not an AI. Easy: they call too often and hardly bluff. Medium: they play their style solidly. Hard: they judge more exactly, bet their draws and give up weak hands under pressure.'),
   suWarn: P('Vor klaren Fehlern warnen. Du kannst trotzdem weitermachen.', 'Warn me before clear mistakes. You can go ahead anyway.'),
+  suDeal: P('Startkarte und Austeilen zeigen: Zu Beginn jeder Hand fliegen die Karten sichtbar zu den Spielern.', 'Show the start card and the deal: at the start of every hand the cards visibly fly out to the players.'),
   suTheme: P('Darstellung', 'Appearance'), suThemes: P(['Automatisch', 'Hell', 'Dunkel'], ['Automatic', 'Light', 'Dark']),
   suName: P('Dein Name', 'Your name'), suVariant: P('Spiel', 'Game'), suPlayers: P('Spieler am Tisch', 'Players at the table'), suBlinds: P('Blinds', 'Blinds'), suBuyin: P('Startgeld (Buy-in)', 'Starting money (buy-in)'),
   suSpeed: P('Tempo der Gegner', 'Speed of the opponents'), suSpeeds: P(['Langsam', 'Normal', 'Schnell'], ['Slow', 'Normal', 'Fast']),
@@ -426,8 +453,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Bei deinen Karten stehen immer die Faustregel und die exakte Chance. Der Coach zeigt, was aus deinen Karten noch werden kann und welche Karten dafür fehlen. Ein Fragezeichen erklärt den Begriff daneben, „Pause“ erklärt die ganze Lage. „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
-    'With your cards you always see the rule of thumb and the exact chance. The coach shows what your cards can still become and which cards are missing for it. A question mark explains the term next to it, “Pause” explains the whole situation. “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
+  hint: P('Bei deinen Karten stehen immer die Faustregel, die exakte Chance und darunter kurz, warum. Rot unterstrichene Begriffe kannst du antippen: Dann steht da, was sie bedeuten. Der Coach zeigt, was aus deinen Karten noch werden kann. „Pause“ erklärt die ganze Lage, „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
+    'With your cards you always see the rule of thumb, the exact chance and, below them, briefly why. Terms underlined in red can be tapped: a short explanation appears. The coach shows what your cards can still become. “Pause” explains the whole situation, “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -873,20 +900,20 @@ const WORDS = {
         'The deck is shuffled afresh before every hand. Counting cards across hands gets you nothing.']) },
     { h: P('Wie gemischt wird', 'How the deck is shuffled'), l: P(['Vor jeder Hand wird das ganze Deck neu gemischt, mit den Zufallszahlen des Browsers (denselben, die er zum Verschlüsseln nimmt). Jede Reihenfolge der Karten ist gleich wahrscheinlich.',
       'Keine Hand hängt von der vorigen ab, und niemand am Tisch bekommt bessere Karten als die anderen.',
-      'Was der Zufall trotzdem bringt: zwei Asse im Schnitt einmal in 221 Händen, irgendein Paar einmal in 17, zwei Karten einer Farbe fast jedes vierte Mal. Auch zweimal kurz hintereinander kommt so etwas vor.',
+      "Was der Zufall trotzdem bringt: bei Texas Hold'em zwei Asse im Schnitt einmal in 221 Händen, irgendein Paar einmal in 17, zwei Karten einer Farbe fast jedes vierte Mal. Auch zweimal kurz hintereinander kommt so etwas vor.",
       'Nur „Zurück“ und „Diese Hand von vorn“ spielen absichtlich mit denselben Karten weiter.'],
       ['Before every hand the whole deck is shuffled afresh, using the browser’s random numbers (the same it uses for encryption). Every order of the cards is equally likely.',
         'No hand depends on the one before, and nobody at the table gets better cards than the others.',
-        'What chance brings all the same: two aces about once in 221 hands, any pair once in 17, two cards of one suit almost every fourth time. It can even happen twice in short order.',
+        "What chance brings all the same: in Texas Hold'em two aces about once in 221 hands, any pair once in 17, two cards of one suit almost every fourth time. It can even happen twice in short order.",
         'Only “Back” and “Replay this hand” deliberately carry on with the same cards.']) },
     { h: P('Wie viel man setzen darf', 'How much you may bet'), l: P(['No-Limit: jederzeit bis zu allem, was du vor dir hast.', 'Pot-Limit: höchstens so viel, wie nach deinem Call im Pot läge.', 'Fixed-Limit: feste Beträge, höchstens vier Einsätze pro Runde.',
       'Gespielt wird nur mit den Chips, die zu Beginn der Hand auf dem Tisch liegen. Im Cash Game kann man zwischen zwei Händen nachkaufen.'],
       ['No-limit: at any time up to everything in front of you.', 'Pot-limit: at most as much as would be in the pot after your call.', 'Fixed-limit: set amounts, at most four bets per round.',
         'You play only with the chips on the table at the start of the hand. In a cash game you may buy more between two hands.']) },
     { h: P('Rechnen in Kürze', 'The maths in brief'), l: P(['Outs sind die unbekannten Karten, die deine Hand entscheidend verbessern.',
-      'Faustregel: Outs × 2 ergibt die Trefferchance in Prozent für eine Karte, Outs × 4 für zwei Karten nach dem Flop.',
+      'Faustregel: Outs × 2 ergibt die Trefferchance in Prozent für eine Karte, Outs × 4 für zwei Karten nach dem Flop. In Short Deck sind es × 3 und × 6.',
       'Pot Odds: Call ÷ (Pot + Call). Ist deine Chance größer als diese Zahl, lohnt sich der Call rechnerisch.', 'Die Karten der anderen zählen als unbekannt, egal wie viele mitspielen.'],
-      ['Outs are the unknown cards that improve your hand decisively.', 'Rule of thumb: outs × 2 gives the chance in percent to hit with one card, outs × 4 with two cards after the flop.',
+      ['Outs are the unknown cards that improve your hand decisively.', 'Rule of thumb: outs × 2 gives the chance in percent to hit with one card, outs × 4 with two cards after the flop. In short deck it is × 3 and × 6.',
         'Pot odds: call ÷ (pot + call). If your chance is bigger than that number, the call pays off on the numbers.', 'The other players’ cards count as unknown, however many are playing.']) }
   ],
   rulesV: {
@@ -1016,6 +1043,43 @@ const WORDS = {
       r: P('Sieht besser aus, als es ist. Triffst du das Ass, verlierst du oft gegen ein Ass mit höherer Beikarte. Für Einsteiger eine teure Falle: meist wegwerfen.', 'Looks better than it is. When you hit the ace, you often lose to an ace with a higher side card. An expensive trap for beginners: mostly throw it away.') }
   },
 
+  /* ---- key terms: the words that are underlined wherever they stand. [what it points to, form, form ...]
+     g: a glossary entry, c: an entry of "hands & odds", h: a place in the ranking. A form with = in front must match letter for
+     letter; { f, after, notAfter, notBefore } only counts next to (or not next to) the words given. ---- */
+  tipMoreG: P('Im Glossar ansehen', 'See the glossary'), tipMoreC: P('Bei „Hände & Chancen“ ansehen', 'See “Hands & odds”'), tipMoreH: P('Rangfolge ansehen', 'See the ranking'),
+  tipBeats: P((lo, hi, onlyLo, onlyHi) => (!lo ? `Die schwächste Hand: verliert gegen ${hi} und alles darüber.` : `Schlägt ${onlyLo ? 'nur ' + lo : lo + ' und alles darunter'}` + (!hi ? '. Darüber gibt es nichts.' : `, verliert ${onlyHi ? 'nur gegen ' + hi : 'gegen ' + hi + ' und alles darüber'}.`)),
+    (lo, hi, onlyLo, onlyHi) => (!lo ? `The weakest hand: loses to ${hi} and everything above.` : `Beats ${onlyLo ? 'only ' + lo : lo + ' and everything below'}` + (!hi ? '. Nothing ranks above it.' : `, loses ${onlyHi ? 'only to ' + hi : 'to ' + hi + ' and everything above'}.`))),
+  tipShortElse: P('In Short Deck ist es umgekehrt: Dort schlägt ein Flush ein Full House.', 'In short deck it is the other way round: there a flush beats a full house.'),
+  tipShortOnly: P('So ist es nur in Short Deck. In den anderen Spielen schlägt ein Full House einen Flush.', 'That holds in short deck only. In the other games a full house beats a flush.'),
+  termAria: P('Erklärung:', 'Explanation:'),
+  terms: P([
+    ['g:blinds', 'Small Blind', 'Big Blind', 'Blinds', '=Blind'], ['g:button', 'Dealer-Button', 'Button'], ['g:holecards', 'Hole Cards', 'Handkarten', 'Handkarte'],
+    ['g:board', 'Board', 'Gemeinschaftskarten', 'Gemeinschaftskarte'], ['g:preflop', 'Preflop'], ['g:flop', 'Flop', 'Flops'], ['g:turn', 'Turn', 'Turns'], ['g:river', 'River', 'Rivers'],
+    ['g:showdown', 'Showdown'], ['g:pot', '=Pot', '=Pots'], ['g:check', '=Check', 'checken'], ['g:bet', '=Bet'], ['g:call', '=Call', '=Calls'], ['g:raise', '=Raise'], ['g:threebet', 'Re-Raise', '3-Bet'],
+    ['g:fold', '=Fold', 'Folden'], ['g:allin', 'All-in'], ['g:sidepot', 'Side Pot', 'Nebenpot'], ['g:outs', '=Outs', '=Out'], ['g:rule24', 'Faustregel'], ['g:potodds', 'Pot Odds'],
+    ['g:equity', 'Equity', 'Gewinnchance'], ['g:position', '=Position'], ['g:utg', 'Under the Gun', '=UTG'], ['g:cutoff', 'Cutoff'], ['g:kicker', 'Kicker', 'Beikarte'], ['g:suited', 'suited', 'offsuit'],
+    ['g:pocketpair', 'Pocket Pair', 'Pocket Pairs'], ['g:set', '=Set', '=Trips'], ['g:flushdraw', 'Flush Draw', 'Flush Draws'], ['g:oesd', 'Open-Ended Straight Draw', 'Offener Straight Draw'],
+    ['g:gutshot', 'Gutshot'], ['c:dgut', 'Double Gutshot'], ['g:overcards', 'Overcards', 'Overcard'], ['g:bluff', '=Bluff'], ['g:limp', '=Limp'], ['g:stack', '=Stack'], ['g:buyin', 'Buy-in', 'Rebuy'],
+    ['g:split', 'Split Pot'], ['g:nuts', '=Nuts'], ['g:limit', 'No-Limit', 'Pot-Limit'], ['g:fixedlimit', 'Fixed-Limit'], ['g:shortdeck', 'Short Deck'], ['g:toss', 'Abwurfrunde', 'Abwurf'],
+    ['g:draw', { f: 'Draw', cs: true, notAfter: ['card '] }, '=Draws', 'Tauschrunde', '=Tausch'], ['c:combo', 'Combo Draw'], ['g:standpat', 'Stand Pat'], ['g:chen', 'Chen-Punkte', 'Chen-Formel'], ['g:backdoor', 'Backdoor'],
+    ['g:madehand', 'fertige Hand', 'fertigen Hand', 'Made Hand'], ['g:cashgame', 'Cash Game'], ['c:toppair', 'Top Pair'], ['c:overpair', 'Overpair'], ['c:suitedconn', 'Suited Connectors'], ['c:connectors', 'Connectors'],
+    ['h:0', 'High Card'], ['h:1', '=Paar', '=Paare', '=Ein Paar', '=ein Paar'], ['h:2', 'Zwei Paare', 'Zwei Paaren'], ['h:3', 'Drilling', 'Drillinge'], ['h:4', 'Straße', 'Straßen', '=Straight'], ['h:5', '=Flush', '=Flushes'],
+    ['h:6', 'Full House'], ['h:7', 'Vierling'], ['h:8', 'Straight Flush'], ['h:9', 'Royal Flush']
+  ], [
+    ['g:blinds', 'small blind', 'big blind', 'blinds', 'blind'], ['g:button', 'dealer button', { f: 'button', notAfter: ['pause '] }], ['g:holecards', 'hole cards', 'hole card'],
+    ['g:board', 'board', 'boards', 'community cards', 'shared cards', 'shared card'], ['g:preflop', 'preflop'], ['g:flop', 'flop', 'flops'], ['g:turn', '=Turn', { f: 'turn', after: ['the ', '3, '] }], ['g:river', 'river', 'rivers'],
+    ['g:showdown', 'showdown'], ['g:pot', 'pot'], ['g:check', 'check', 'checking'], ['g:bet', '=Bet'], ['g:call', { f: 'call', notBefore: [' this'] }, 'calling'], ['g:raise', 'raise', 'raises', 'raising'], ['g:threebet', 're-raise', '3-bet'],
+    ['g:fold', 'fold', 'folds', 'folding', 'folded'], ['g:allin', 'all-in'], ['g:sidepot', 'side pot'], ['g:outs', 'outs'], ['g:rule24', 'rule of thumb'], ['g:potodds', 'pot odds'],
+    ['g:equity', 'equity', 'chance to win'], ['g:position', 'position'], ['g:utg', 'under the gun', '=UTG'], ['g:cutoff', 'cutoff'], ['g:kicker', 'kicker', 'side card'], ['g:suited', 'suited', 'offsuit'],
+    ['g:pocketpair', 'pocket pair', 'pocket pairs'], ['g:set', { f: 'Set', cs: true, notBefore: [' bet'] }, { f: 'set', after: ['a ', 'the '] }, 'trips'], ['g:flushdraw', 'flush draw', 'flush draws'], ['g:oesd', 'open-ended straight draw'],
+    ['g:gutshot', 'gutshot'], ['c:dgut', 'double gutshot'], ['g:overcards', 'overcards', 'overcard'], ['g:bluff', 'bluff'], ['g:limp', 'limp'], ['g:stack', 'stack'], ['g:buyin', 'buy-in', 'rebuy'],
+    ['g:split', 'split pot'], ['g:nuts', 'nuts'], ['g:limit', 'no-limit', 'pot-limit', 'pot limit'], ['g:fixedlimit', 'fixed-limit', 'fixed limit'], ['g:shortdeck', 'short deck'], ['g:toss', 'discard round', 'discard', 'discards'],
+    ['g:draw', { f: 'draw', notAfter: ['card '] }, { f: 'draws', notAfter: ['random '] }, 'drawing round', 'drawing'], ['c:combo', 'combo draw'], ['g:standpat', 'stand pat', 'stands pat', 'standing pat'], ['g:chen', 'Chen score', 'Chen formula'], ['g:backdoor', 'backdoor'],
+    ['g:madehand', 'made hand', 'made hands', 'finished hand'], ['g:cashgame', 'cash game'], ['c:toppair', 'top pair'], ['c:overpair', 'overpair'], ['c:suitedconn', 'suited connectors'], ['c:connectors', 'connectors'],
+    ['h:0', 'high card'], ['h:1', 'one pair', { f: 'pair', notBefore: [' of cards'] }, 'pairs'], ['h:2', 'two pair'], ['h:3', 'three of a kind'], ['h:4', 'straight', 'straights'], ['h:5', 'flush', 'flushes'],
+    ['h:6', 'full house'], ['h:7', 'four of a kind', 'quads'], ['h:8', 'straight flush'], ['h:9', 'royal flush']
+  ]),
+
   /* ---- glossary ---- */
   gloss: [
     { k: 'blinds', t: P('Blinds (Small Blind, Big Blind)', 'Blinds (small blind, big blind)'), d: P('Zwei Pflichteinsätze, bevor die Karten kommen. Der Spieler links vom Button zahlt den Small Blind, der nächste den Big Blind, meist das Doppelte. So liegt von Anfang an Geld im Pot. Die Höhe steht vor dem Spiel fest.', 'Two forced bets before the cards are dealt. The player left of the button pays the small blind, the next one the big blind, usually double. That puts money in the pot from the start. The amounts are fixed before the game.') },
@@ -1036,9 +1100,9 @@ const WORDS = {
     { k: 'fold', t: P('Fold (aussteigen)', 'Fold'), d: P('Karten wegwerfen und die Hand aufgeben. Was schon gezahlt ist, bleibt im Pot.', 'Throwing your cards away and giving up the hand. What you already paid stays in the pot.') },
     { k: 'allin', t: P('All-in', 'All-in'), d: P('Alle Chips setzen. Niemand kann dich aus der Hand drängen, nur weil er mehr hat als du: Du spielst dann um den Teil des Pots, den du mitbezahlt hast.', 'Betting all your chips. Nobody can push you out of a hand just by having more than you: you then play for the part of the pot you matched.') },
     { k: 'sidepot', t: P('Side Pot', 'Side pot'), d: P('Geht ein Spieler mit weniger Chips All-in, spielen die übrigen um den Mehrbetrag in einem eigenen Nebenpot.', 'When a player is all-in for less, the others play for the extra money in a separate side pot.') },
-    { k: 'outs', t: P('Outs', 'Outs'), d: P('Unbekannte Karten, die deine Hand entscheidend verbessern. Beispiel: Du siehst vier Herz. Es gibt 13 Herz, also bleiben 9 Outs für den Flush.', 'Unknown cards that improve your hand decisively. Example: you see four hearts. There are 13 hearts, so 9 outs remain for the flush.') },
-    { k: 'rule24', t: P('Faustregel 2 und 4', 'Rule of 2 and 4'), d: P('Outs × 2 ergibt ungefähr die Trefferchance in Prozent für eine Karte. Outs × 4 gilt nach dem Flop, wenn noch zwei Karten kommen. Bei sehr vielen Outs schätzt × 4 zu hoch.', 'Outs × 2 is roughly your chance in percent to hit with one card. Outs × 4 applies after the flop, with two cards to come. With very many outs × 4 runs high.') },
-    { k: 'exact', t: P('Exakte Wahrscheinlichkeit', 'Exact probability'), d: P('Eine Karte: Outs geteilt durch die unbekannten Karten, nach dem Turn also durch 46. Zwei Karten: 1 minus die Chance, zweimal danebenzuliegen. Karten in fremden Händen zählen als unbekannt, weil du sie nicht siehst.', "One card: outs divided by the unknown cards, so by 46 after the turn. Two cards: 1 minus the chance of missing twice. Cards in other players' hands count as unknown because you cannot see them.") },
+    { k: 'outs', t: P('Outs', 'Outs'), d: P('Unbekannte Karten, die deine Hand entscheidend verbessern. Beispiel mit 52 Karten: Du siehst vier Herz. Es gibt 13 Herz, also bleiben 9 Outs für den Flush. In Short Deck gibt es nur 9 Herz, dort bleiben 5.', 'Unknown cards that improve your hand decisively. Example with 52 cards: you see four hearts. There are 13 hearts, so 9 outs remain for the flush. Short deck has only 9 hearts, so 5 remain there.') },
+    { k: 'rule24', t: P('Faustregel 2 und 4', 'Rule of 2 and 4'), d: P('Outs × 2 ergibt ungefähr die Trefferchance in Prozent für eine Karte. Outs × 4 gilt nach dem Flop, wenn noch zwei Karten kommen. Bei sehr vielen Outs schätzt × 4 zu hoch. In Short Deck mit nur 36 Karten sind es × 3 und × 6.', 'Outs × 2 is roughly your chance in percent to hit with one card. Outs × 4 applies after the flop, with two cards to come. With very many outs × 4 runs high. In short deck, with only 36 cards, it is × 3 and × 6.') },
+    { k: 'exact', t: P('Exakte Wahrscheinlichkeit', 'Exact probability'), d: P("Eine Karte: Outs geteilt durch die unbekannten Karten, bei Texas Hold'em nach dem Turn also durch 46. Zwei Karten: 1 minus die Chance, zweimal danebenzuliegen. Karten in fremden Händen zählen als unbekannt, weil du sie nicht siehst.", "One card: outs divided by the unknown cards, so by 46 after the turn in Texas Hold'em. Two cards: 1 minus the chance of missing twice. Cards in other players' hands count as unknown because you cannot see them.") },
     { k: 'potodds', t: P('Pot Odds', 'Pot odds'), d: P('Der Preis eines Calls im Verhältnis zum Pot: Call ÷ (Pot + Call). Ist deine Trefferchance größer als diese Zahl, lohnt sich der Call rechnerisch.', 'The price of a call compared with the pot: call ÷ (pot + call). If your chance to hit is bigger than that number, the call pays off on the numbers.') },
     { k: 'equity', t: P('Equity (Gewinnchance)', 'Equity (chance to win)'), d: P('Wie oft du gewinnen würdest, wenn die Hand sehr oft zu Ende gespielt würde. Der Trainer simuliert das gegen zufällige Gegnerkarten.', 'How often you would win if the hand were played out many times. The trainer simulates this against random opposing cards.') },
     { k: 'position', t: P('Position', 'Position'), d: P('Dein Platz relativ zum Button. Spät (Button, Cutoff): Du siehst erst, was die anderen tun. Früh: Du musst zuerst handeln, also nur starke Hände spielen.', 'Your seat relative to the button. Late (button, cutoff): you get to see what the others do first. Early: you must act first, so play strong hands only.') },
@@ -1049,7 +1113,7 @@ const WORDS = {
     { k: 'suited', t: P('Suited und Offsuit', 'Suited and offsuit'), d: P('Suited: Beide Handkarten haben dieselbe Farbe. Offsuit: verschiedene Farben. In Kurzform schreibt man AKs und AKo.', 'Suited: both hole cards share a suit. Offsuit: different suits. In shorthand people write AKs and AKo.') },
     { k: 'pocketpair', t: P('Pocket Pair', 'Pocket pair'), d: P('Ein Paar schon in den Handkarten, zum Beispiel zwei Achten.', 'A pair in your hole cards already, for example two eights.') },
     { k: 'set', t: P('Set und Trips', 'Set and trips'), d: P('Beides ist ein Drilling. Set: Du hältst ein Pocket Pair, und die dritte Karte liegt auf dem Board. Trips: Auf dem Board liegt ein Paar, und du hältst die dritte Karte.', 'Both are three of a kind. Set: you hold a pocket pair and the third card is on the board. Trips: a pair is on the board and you hold the third card.') },
-    { k: 'flushdraw', t: P('Flush Draw', 'Flush draw'), d: P('Vier Karten derselben Farbe, eine fehlt noch. Das sind 9 Outs.', 'Four cards of the same suit with one still missing. That is 9 outs.') },
+    { k: 'flushdraw', t: P('Flush Draw', 'Flush draw'), d: P('Vier Karten derselben Farbe, eine fehlt noch. Das sind 9 Outs, in Short Deck 5.', 'Four cards of the same suit with one still missing. That is 9 outs, or 5 in short deck.') },
     { k: 'oesd', t: P('Open-Ended Straight Draw', 'Open-ended straight draw'), d: P('Vier Karten in Folge, zum Beispiel 5, 6, 7, 8. Oben und unten passt je ein Rang. Das sind 8 Outs.', 'Four cards in a row, for example 5, 6, 7, 8. One rank fits at the top and one at the bottom. That is 8 outs.') },
     { k: 'gutshot', t: P('Gutshot', 'Gutshot'), d: P('Eine Straße mit Lücke in der Mitte, zum Beispiel 5, 6, 8, 9. Nur ein Rang passt. Das sind 4 Outs.', 'A straight with a gap in the middle, for example 5, 6, 8, 9. Only one rank fits. That is 4 outs.') },
     { k: 'overcards', t: P('Overcards', 'Overcards'), d: P('Handkarten, die höher sind als alle Karten auf dem Board. Zwei Overcards haben 6 Outs auf das höchste Paar.', 'Hole cards higher than every card on the board. Two overcards have 6 outs to the top pair.') },
@@ -1069,10 +1133,10 @@ const WORDS = {
       'A rule-of-thumb formula by the poker player Bill Chen for two starting cards. The highest card counts: ace 10, king 8, queen 7, jack 6, otherwise half the face value. A pair doubles that, to at least 5. Matching suits add 2. Gaps between the ranks cost 1, 2, 4 or 5 points. If the cards are next to each other or one rank apart, and both below the queen, add 1. Half points are rounded up. The trainer calls 10 and more strong, 7 to 9 playable.') },
     { k: 'notation', t: P('Kurzschreibweise (AKs, A6o, 88)', 'Shorthand (AKs, A6o, 88)'), d: P('Starthände schreibt man mit zwei Zeichen für die Ränge: A Ass, K König, Q Dame, J Bube, T Zehn. Ein s dahinter heißt suited (beide Karten in einer Farbe), ein o heißt offsuit (zwei Farben). Bei einem Paar wie 88 steht nichts dahinter.',
       'Starting hands are written with two characters for the ranks: A ace, K king, Q queen, J jack, T ten. An s after them means suited (both cards of one suit), an o means offsuit (two suits). A pair such as 88 has nothing after it.') },
-    { k: 'backdoor', t: P('Backdoor (Runner-Runner)', 'Backdoor (runner-runner)'), d: P('Eine Hand, für die Turn und River beide passen müssen, zum Beispiel drei Herz nach dem Flop. Das klappt selten, bei drei Herz in etwa 4 von 100 Fällen.', 'A hand that needs both the turn and the river to fit, for example three hearts after the flop. It rarely works: with three hearts about 4 times in 100.') },
+    { k: 'backdoor', t: P('Backdoor (Runner-Runner)', 'Backdoor (runner-runner)'), d: P('Eine Hand, für die Turn und River beide passen müssen, zum Beispiel drei Herz nach dem Flop. Das klappt selten, bei drei Herz und 52 Karten in etwa 4 von 100 Fällen.', 'A hand that needs both the turn and the river to fit, for example three hearts after the flop. It rarely works: with three hearts and 52 cards about 4 times in 100.') },
     { k: 'madehand', t: P('Fertige Hand (Made Hand)', 'Made hand'), d: P('Eine Hand, die schon etwas ist, etwa ein Paar oder eine Straße. Das Gegenteil ist der Draw, dem noch eine Karte fehlt.', 'A hand that already is something, such as a pair or a straight. The opposite is a draw, which still needs a card.') },
     { k: 'cashgame', t: P('Cash Game', 'Cash game'), d: P('Jede Hand wird um das Geld gespielt, das auf dem Tisch liegt; hier ist es Spielgeld in Euro. Wer keine Chips mehr hat, kann nachkaufen. In einem Turnier wäre man dann ausgeschieden.', 'Every hand is played for the money on the table; here it is play money in euros. Whoever runs out of chips can buy more. In a tournament you would be out.') },
-    { k: 'shuffle', t: P('Mischen', 'Shuffling'), d: P('Vor jeder Hand wird das ganze Deck neu gemischt, mit den Zufallszahlen des Browsers. Jede Reihenfolge ist gleich wahrscheinlich, und keine Hand hängt von der vorigen ab. Zwei Asse bekommst du im Schnitt einmal in 221 Händen, irgendein Paar einmal in 17.', 'Before every hand the whole deck is shuffled afresh, using the browser’s random numbers. Every order is equally likely, and no hand depends on the one before. You get two aces about once in 221 hands, any pair once in 17.') }
+    { k: 'shuffle', t: P('Mischen', 'Shuffling'), d: P("Vor jeder Hand wird das ganze Deck neu gemischt, mit den Zufallszahlen des Browsers. Jede Reihenfolge ist gleich wahrscheinlich, und keine Hand hängt von der vorigen ab. Bei Texas Hold'em bekommst du zwei Asse im Schnitt einmal in 221 Händen, irgendein Paar einmal in 17.", "Before every hand the whole deck is shuffled afresh, using the browser’s random numbers. Every order is equally likely, and no hand depends on the one before. In Texas Hold'em you get two aces about once in 221 hands, any pair once in 17.") }
   ]
 };
 function pickWords(o, k) {

@@ -1,4 +1,4 @@
-POKER TRAINER – Website-Ordner (Stand 2026-12-17)
+POKER TRAINER – Website-Ordner (Stand 2026-12-18)
 
 STARTEN
   index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet.
@@ -29,6 +29,11 @@ GUT ZU WISSEN
   - Nur die Fragebox "Frag den Coach" fehlt hier: Sie braucht claude.ai.
   - Gemischt wird vor jeder Hand neu, mit den sicheren Zufallszahlen des Browsers
     (crypto.getRandomValues). Jede Reihenfolge der Karten ist gleich wahrscheinlich.
+  - Ein neues Spiel beginnt mit einer kurzen Startkarte, und zu Beginn jeder Hand werden die
+    Karten sichtbar ausgeteilt. Ein Klick oder eine Taste beendet beides; unter "Einstellungen"
+    lässt es sich abschalten. Wer im System "weniger Bewegung" gewählt hat, sieht keine fliegenden Karten.
+  - Wichtige Begriffe sind rot unterstrichen; ein Klick zeigt eine kurze Erklärung. Die Wörter und
+    ihre Formen stehen in js/texts.js unter "terms", die Erklärungen im Glossar darunter.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine

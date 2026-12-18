@@ -2,7 +2,7 @@
    Same page, same game logic as the single file; only the fonts come from the folder instead of Google,
    and the "ask the coach" box (which needs claude.ai) is left out. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.0.1';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.1.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -120,6 +120,11 @@ GUT ZU WISSEN
   - Nur die Fragebox "Frag den Coach" fehlt hier: Sie braucht claude.ai.
   - Gemischt wird vor jeder Hand neu, mit den sicheren Zufallszahlen des Browsers
     (crypto.getRandomValues). Jede Reihenfolge der Karten ist gleich wahrscheinlich.
+  - Ein neues Spiel beginnt mit einer kurzen Startkarte, und zu Beginn jeder Hand werden die
+    Karten sichtbar ausgeteilt. Ein Klick oder eine Taste beendet beides; unter "Einstellungen"
+    lässt es sich abschalten. Wer im System "weniger Bewegung" gewählt hat, sieht keine fliegenden Karten.
+  - Wichtige Begriffe sind rot unterstrichen; ein Klick zeigt eine kurze Erklärung. Die Wörter und
+    ihre Formen stehen in js/texts.js unter "terms", die Erklärungen im Glossar darunter.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
@@ -164,6 +169,11 @@ GOOD TO KNOW
   - Only the "Ask the coach" box is missing here: it needs claude.ai.
   - The deck is shuffled afresh before every hand, with the browser's secure random numbers
     (crypto.getRandomValues). Every order of the cards is equally likely.
+  - A new game opens with a short start card, and at the start of every hand the cards are dealt
+    out visibly. A click or a key ends both; it can be switched off under "Settings". Visitors who
+    asked their system for reduced motion see no flying cards.
+  - Key terms are underlined in red; a click shows a short explanation. The words and their forms
+    are in js/texts.js under "terms", the explanations in the glossary below them.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
@@ -192,7 +202,7 @@ FONTS
   await pg.goto('file://' + path.join(out, 'index.html')); await pg.waitForTimeout(500);
   await pg.addStyleTag({ content: '.toolbar, .steps, .foot { display: none !important } .table { max-width: 760px !important; margin-top: 2px !important }' });
   await pg.evaluate(() => {
-    SET.hint = false; SET.banter = 0; SET.n = 6; cleanSet(); applyStatic();
+    SET.hint = false; SET.banter = 0; SET.n = 6; SET.deal = false; dealSkip(); cleanSet(); applyStatic();      // no start card and no deal here: the picture shows a hand in play
     const good = () => peek() === 'hero' && G.phase === 'betting' && G.board.length === 3 && liveCount(G) >= 3 && legal(G, 0).toCall > 0 && analyzeOuts(G.variant, G.players[0].cards, G.board).strong >= 9;
     search: for (let game = 0; game < 3000; game++) {             // early hands of fresh games, so that the stacks look like a real evening
       newGame(); stopTimer();
