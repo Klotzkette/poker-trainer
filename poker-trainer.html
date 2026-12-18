@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Each hand is dealt out visibly. Beside your cards it shows the rule of 2 and 4, the exact odds and why; underlined poker terms explain themselves on a tap. A coach pictures what your cards can become. Step back, replay, restart; quiz, drills, rules, a table of hands and odds, a glossary. Optional eighties-style saloon music. German or English. Green felt table.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards shows what they can still become, with the helping cards marked in a picture of the deck. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules, glossary. Optional saloon music. German or English. Green felt table.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -23,6 +23,7 @@
   --coin-hi: #f3dd96; --coin: #cfa74e; --coin-lo: #8d6a17; --coin-ink: #3b2b07;
   --av0: #b08a2a; --av1: #8f2d3f; --av2: #2c5596; --av3: #bf5f1a; --av4: #4c5964; --av5: #a13b79; --av6: #1c7a76; --av7: #7d721f;
   --term-page: #b3261e; --term-felt: #ffa398; --term: var(--term-page);
+  --out1: #1b7548; --out2: #2a5db0; --out3: #7a3fa8; --out4: #b8560f; --out-ink: #ffffff;
   --glove: #f6f3ea; --glove-line: #a9a38f; --sleeve: #101a15;
   --bubble: #fffdf5; --bubble-ink: #1b1d20; --bubble-2: #6b6d63; --bubble-line: rgba(0, 0, 0, .13); --veil: rgba(6, 12, 9, .6);
   --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
@@ -33,7 +34,7 @@
   :root:not([data-theme="light"]) {
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
-    --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75;
+    --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
     --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
     color-scheme: dark;
@@ -42,7 +43,7 @@
 :root[data-theme="dark"] {
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
-  --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75;
+  --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
@@ -336,6 +337,10 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .dock.tight .l-long, .dock.tight .o-h, .dock.tight .o-w small, .dock.mini .o-w small { display: none; }
 .dock.tight .l-short { display: inline; }
 .dock.tight .o-t th, .dock.tight .o-t td { padding-right: 10px; }
+.dock.dense .dinfo { padding-inline: 10px; }      /* little room beside your cards: everything a little closer, so that the chance in words still fits */
+.dock.dense .odds { font-size: 12px; }
+.dock.dense .o-t th, .dock.dense .o-t td { padding-right: 8px; }
+.dock.dense .o-t td b, .dock.dense .o-w b { font-size: 14px; }
 .odds { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.3; color: var(--o-mute); }
 .odds p { margin: 0; }
 .odds .ct { font-size: 12px; }
@@ -349,6 +354,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .o-t td b, .o-w b { color: var(--o-num); font-size: 14.5px; font-weight: 700; }
 .o-w span { font-weight: 600; color: var(--o-ink); margin-right: 3px; }
 .o-w small { font-size: 11.5px; margin-left: 5px; white-space: nowrap; }
+.o-t .o-f, .o-wf { color: var(--o-ink); font-weight: 600; font-style: normal; }      /* the chance in words: "1 von 5" */
+.o-t thead .o-f { color: inherit; font-weight: 700; }
+.o-wf { margin-left: 3px; }
+.dock.nofq .o-f, .dock.nofq .o-wf { display: none; }
+.dock.nofq .o-t thead th:nth-last-child(2), .dock.nofq .o-t tbody td:nth-last-child(2) { padding-right: 0; }      /* the exact figure is the last column then (said so that it also holds in the panel) */
 /* under your cards, across the whole width: why the numbers are what they are */
 /* (no width of its own and then the full row: so its long line never pushes the columns of your corner apart) */
 .dwhy { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 2.76em; margin: 0; padding-inline: max(0px, calc((100% - 118ch) / 2)); font-size: 12.5px; line-height: 1.38; color: var(--ink-2); text-align: center; text-wrap: balance; }      /* room for two lines, so that your corner keeps its height from street to street */
@@ -363,12 +373,27 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .dock.stack .dinfo { grid-column: 1 / -1; justify-self: center; flex-direction: row; align-items: center; gap: 24px; margin-bottom: 2px; }
 .dock.stack .d-top { flex: 0 1 auto; min-width: 7em; max-width: 17em; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
 .dock.stack .odds { flex: none; flex-direction: row; align-items: center; gap: 24px; }
-.dock.stack .o-w { display: grid; justify-items: start; gap: 1px; }
-.dock.stack .o-w span { margin: 0; }
-.dock.stack .o-w small { margin: 0; }
+.dock.stack .o-w { display: grid; grid-template-columns: auto 1fr; justify-items: start; align-items: baseline; gap: 1px 6px; }
+.dock.stack .o-w span, .dock.stack .o-w small { grid-column: 1 / -1; margin: 0; }
 .dock.stack:not(.roomy) .o-w small { display: none; }
+.dock.stack .o-wf { margin: 0; }
+.dock.stack .hposs { bottom: -4px; }      /* the plate lies right under the cards there */
+.dock.stack .o-t tbody th { max-width: 10em; }      /* a long label takes two lines there, so that the plate keeps its room for the words */
+.dock.stack.tight .o-t tbody th { max-width: 7.5em; }
+.dock.stack.tight .dinfo, .dock.stack.tight .odds { gap: 16px; }
 .dinfo .qm { color: var(--o-mute); width: 14px; height: 14px; font-size: 9.5px; margin-left: 5px; }
 .dinfo .qm:hover { color: var(--o-ink); }
+.dock .hand { position: relative; }
+.dock .hand.can { cursor: pointer; }
+/* the little sign at your cards: a click on them shows what is possible */
+.hposs { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 2px 11px 2px 8px; border: 1px solid var(--plate-brass); border-radius: 99px;
+  background: var(--plate-b); color: var(--plate-brass); font: 700 11px/1.45 var(--font-body); white-space: nowrap; box-shadow: 0 2px 7px var(--drop); cursor: pointer; transition: background-color .12s ease, color .12s ease; }
+.hposs .ic { width: 12px; height: 12px; }
+.hposs:hover, .dock .hand.can:hover .hposs { background: var(--plate-brass); color: var(--plate-ink); }
+/* while your cards are being picked, and in the panel: a round sign at the corner, out of the way of the marks on the cards */
+.hposs.corner { left: auto; right: -10px; top: -9px; bottom: auto; translate: none; width: 23px; height: 23px; padding: 0; justify-content: center; background: var(--plate-brass); color: var(--plate-ink); }
+.hposs.corner span, .play .hold.panel .hposs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app.dealing .hposs { visibility: hidden; }
 .pick { border: 0; background: none; padding: 0; position: relative; border-radius: 8px; }
 .pick .card { transition: transform .12s ease; }
 .pick.on .card { transform: translateY(-14px); filter: brightness(.82); }
@@ -386,12 +411,12 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dinfo:empty { display: none; }
 .play .hold.panel .odds { grid-area: odds; margin-top: 4px; gap: 1px; font-size: 12px; }
 .play .hold.panel .dwhy { grid-area: why; min-height: 0; margin-top: 3px; padding-inline: 0; font-size: 12px; line-height: 1.32; text-align: left; text-wrap: pretty; }
-.play .hold.panel .odds:empty, .play .hold.panel .o-h, .play .hold.panel .o-w, .play .hold.panel .o-t thead { display: none; }
+.play .hold.panel .odds:empty, .play .hold.panel .o-h, .play .hold.panel .o-w { display: none; }
+.play .hold.panel .o-t thead th { font-size: 9.5px; letter-spacing: .07em; color: var(--muted); }
 .play .hold.panel .o-wm { display: inline; font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .play .hold.panel .dock:has(.hand.n4) .o-wm, .play .hold.panel .dock:has(.hand.n5) .o-wm { white-space: normal; }      /* little room beside four or five cards */
 .play .hold.panel .o-t { width: 100%; }
 .play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 0 8px 0 0; }
-.play .hold.panel .o-t td::before { content: attr(data-l) " "; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
 .play .hold.panel .o-t td b { font-size: 13px; }
 .play .hold.panel .dock .hand { grid-area: hand; gap: 4px; }
 .play .hold.panel .dock .hand.n4 { --hw: 40px; }
@@ -399,6 +424,8 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
 .play .hold.panel .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
 .play .hold.panel .dock .pick.on .card { transform: translateY(-7px); }
+.play .hold.panel .hposs { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; justify-content: center; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); box-shadow: 0 1px 3px var(--btn-shade); }
+.play .hold.panel .hposs:hover, .play .hold.panel .dock .hand.can:hover .hposs { background: var(--brass-hi); color: var(--brass-ink); }
 .play .hold.panel .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
 .play .hold.panel .dock .me .av { display: none; }
 .play .hold.panel .dock .me .who { flex-direction: row; align-items: baseline; gap: 7px; }
@@ -415,7 +442,7 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 
 .strip { display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r); padding: 9px 12px; font-size: 14px; }
 .strip span:first-child { min-width: 0; }
-.strip .go { color: var(--brass); font-weight: 700; white-space: nowrap; font-size: 13px; }
+.strip .sgo { color: var(--brass); font-weight: 700; white-space: nowrap; font-size: 13px; }
 
 /* ---------- what you can do: the line on top says where things stand and holds back, forward, once more ---------- */
 .actions { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 104px; box-shadow: var(--shadow); position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; transition: border-color .2s ease, box-shadow .2s ease; }
@@ -486,6 +513,9 @@ input[type="range"] { width: 100%; accent-color: var(--brass); margin: 0; min-he
 .c-what { font-size: 12.5px; color: var(--ink-2); border-left: 2px solid var(--line); padding-left: 8px; text-wrap: pretty; }
 .become h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .become h3 .link { font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.link.bc-more { color: var(--brass); font-weight: 700; font-size: inherit; white-space: nowrap; }      /* to the large view of the same list (a click on your cards opens it too) */
+.bc-f { margin-left: auto; padding-left: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.c-fq b { font-weight: 700; color: var(--ink); }
 .bc-leg { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 12px; color: var(--muted); }
 .bc-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .bc-leg i { width: 11px; height: 15px; border-radius: 2.5px; background: var(--card); border: 1px solid var(--card-line); }
@@ -572,6 +602,76 @@ table.toss tr.best td { color: var(--ink); }
 .q-item.ok .q-sol b { color: var(--good); }
 .q-item.no .q-sol b { color: var(--bad); }
 .q-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- the sheet "what is possible?" (a click on your cards) ---------- */
+dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
+.po-top { --pw: 46px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.po-top .scene { flex: 0 1 auto; gap: 12px 22px; padding: 12px 16px; }
+.po-top .scene .card { --w: var(--pw); }
+.po-slot { flex: none; width: var(--pw); aspect-ratio: 5 / 7; border-radius: calc(var(--pw) * .09); border: 1.5px dashed var(--felt-line); }
+.po-now { flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.po-now p { margin: 0; }
+.po-k, .po-sec h3 { margin: 0; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.po-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 34px; align-items: start; }
+.po-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.po-col.one { max-width: 640px; }
+.po-sec { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.po-sec p { margin: 0; }
+.po-bc, .po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.po-bc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; align-items: center; padding: 9px 0 9px; border-top: 1px dashed var(--line); }
+.po-rl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.po-rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
+.po-rh b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.15; }
+.po-rh span { font-size: 12.5px; color: var(--muted); }
+.po-bc li.now .po-rh span { color: var(--good); font-weight: 700; }
+.po-bc .bc-p .card { --w: 31px; }
+.po-rc { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.po-rc b { font-size: 19px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.po-rc span { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.po-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.po-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--brass-hi)); }
+.po-lad li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 10px; border-top: 1px dashed var(--line); color: var(--muted); }
+.po-lad li:first-child { border-top-color: transparent; }
+.po-lad li b { font-weight: 600; font-size: 14.5px; }
+.po-lad li.now { color: var(--ink); background: var(--surface-2); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
+.po-lad li.now + li { border-top-color: transparent; }
+.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
+.po-lad li.now > span { color: var(--good); font-weight: 700; font-size: 12.5px; }
+.po-lad li.now .bc-p { flex-basis: 100%; }
+.po-lad .bc-p .card { --w: 34px; }
+/* the whole deck, suit by suit: what helps is ringed and numbered, the rest is pale */
+.dkp { --dw: clamp(16px, calc((100vw - 98px) / 13), 28px); display: grid; grid-template-columns: repeat(13, var(--dw)); gap: 4px 3px; justify-content: start; padding: 3px 4px 4px 3px; }
+.dkp.short { grid-template-columns: repeat(9, var(--dw)); }
+.dkp .card { --w: var(--dw); box-shadow: 0 1px 2px var(--btn-shade); }
+.dkp .dkp-no, .dkp .dkp-gone { opacity: .3; box-shadow: none; }
+.dkp .dkp-gone::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 1.5px solid var(--card-ink); rotate: -32deg; }
+.dkp .dkp-mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
+.dkp .dkp-on { box-shadow: 0 0 0 2px var(--muted), 0 1px 2px var(--btn-shade); }
+.dkp .dkp-out, .dkp-key { --oc: var(--out1); }
+.dkp .g2, .dkp-key.g2 { --oc: var(--out2); } .dkp .g3, .dkp-key.g3 { --oc: var(--out3); } .dkp .g4, .dkp-key.g4 { --oc: var(--out4); }
+.dkp .dkp-out { box-shadow: 0 0 0 2.5px var(--oc), 0 2px 5px var(--btn-shade); }
+.dkp .dkp-out.side { box-shadow: none; outline: 2px dashed var(--oc); opacity: .8; }
+.dkp .dkp-out > i { position: absolute; right: -4px; bottom: -4px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/13px var(--font-body); text-align: center; }
+.dkp-lg { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.dkp-lg li { display: inline-flex; align-items: center; gap: 6px; }
+.dkp-lg small { font-size: 11.5px; color: var(--muted); }
+.dkp-key { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/1 var(--font-body); }
+.dkp-key.side { background: none; color: var(--oc); outline: 1.5px dashed var(--oc); }
+.dkp-key.mine, .dkp-key.on, .dkp-key.gone { width: 11px; height: 15px; border-radius: 2.5px; background: var(--card); border: 1px solid var(--card-line); }
+.dkp-key.mine { box-shadow: 0 0 0 1.5px var(--brass); } .dkp-key.on { box-shadow: 0 0 0 1.5px var(--muted); } .dkp-key.gone { opacity: .35; }
+.po-sum { font-size: 14.5px; }
+.po-sum b { font-size: 17px; font-variant-numeric: tabular-nums lining-nums; }
+.po-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.po-t th, .po-t td { padding: 7px 12px 2px 0; text-align: left; vertical-align: baseline; white-space: nowrap; font-weight: 500; }
+.po-t th:last-child, .po-t td:last-child { padding-right: 0; }
+.po-t thead th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-block: 0; }
+.po-t tbody th { white-space: normal; font-weight: 600; }
+.po-t td b { font-size: 16.5px; font-weight: 700; color: var(--brass); }
+.po-t .o-f { font-weight: 600; }
+.po-t .po-br td { padding: 0 0 5px; }
+.po-foot { border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 860px) { .po-cols { grid-template-columns: minmax(0, 1fr); } .po-col.one { max-width: none; } }
+@media (max-width: 640px) { .po-top { --pw: 38px; } .po-top .scene { padding: 10px 12px; } .po-rh b, .po-rc b { font-size: 17.5px; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -749,10 +849,9 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .play .hold.panel .dock .hlabel.tag { font-size: 12.5px; }
   .play .hold.panel .odds { margin-top: 0; align-self: center; font-size: 12.5px; }
   .play .hold.panel .o-t { width: auto; }
-  .play .hold.panel .o-t thead { display: table-header-group; }
+  .play .hold.panel .o-t thead th { font-size: 10.5px; letter-spacing: .1em; color: inherit; }
   .play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 1px 14px 1px 0; }
   .play .hold.panel .o-t th:last-child, .play .hold.panel .o-t td:last-child { padding-right: 0; }
-  .play .hold.panel .o-t td::before { content: none; }
   .play .hold.panel .o-t td b { font-size: 14px; }
 }
 @media (max-width: 1240px) { .toolbar .wide { display: none; } }
@@ -886,11 +985,10 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .toolbar .seg-lab { display: none; }
   .toolbar .seg button { padding-inline: 5px; }
   .play .hold.panel .dock .hand.n5 { --hw: 33px; gap: 2px; }
-  .play .hold.panel .o-t td::before { display: block; }      /* the heading over the number instead of before it */
 }
 @media (prefers-reduced-motion: reduce) {
   .card.deal, .card.up, .deck, .deck .card, .go, .go-bar b, .gtip, .bet, .say, .banner, .talk.in, .seat.turn .av, .me.turn .av, .seat.speaks .av { animation: none; }
-  .pick .card, .btn, .ibtn, .actions, .cat-name::after, .jk-opt { transition: none; }
+  .pick .card, .btn, .ibtn, .actions, .cat-name::after, .jk-opt, .hposs { transition: none; }
 }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -913,6 +1011,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M19.3 8.4A8 8 0 0 0 4.5 9.7M4.7 15.6a8 8 0 0 0 14.8-1.3M19.8 4.3v4.3h-4.3M4.2 19.7v-4.3h4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="h-under" viewBox="0 0 90 126"><path d="M4 126 10 96l48 8-6 22z" fill="var(--sleeve)"/><path d="M8.6 103 56.6 111" stroke="var(--plate-brass)" stroke-width="2.4" fill="none"/><path d="M13 100Q6 74 10 50q3-14 14-14l42 4q10 2 10 14l-2 34q-2 16-18 18z" fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"/></symbol>
   <symbol id="h-over" viewBox="0 0 90 126"><g fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"><rect x="-6" y="-21" width="12" height="42" rx="6" transform="translate(21 50) rotate(38)"/><rect x="62" y="30" width="15" height="10.5" rx="5.2"/><rect x="63" y="43" width="15" height="10.5" rx="5.2"/><rect x="63" y="56" width="15" height="10.5" rx="5.2"/><rect x="62" y="69" width="14" height="10" rx="5"/></g></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="6.3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.3 15.3l5.4 5.4" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></symbol>
   <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.2 18.2h5.6M10.2 21h3.6M12 3.2a6 6 0 0 0-3.7 10.7c.6.5 1 1.3 1 2.1h5.4c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -997,6 +1096,11 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
       <p class="c-small" data-t="aiNote"></p>
     </section>
   </div>
+</dialog>
+
+<dialog id="dlgPoss" class="poss-dlg" aria-labelledby="dlgPossT">
+  <div class="dlg-head"><h2 id="dlgPossT" data-t="poTitle"></h2><button type="button" class="btn primary" data-close data-t="tBack"></button></div>
+  <div class="dlg-body" id="possBody"></div>
 </dialog>
 
 <dialog id="dlgRef" class="wide-dlg" aria-labelledby="dlgRefT">
@@ -1223,6 +1327,50 @@ const WORDS = {
   bcDone: P('Alle fünf Karten liegen. Was du jetzt hast, bleibt.', 'All five cards are out. What you have now is final.'),
   bcShow: P('Zeigen', 'Show'), bcHide: P('Ausblenden', 'Hide'),
 
+  /* ---- a chance in words: "1 von 5" ---- */
+  fq: P((a, b) => `${a} von ${b}`, (a, b) => `${a} in ${b}`), fqAbout: P(s => `etwa ${s}`, s => `about ${s}`),
+  fqZero: P('nie', 'never'), fqNever: P('so gut wie nie', 'practically never'), fqAlways: P('fast immer', 'almost always'), fqSure: P('sicher', 'certain'),
+  odFreq: P('also etwa', 'roughly'), odFreqShort: P('etwa', 'about'), odRuleShort: P('Faustregel', 'Rule'), odOutsN: P(n => (n === 1 ? '1 Out' : `${n} Outs`), n => (n === 1 ? '1 out' : `${n} outs`)),
+  odWinAvg: P(fair => `Schnitt: ${fair}`, fair => `average: ${fair}`),
+  hitFreq: P((a, b) => (b ? `Also: mit der nächsten Karte ${a} Mal, bis zum River ${b} Mal.` : `Also: ${a} Mal.`), (a, b) => (b ? `So: with the next card ${a} times, by the river ${b} times.` : `So: ${a} times.`)),
+  eqFreq: P(f => `Das ist ${f} Mal.`, f => `That is ${f} times.`), eqNever: P('Du gewinnst so gut wie nie.', 'You practically never win.'), eqAlways: P('Du gewinnst so gut wie immer.', 'You win practically every time.'),
+  fqRarer: P(s => `seltener als ${s}`, s => `less often than ${s}`),
+
+  /* ---- the sheet "what is possible?", opened by a click on your cards ---- */
+  poTitle: P('Was ist möglich?', 'What is possible?'), poBtn: P('Was ist möglich?', "What's possible?"),
+  poBtnTip: P('Zeigt groß, was aus deinen Karten noch werden kann und wie oft', 'Shows at full size what your cards can still become, and how often'),
+  poCardsTip: P('Karten anklicken: Was ist möglich?', 'Click your cards: what is possible?'),
+  poBig: P('Groß ansehen', 'Full view'),
+  poCome: P(n => (n >= 5 ? 'Es kommen noch 5 Karten in die Mitte: erst der Flop (3 auf einmal), dann Turn und River.' : n === 2 ? 'Es kommen noch 2 Karten: Turn und River.' : n === 1 ? 'Es kommt noch 1 Karte: der River.' : 'Alle fünf Karten liegen. Was du jetzt hast, bleibt.'),
+    n => (n >= 5 ? 'Five shared cards are still to come: first the flop (3 at once), then the turn and the river.' : n === 2 ? 'Two cards are still to come: the turn and the river.' : n === 1 ? 'One card is still to come: the river.' : 'All five cards are out. What you have now is final.')),
+  poComeDraw: P(k => (k === 0 ? 'Du tauschst nichts (Stand Pat). Deine Hand bleibt, wie sie ist.' : k === 1 ? 'Du tauschst 1 Karte und bekommst 1 neue.' : `Du tauschst ${k} Karten und bekommst ${k} neue.`),
+    k => (k === 0 ? 'You swap nothing (stand pat). Your hand stays as it is.' : k === 1 ? 'You swap 1 card and get 1 new one.' : `You swap ${k} cards and get ${k} new ones.`)),
+  poDrawPlan: P('Das ist der Vorschlag des Coachs. Suchst du in der Tauschrunde selbst Karten aus, rechne ich mit deiner Auswahl.', "This is the coach's suggestion. If you pick cards yourself in the drawing round, I work with your choice."),
+  poDrawMine: P('Gerechnet mit den Karten, die du zum Tauschen ausgesucht hast.', 'Worked out with the cards you have picked to swap.'),
+  poDrawn: P('Dein Tausch ist vorbei. Was du jetzt hast, bleibt.', 'Your draw is done. What you have now is final.'),
+  poOut: P('Du bist aus dieser Hand ausgestiegen. Das waren deine Karten.', 'You have folded this hand. These were your cards.'),
+  poOver: P('Diese Hand ist vorbei. So standen deine Karten am Ende.', 'This hand is over. This is how your cards stood at the end.'),
+  poQuiz: P('Im Abfrage-Modus zeige ich das erst nach deiner Antwort. Die Frage steht beim Coach.', 'In quiz mode I show this only after your answer. The question is with the coach.'),
+  poKeep: P('Du behältst', 'You keep'), poDrop: P('Du tauschst', 'You swap'),
+  poMid: P('In der Mitte', 'On the table'),
+  poBecome: P('Das kann daraus werden', 'What it can become'),
+  poBecomeIntro: P('Die stärkste Hand steht oben. Rechts steht, wie oft du am Ende genau damit dastehst.', 'The strongest hand is at the top. On the right: how often you end up with exactly that.'),
+  poLadder: P('Wo deine Hand steht', 'Where your hand stands'),
+  poLadderIntro: P('Die Rangfolge von oben nach unten. Was über deiner Hand steht, schlägt dich. Was darunter steht, schlägst du.', 'The ranking from top to bottom. Whatever stands above your hand beats you. Whatever stands below it, you beat.'),
+  poHere: P('das hast du', 'this is yours'),
+  poHelp: P('Diese Karten helfen dir als Nächstes', 'The cards that help you next'),
+  poHelpPre: P(pair => (pair ? 'Diese Karten machen am Flop einen Drilling' : 'Diese Karten geben dir am Flop ein Paar'), pair => (pair ? 'The cards that make three of a kind on the flop' : 'The cards that give you a pair on the flop')),
+  poHelpDraw: P('Diese Karten verbessern dich beim Tausch', 'The cards that improve you in the draw'),
+  poHelpIntro: P('Das ganze Kartenspiel auf einen Blick. Farbig umrandet sind die Karten, die dir helfen. Blass sind alle, die nichts ändern.', 'The whole deck at a glance. The cards ringed in colour help you. The pale ones change nothing.'),
+  poHelpSum: P((o, u) => `<b>${o} von ${u}</b> Karten, die du nicht siehst, ${o === 1 ? 'hilft' : 'helfen'} dir.`, (o, u) => `<b>${o} of the ${u}</b> cards you cannot see ${o === 1 ? 'helps' : 'help'} you.`),
+  poLg: { mine: P('deine Karten', 'your cards'), board: P('liegen in der Mitte', 'on the table'), dead: P('gehen weg', 'will go'), deadDone: P('abgeworfen', 'thrown away'), rest: P('blass: hilft nicht', 'pale: no help'),
+    out: P((n, what) => `${n} × ${what}`, (n, what) => `${n} × ${what}`), side: P('nicht mitgezählt', 'not counted'), pairUp: P('Paar am Flop', 'a pair on the flop'), setUp: P('Drilling am Flop', 'three of a kind on the flop') },
+  poGridAria: P((o, u) => `Kartenbild: ${o} von ${u} unbekannten Karten helfen.`, (o, u) => `Picture of the deck: ${o} of ${u} unknown cards help.`),
+  poNum: P('So groß ist die Chance', 'How big the chance is'),
+  poNumNote: P('Gezählt sind hier nur Karten, die allein schon helfen. Wege, für die Turn und River beide passen müssen (Backdoor), zählt die Liste „Das kann daraus werden“ mit. Deshalb kann sie etwas höher liegen.', 'Only cards that help on their own are counted here. Ways that need both the turn and the river to fit (backdoor) are counted in the list “What it can become”. That is why it can come out a little higher.'),
+  poWin: P('Und gewinnst du damit?', 'And will you win with it?'),
+  poFoot: P('„1 von 5“ heißt: In fünf solchen Lagen klappt es im Schnitt einmal. Die Prozentzahl sagt dasselbe, nur genauer.', '"1 in 5" means: out of five such spots it works out once on average. The percentage says the same thing, only more precisely.'),
+
   /* ---- short explanations under the coach's headings ---- */
   what: {
     start: P('Die Karten, die nur du siehst (Hole Cards). Ihre Stärke entscheidet, ob du die Hand überhaupt spielst.', 'The cards only you can see (hole cards). Their strength decides whether you play the hand at all.'),
@@ -1271,6 +1419,8 @@ const WORDS = {
   tossNote: P('Jedes mögliche Kartenpaar ist gegen zufällige Gegnerkarten durchgespielt. Behalte das mit der höchsten Zahl.', 'Every possible pair of cards is played out against random opposing cards. Keep the one with the highest number.'),
   tossPre: P(n => `Du hast ${n} Karten, am Ende zählen nur zwei. Bewertet sind deine besten zwei. Welche das werden, entscheidest du nach dem Flop.`, n => `You hold ${n} cards, only two count in the end. The rating is for your best two. Which ones those are, you decide after the flop.`),
   bestTwo: P(c => `Gerechnet mit deinen besten zwei Karten: ${c}`, c => `Worked out with your best two cards: ${c}`),
+  poTossed: P((c, n) => `Du hast ${c} abgeworfen. ${n === 1 ? 'Die Karte kann' : 'Die Karten können'} nicht mehr kommen und ${n === 1 ? 'zählt' : 'zählen'} nicht zu den unbekannten.`,
+    (c, n) => `You threw ${c} away. ${n === 1 ? 'That card' : 'Those cards'} cannot come any more and ${n === 1 ? 'is' : 'are'} not counted among the unknown ones.`),
   shortNote: P('Short Deck: 36 Karten. Flush schlägt Full House, und jedes Out wiegt schwerer.', 'Short deck: 36 cards. A flush beats a full house, and every out weighs more.'),
   cDrawOdds: P(n => (n === 0 ? 'Ohne Tausch' : n === 1 ? 'Nach dem Tausch von 1 Karte' : `Nach dem Tausch von ${n} Karten`), n => (n === 0 ? 'Without a draw' : n === 1 ? 'After drawing 1 card' : `After drawing ${n} cards`)),
   omahaRule: P('Omaha: genau 2 eigene Karten plus genau 3 der offenen Karten in der Mitte (Board).', 'Omaha: exactly 2 of your cards plus exactly 3 of the shared cards in the middle (the board).'),
@@ -1487,8 +1637,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Bei deinen Karten stehen immer die Faustregel, die exakte Chance und darunter kurz, warum. Rot unterstrichene Begriffe kannst du antippen: Dann steht da, was sie bedeuten. Der Coach zeigt, was aus deinen Karten noch werden kann. „Pause“ erklärt die ganze Lage, „Zurück“ nimmt jeden Schritt zurück, „Neustart“ beginnt von vorn. Musik und die Sprüche der Gegner sind aus, bis du sie oben mit der Note und der Sprechblase einschaltest.',
-    'With your cards you always see the rule of thumb, the exact chance and, below them, briefly why. Terms underlined in red can be tapped: a short explanation appears. The coach shows what your cards can still become. “Pause” explains the whole situation, “Back” takes back any step, “Restart” begins again. Music and the opponents’ remarks stay off until you switch them on at the top with the note and the speech bubble.'),
+  hint: P('Neu: Klick auf deine Karten, dann siehst du groß, was daraus noch werden kann und wie oft. Jede Chance steht jetzt auch in Worten da, zum Beispiel „1 von 5“. Bei deinen Karten stehen wie bisher die Faustregel, die exakte Chance und darunter kurz, warum. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die ganze Lage, „Zurück“ nimmt jeden Schritt zurück. Musik und die Sprüche der Gegner sind aus, bis du sie oben einschaltest.',
+    'New: click your cards to see at full size what they can still become, and how often. Every chance is now given in words as well, for example “1 in 5”. With your cards you see, as before, the rule of thumb, the exact chance and, below them, briefly why. Terms underlined in red can be tapped. “Pause” explains the whole situation, “Back” takes back any step. Music and the opponents’ remarks stay off until you switch them on at the top.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -2137,6 +2287,7 @@ const WORDS = {
     { k: 'outs', t: P('Outs', 'Outs'), d: P('Unbekannte Karten, die deine Hand entscheidend verbessern. Beispiel mit 52 Karten: Du siehst vier Herz. Es gibt 13 Herz, also bleiben 9 Outs für den Flush. In Short Deck gibt es nur 9 Herz, dort bleiben 5.', 'Unknown cards that improve your hand decisively. Example with 52 cards: you see four hearts. There are 13 hearts, so 9 outs remain for the flush. Short deck has only 9 hearts, so 5 remain there.') },
     { k: 'rule24', t: P('Faustregel 2 und 4', 'Rule of 2 and 4'), d: P('Outs × 2 ergibt ungefähr die Trefferchance in Prozent für eine Karte. Outs × 4 gilt nach dem Flop, wenn noch zwei Karten kommen. Bei sehr vielen Outs schätzt × 4 zu hoch. In Short Deck mit nur 36 Karten sind es × 3 und × 6.', 'Outs × 2 is roughly your chance in percent to hit with one card. Outs × 4 applies after the flop, with two cards to come. With very many outs × 4 runs high. In short deck, with only 36 cards, it is × 3 and × 6.') },
     { k: 'exact', t: P('Exakte Wahrscheinlichkeit', 'Exact probability'), d: P("Eine Karte: Outs geteilt durch die unbekannten Karten, bei Texas Hold'em nach dem Turn also durch 46. Zwei Karten: 1 minus die Chance, zweimal danebenzuliegen. Karten in fremden Händen zählen als unbekannt, weil du sie nicht siehst.", "One card: outs divided by the unknown cards, so by 46 after the turn in Texas Hold'em. Two cards: 1 minus the chance of missing twice. Cards in other players' hands count as unknown because you cannot see them.") },
+    { k: 'freq', t: P('„1 von 5“ (Chance in Worten)', '"1 in 5" (a chance in words)'), d: P('Dieselbe Chance, anders gesagt: 20 % heißt, dass es in 5 solchen Lagen im Schnitt einmal klappt. Der Trainer nimmt dafür den nächsten einfachen Bruch, zum Beispiel „1 von 3“ für 35 %. Zum Rechnen nimmst du die Prozentzahl, zum Einschätzen den Bruch.', 'The same chance, said differently: 20% means that out of 5 such spots it works out once on average. The trainer takes the nearest simple fraction, for example "1 in 3" for 35%. Use the percentage for sums and the fraction to get a feeling for it.') },
     { k: 'potodds', t: P('Pot Odds', 'Pot odds'), d: P('Der Preis eines Calls im Verhältnis zum Pot: Call ÷ (Pot + Call). Ist deine Trefferchance größer als diese Zahl, lohnt sich der Call rechnerisch.', 'The price of a call compared with the pot: call ÷ (pot + call). If your chance to hit is bigger than that number, the call pays off on the numbers.') },
     { k: 'equity', t: P('Equity (Gewinnchance)', 'Equity (chance to win)'), d: P('Wie oft du gewinnen würdest, wenn die Hand sehr oft zu Ende gespielt würde. Der Trainer simuliert das gegen zufällige Gegnerkarten.', 'How often you would win if the hand were played out many times. The trainer simulates this against random opposing cards.') },
     { k: 'position', t: P('Position', 'Position'), d: P('Dein Platz relativ zum Button. Spät (Button, Cutoff): Du siehst erst, was die anderen tun. Früh: Du musst zuerst handeln, also nur starke Hände spielen.', 'Your seat relative to the button. Late (button, cutoff): you get to see what the others do first. Early: you must act first, so play strong hands only.') },
@@ -2421,6 +2572,21 @@ function hitProb(outs, unseen, cards) {
 // Rule of 2 and 4: outs x 2 for every card still to come, so x 2 for one card, x 4 for two, x 6 for the three of the flop.
 // Result in percent. With the short deck of 36 cards every out weighs more: outs x 3 a card.
 function ruleOfThumb(outs, cards, deck) { return outs * Math.max(1, cards | 0) * (deck === 36 ? 3 : 2); }
+/* A chance said as "a of b": 0.19 is about 1 of 5, 0.35 about 1 of 3, 0.43 about 2 of 5, 0.85 about 5 of 6.
+   For telling, not for reckoning: the simple fraction that is nearest (measured on the odds, so that 2 % and 4 % are told apart
+   as carefully as 40 % and 60 %). Returns { a, b }; a = 0: practically never, a = b: practically always (or certain). */
+const FREQ_N = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+const FREQ_MID = [[2, 5], [3, 10], [3, 5], [2, 3], [7, 10], [3, 4], [4, 5], [5, 6], [9, 10], [14, 15], [19, 20], [29, 30], [49, 50], [99, 100]];
+function freqOf(p) {
+  if (!(p > 0.000007)) return { a: 0, b: 1 };
+  if (p >= 0.993) return { a: 1, b: 1 };
+  const lg = x => Math.log(x / (1 - x)), want = lg(p);
+  let best = null, err = Infinity;
+  const tryIt = (a, b) => { const e = Math.abs(lg(a / b) - want); if (e < err - 1e-9) { err = e; best = { a, b }; } };
+  for (const n of FREQ_N) tryIt(1, n);
+  for (const f of FREQ_MID) tryIt(f[0], f[1]);
+  return best;
+}
 /* Before the flop, with two own cards: the cards you cannot see that would pair one of them, or make three of a kind
    out of a pair in hand. `dead` are further cards you know are gone (thrown away, or own cards that will not count). */
 function flopOuts(hole, dead, deckSize) {
@@ -2428,16 +2594,24 @@ function flopOuts(hole, dead, deckSize) {
   if (dead) for (const c of dead) if ((c >> 2) === (hole[0] >> 2) || (c >> 2) === (hole[1] >> 2)) outs--;
   return { pair, outs: Math.max(0, outs), unseen: deckSize - 2 - (dead ? dead.length : 0) };
 }
+/* the same outs as cards, for drawing them: every card of the rank of one of your two that you cannot see */
+function flopOutCards(hole, dead) {
+  const gone = new Set(hole.concat(dead || [])), out = [];
+  for (let c = 51; c >= 0; c--) if (!gone.has(c) && ((c >> 2) === (hole[0] >> 2) || (c >> 2) === (hole[1] >> 2))) out.push(c);
+  return out;
+}
 
 /* Which unseen cards improve the hand on the next card?
    A card counts as an out when it lifts the player's hand category by more than it lifts the board alone
    (a board pair helps everybody, so it is no out). A new pair only counts as top pair (overcard), and only
-   when there is no better draw: next to a flush or straight draw it is listed under `side`, not counted. */
-function analyzeOuts(variant, hole, board) {
+   when there is no better draw: next to a flush or straight draw it is listed under `side`, not counted.
+   `dead`: further cards you know are gone (own cards that will be thrown away): they cannot come, and you do not divide by them. */
+function analyzeOuts(variant, hole, board, dead) {
   const V = rulesOf(variant), short = V.deck === 36;
   const known = new Uint8Array(52); let nk = 0;
   for (const c of hole) { known[c] = 1; nk++; }
   for (const c of board) { known[c] = 1; nk++; }
+  if (dead) for (const c of dead) if (!known[c]) { known[c] = 1; nk++; }
   const score = handScore(variant, hole, board), cat = score >> 20;      // cat: the place in the ranking (see evalCards)
   const toCome = V.board ? 5 - board.length : 0;
   const res = { score, cat: catId(variant, score), toCome, unseen: V.deck - nk, deck: V.deck, groups: [], side: [], total: 0, strong: 0 };
@@ -2471,26 +2645,27 @@ function analyzeOuts(variant, hole, board) {
    `dead`: cards known to be gone. `track`, if given, collects for every kind the best finishing cards found (Omaha examples). */
 function finalKinds(variant, hole, board, dead, iters, rng, track) {
   const V = rulesOf(variant), short = V.deck === 36, bl = board.length, toCome = Math.max(0, 5 - bl), by = new Array(9).fill(0);
+  let royal = 0; const isRoyal = (k, sc) => k === 8 && ((sc >> 16) & 15) === 12;      // a straight flush up to the ace
   const used = new Uint8Array(52);
   for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
   const deck = []; for (let c = short ? 16 : 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, full = board.slice(); while (full.length < 5) full.push(0);
   let n = 0;
   const count = (a, b) => {
-    const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++;
+    const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     if (track && (!track[k] || sc > track[k].score)) track[k] = { score: sc, add: b === undefined ? [a] : [a, b] };
   };
-  if (toCome === 0) { by[catId(variant, handScore(variant, hole, board))]++; n = 1; }
+  if (toCome === 0) { const sc = handScore(variant, hole, board), k = catId(variant, sc); by[k]++; n = 1; if (isRoyal(k, sc)) royal++; }
   else if (toCome === 1) for (let i = 0; i < U; i++) { full[4] = deck[i]; count(deck[i]); }
   else if (toCome === 2) for (let i = 0; i < U; i++) for (let j = i + 1; j < U; j++) { full[3] = deck[i]; full[4] = deck[j]; count(deck[i], deck[j]); }
   else {
     const R = rng || Math.random, N = iters || 20000;
     for (let it = 0; it < N; it++) {
       for (let i = 0; i < toCome; i++) { const j = i + ((R() * (U - i)) | 0); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; full[bl + i] = deck[i]; }
-      by[catId(variant, handScore(variant, hole, full))]++; n++;
+      const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     }
   }
-  return { by: by.map(x => x / n), n, exact: toCome <= 2, toCome, unseen: U };
+  return { by: by.map(x => x / n), royal: royal / n, n, exact: toCome <= 2, toCome, unseen: U };
 }
 function straightWindows(short) {            // every run of five ranks, best first: [highest rank, the five ranks from low to high]
   const w = [];
@@ -2500,19 +2675,25 @@ function straightWindows(short) {            // every run of five ranks, best fi
 }
 /* One way to a hand of this kind, drawn as a row of cards: { c } is a card that is already there, { r, s } one that is
    still missing (r = -1: any rank, s = -1: any suit). `alts`: other single cards that would do just as well.
-   `miss`: how many cards are missing. null when more are missing than are still to come.
+   `miss`: how many cards are missing. null when more are missing than are still to come, or when no way is left.
+   `dead`: cards that cannot come any more (your own cards that are thrown away or swapped): no picture asks for one of them.
    For games in which the best five of all cards count (not Omaha). */
-function wayTo(kind, hole, board, short, toCome) {
+function wayTo(kind, hole, board, short, toCome, dead) {
   const mine = new Uint8Array(52); for (const c of hole) mine[c] = 1;
+  const gone = new Uint8Array(52), goneR = new Array(13).fill(0), goneS = [0, 0, 0, 0];
+  if (dead) for (const c of dead) if (!gone[c]) { gone[c] = 1; goneR[c >> 2]++; goneS[c & 3]++; }
   const pref = (a, b) => (mine[b] - mine[a]) || (b - a);                   // own cards first, then the higher one
   const byRank = [], bySuit = [[], [], [], []];
   for (let r = 0; r < 13; r++) byRank.push([]);
   for (const c of hole.concat(board).sort(pref)) { byRank[c >> 2].push(c); bySuit[c & 3].push(c); }
   const cnt = r => (r === undefined ? 0 : byRank[r].length), ownIn = r => (cnt(r) && mine[byRank[r][0]] ? 1 : 0);
+  const left = r => (short && r < 4 ? 0 : 4 - cnt(r) - goneR[r]);          // how many cards of this rank can still come
+  const leftS = su => (short ? 9 : 13) - bySuit[su].length - goneS[su];    // and how many of this suit
   const ranks = []; for (let r = 12; r >= 0; r--) if (cnt(r)) ranks.push(r);
   ranks.sort((a, b) => (cnt(b) - cnt(a)) || (ownIn(b) - ownIn(a)) || (b - a));
   const singles = ranks.filter(r => cnt(r) === 1).sort((a, b) => (ownIn(b) - ownIn(a)) || (b - a));
-  const r1 = ranks[0], r2 = ranks[1], C = c => ({ c }), any = r => ({ r, s: -1 }), free = () => ({ r: -1, s: -1 });
+  const open = singles.filter(r => left(r) > 0);                           // single cards that can still be paired
+  const r1 = ranks[0], C = c => ({ c }), any = r => ({ r, s: -1 }), free = () => ({ r: -1, s: -1 });
   const ok = (miss, pic, alts, eg) => (miss <= toCome ? { miss, pic, alts: alts || [], eg: !!eg && miss > 0 } : null);
   const same = (r, n, max) => { const have = Math.min(max, cnt(r)), pic = byRank[r].slice(0, have).map(C); for (let i = have; i < max; i++) pic.push(any(r)); return pic; };
   if (r1 === undefined) return null;
@@ -2520,32 +2701,41 @@ function wayTo(kind, hole, board, short, toCome) {
     case 0: return ok(0, hole.slice().sort((a, b) => b - a).map(C));
     case 1: {
       if (cnt(r1) >= 2) return ok(0, byRank[r1].slice(0, 2).map(C));
-      const s = singles.slice(0, 2);
-      return ok(1, s.map(r => C(byRank[r][0])).concat([any(s[0])]), s.slice(1).map(any), singles.length > 2);
+      const s = open.slice(0, 2);
+      if (!s.length) return ok(2, [free(), free()], [], true);              // none of your cards can be paired any more: two new cards of one rank
+      return ok(1, s.map(r => C(byRank[r][0])).concat([any(s[0])]), s.slice(1).map(any), open.length > 2);
     }
     case 2: {
       const pairs = ranks.filter(r => cnt(r) >= 2);
       if (pairs.length >= 2) return ok(0, byRank[pairs[0]].slice(0, 2).concat(byRank[pairs[1]].slice(0, 2)).map(C));
       if (pairs.length === 1) {
-        const pic = byRank[pairs[0]].slice(0, 2).map(C), s = singles.slice(0, 2);
+        const pic = byRank[pairs[0]].slice(0, 2).map(C), s = open.slice(0, 2);
         if (!s.length) return ok(2, pic.concat([free(), free()]));
-        return ok(1, pic.concat(s.map(r => C(byRank[r][0])), [any(s[0])]), s.slice(1).map(any), singles.length > 2);
+        return ok(1, pic.concat(s.map(r => C(byRank[r][0])), [any(s[0])]), s.slice(1).map(any), open.length > 2);
       }
-      if (singles.length < 2) return null;
-      return ok(2, [C(byRank[singles[0]][0]), any(singles[0]), C(byRank[singles[1]][0]), any(singles[1])], [], true);
+      if (open.length < 2) return null;
+      return ok(2, [C(byRank[open[0]][0]), any(open[0]), C(byRank[open[1]][0]), any(open[1])], [], true);
     }
-    case 3: return ok(Math.max(0, 3 - cnt(r1)), same(r1, 0, 3), [], cnt(r1) < 2 && ranks.length > 1);
-    case 7: return ok(Math.max(0, 4 - cnt(r1)), same(r1, 0, 4), [], ranks.filter(r => cnt(r) === cnt(r1)).length > 1);
-    case 6: {
-      const n1 = Math.min(3, cnt(r1)), pic = same(r1, 0, 3);
-      if (r2 === undefined) return ok(3 - n1 + 2, pic.concat([free(), free()]));
-      const n2 = Math.min(2, cnt(r2)), miss = 3 - n1 + 2 - n2;
-      const alts = miss !== 1 ? [] : n1 === 2 ? [any(r2)] : singles.filter(r => r !== r2).slice(0, 1).map(any);
-      return ok(miss, pic.concat(same(r2, 0, 2)), alts, miss > 1 || (n1 === 3 && singles.length > 2));
+    case 3: {                                                               // the first rank that can still become three of a kind
+      const r = ranks.find(x => left(x) >= 3 - Math.min(3, cnt(x)));
+      return r === undefined ? null : ok(Math.max(0, 3 - cnt(r)), same(r, 0, 3), [], cnt(r) < 2 && ranks.length > 1);
     }
-    case 5: {
-      let bs = -1;
-      for (let s = 0; s < 4; s++) if (bySuit[s].length && (bs < 0 || bySuit[s].length > bySuit[bs].length || (bySuit[s].length === bySuit[bs].length && pref(bySuit[s][0], bySuit[bs][0]) < 0))) bs = s;
+    case 7: {
+      const r = ranks.find(x => left(x) >= 4 - cnt(x));
+      return r === undefined ? null : ok(Math.max(0, 4 - cnt(r)), same(r, 0, 4), [], ranks.filter(x => cnt(x) === cnt(r)).length > 1);
+    }
+    case 6: {                                                               // a rank for the three and a rank for the pair, both still to be had, with the fewest cards missing
+      const canT = x => left(x) >= 3 - Math.min(3, cnt(x)), canP = x => left(x) >= 2 - Math.min(2, cnt(x));
+      let best = null;
+      for (const a of ranks) { if (!canT(a)) continue; for (const b of ranks) { if (b === a || !canP(b)) continue; const miss = 3 - Math.min(3, cnt(a)) + 2 - Math.min(2, cnt(b)); if (!best || miss < best.miss) best = { a, b, miss }; } }
+      if (!best) { const a = ranks.find(canT); return a === undefined ? null : ok(3 - Math.min(3, cnt(a)) + 2, same(a, 0, 3).concat([free(), free()])); }
+      const n1 = Math.min(3, cnt(best.a));
+      const alts = best.miss !== 1 ? [] : n1 === 2 ? (canT(best.b) ? [any(best.b)] : []) : open.filter(r => r !== best.b).slice(0, 1).map(any);
+      return ok(best.miss, same(best.a, 0, 3).concat(same(best.b, 0, 2)), alts, best.miss > 1 || (n1 === 3 && open.length > 2));
+    }
+    case 5: {                                                               // the suit you hold most of, if enough of it can still come
+      const suits = [0, 1, 2, 3].filter(su => bySuit[su].length).sort((x, y) => (bySuit[y].length - bySuit[x].length) || pref(bySuit[x][0], bySuit[y][0]));
+      const bs = suits.find(su => leftS(su) >= 5 - Math.min(5, bySuit[su].length)); if (bs === undefined) return null;
       const have = Math.min(5, bySuit[bs].length), pic = bySuit[bs].slice(0, have).map(C);
       for (let i = have; i < 5; i++) pic.push({ r: -1, s: bs });
       return ok(5 - have, pic, [], bySuit.filter(x => x.length === bySuit[bs].length).length > 1);
@@ -2554,6 +2744,7 @@ function wayTo(kind, hole, board, short, toCome) {
       const cand = [];
       for (const s of (kind === 8 ? [0, 1, 2, 3] : [-1])) for (const [hi, w] of straightWindows(short)) {
         const got = w.map(r => { const cs = s < 0 ? byRank[r] : byRank[r].filter(c => (c & 3) === s); return cs.length ? cs[0] : -1; });
+        if (w.some((r, i) => got[i] < 0 && (s < 0 ? left(r) < 1 : gone[r * 4 + s]))) continue;        // a card it needs is gone
         const n = got.filter(c => c >= 0).length, own = got.filter(c => c >= 0 && mine[c]).length;
         if (n) cand.push({ key: n * 1000 + own * 100 + hi, hi, w, got, s, n });       // most cards first, then most of your own, then the higher run
       }
@@ -2569,14 +2760,27 @@ function wayTo(kind, hole, board, short, toCome) {
   }
   return null;
 }
+/* Omaha before the flop, where the numbers come from a small number of random boards and nothing is drawn: can four of a kind or a
+   straight flush come at all? (The other kinds are frequent enough to be hit whenever they can come.) Exactly two of your cards and
+   three from the table count. Four of a kind: you hold one or two cards of a rank and all its others are still out (with three of a rank
+   in your hand the fourth alone cannot do it). A straight flush: a run of five in one suit of which you hold exactly two, because the
+   other three must come from the table and cannot if one of them is in your hand. */
+function omahaCan(kind, hole, dead) {
+  const mine = new Uint8Array(52), off = new Uint8Array(52); for (const c of hole) mine[c] = 1; if (dead) for (const c of dead) off[c] = 1;
+  if (kind === 7) { for (let r = 0; r < 13; r++) { let n = 0, d = 0; for (let s = 0; s < 4; s++) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n >= 1 && n <= 2 && d === 0) return true; } return false; }
+  if (kind === 8) { for (let s = 0; s < 4; s++) for (const w of straightWindows(false)) { let n = 0, d = 0; for (const r of w[1]) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n === 2 && d === 0) return true; } return false; }
+  return false;
+}
 /* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
    A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (single cards that
-   make it on the next card), eg (the picture is one example), royal }. gone: kinds above the present one that can no longer come. */
+   make it on the next card), eg (the picture is one example), royal (the only straight flush that can still come is the royal flush) }.
+   gone: kinds above the present one that can no longer come. */
 function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
   const track = two && board.length >= 3 ? [] : null;
   const fk = finalKinds(variant, hole, board, dead, iters, rng, track);
-  const cur = two && board.length < 3 ? 0 : catId(variant, handScore(variant, hole, board));
+  // Omaha before the flop: no hand of five exists yet. What you are sure of is a pair if two of your cards match (those two count, whatever comes), else nothing
+  const cur = two && board.length < 3 ? (hole.some((c, i) => hole.some((d, j) => j > i && (c >> 2) === (d >> 2))) ? 1 : 0) : catId(variant, handScore(variant, hole, board));
   const fit = new Array(9).fill(0), eg1 = [];
   if (toCome >= 1 && board.length >= 3) {
     const used = new Uint8Array(52);
@@ -2591,12 +2795,13 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
   }
   const rows = [], gone = [], K = new Uint8Array(52);
   for (const c of hole) K[c] = 1; for (const c of board) K[c] = 1;
+  const bestOf = pic => evalCards(pic.map(x => (x.c !== undefined ? x.c : x.r * 4 + x.s)), short);       // the five cards of an Omaha example
   const sw = k => (short ? (k === 5 ? 6 : k === 6 ? 5 : k) : k);            // short deck: a flush stands above a full house
   for (let st = 8; st >= 0; st--) {
     const kind = sw(st), p = fk.by[kind], now = kind === cur;
     if (st < sw(cur)) continue;
     let way = null, eg = false;
-    if (!two) way = wayTo(kind, hole, board, short, toCome);
+    if (!two) way = wayTo(kind, hole, board, short, toCome, dead);
     else if (board.length >= 3) {                                          // Omaha: one example found by trying the cards out
       const ex = now ? { add: [] } : (eg1[kind] || (track && track[kind] && toCome === 2 ? track[kind] : null));
       if (ex && (now || p > 0)) {
@@ -2604,21 +2809,59 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
         way = { miss: ex.add.length, pic: five.map(c => (K[c] ? { c } : { r: c >> 2, s: c & 3 })), alts: [] }; eg = ex.add.length > 0;
       }
     }
-    if (p <= 0 && !now) { if (fk.exact || !way) { if (fk.exact) gone.push(kind); continue; } }
-    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg), royal: !!(way && way.royal) };
+    // Counted exactly, nothing means gone. An estimate (before the flop) that never hit a kind proves nothing: with five cards still to come every
+    // kind from the present one up can come, if need be from the table alone; in Omaha, where exactly two of your cards count, omahaCan says whether it can
+    if (p <= 0 && !now) { if (fk.exact || (two && !omahaCan(kind, hole, dead))) { if (fk.exact) gone.push(kind); continue; } }
+    // "Royal Flush" heads the row only where it is counted exactly and every straight flush that can still come is the royal one. Otherwise
+    // (also before the flop, where the number is an estimate over all straight flushes) the row is a straight flush; a royal picture is then one example
+    const top = kind === 8 && !!way && (two ? ((bestOf(way.pic) >> 16) & 15) === 12 : !!way.royal);
+    const royal = top && fk.exact && fk.royal > 0 && fk.royal >= p - 1e-12;
+    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
     if (way && way.miss === 1) row.fit = fit[kind];
     if (now && way) row.miss = 0;
     rows.push(row);
   }
   return { toCome, exact: fk.exact, n: fk.n, cur, rows, gone, unseen: fk.unseen };
 }
+/* Five Card Draw: what the cards you keep can become once the new ones have come. The same rows as becomeInfo gives, strongest first,
+   with the numbers of drawOdds (`od`, if it is at hand already). `help`: with one new card, the single cards that lift the hand above
+   what you hold now, by the kind they make ([{ cat, cards }], strongest first). */
+function drawBecome(cards, discardIdx, od) {
+  const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length, drop = discardIdx.map(i => cards[i]);
+  od = od || drawOdds(cards, discardIdx);
+  const fit = new Array(9).fill(0), by = {};
+  if (k === 1) {
+    const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
+    const h = keep.concat([0]);
+    for (let c = 51; c >= 0; c--) {
+      if (used[c]) continue;
+      h[h.length - 1] = c; const kind = evalCards(h) >> 20;
+      fit[kind]++; if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
+    }
+  }
+  const rows = []; let cur = -1;
+  for (let kind = 8; kind >= 0; kind--) {
+    const p = od.byCat[kind], way = keep.length ? wayTo(kind, keep, [], false, k, drop) : null;      // the cards you swap cannot come back: no picture asks for one
+    // Counted exactly, nothing means it cannot come. Estimated from random draws (four or five new cards), a kind that no draw hit stays in the
+    // list as long as it can come; its share is then below what the estimate can show. Five new cards: every kind can come. Four: a straight, a flush,
+    // a full house and a straight flush need the card you keep (wayTo knows whether a way is left); the others can come from the new cards alone
+    if (!(p > 0) && (od.exact || (keep.length > 0 && !way && kind !== 7 && kind > 3))) continue;
+    const now = p > 0 && cur < 0 && !!way && way.miss === 0;
+    if (now) cur = kind;
+    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
+      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
+  }
+  const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });
+  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: 52 - cards.length, keep, drop, help };
+}
 
 /* Monte Carlo: how often does this hand win at showdown against nOpp random hands? (ties count as a share)
-   The others hold as many cards as you do. `rng` lets the computer players draw from the game's own numbers. */
-function simEquity(variant, hole, board, nOpp, iters, rng) {
+   The others hold as many cards as you do. `rng` lets the computer players draw from the game's own numbers.
+   `dead`: cards you know are gone (your own, thrown away or swapped): nobody is dealt them. */
+function simEquity(variant, hole, board, nOpp, iters, rng, dead) {
   const V = rulesOf(variant), hs = hole.length, R = rng || Math.random;
   const used = new Uint8Array(52);
-  for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1;
+  for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
   const deck = []; for (let c = V.deck === 36 ? 16 : 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, bl = board.length, toCome = V.board ? 5 - bl : 0;
   while (toCome + nOpp * hs > U) nOpp--;
@@ -2740,25 +2983,26 @@ function drawStrength(cards) {
 function drawOdds(cards, discardIdx) {
   const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length;
   const cur = evalCards(cards) >> 20, by = new Array(9).fill(0);
-  if (k === 0) { by[cur] = 1; return { n: 1, exact: true, byCat: by, improve: 0, cur, outs: 0 }; }
+  const royalOf = sc => ((sc >> 20) === 8 && ((sc >> 16) & 15) === 12 ? 1 : 0); let royal = 0;
+  if (k === 0) { by[cur] = 1; return { n: 1, exact: true, byCat: by, royal: royalOf(evalCards(cards)), improve: 0, cur, outs: 0 }; }
   const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
   const deck = []; for (let c = 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, h = keep.slice(); for (let i = 0; i < k; i++) h.push(0);
   const base = keep.length; let n = 0;
   if (k <= 3) {
     const rec = (start, depth) => {
-      if (depth === k) { by[evalCards(h) >> 20]++; n++; return; }
+      if (depth === k) { const sc = evalCards(h); by[sc >> 20]++; royal += royalOf(sc); n++; return; }
       for (let i = start; i < U; i++) { h[base + depth] = deck[i]; rec(i + 1, depth + 1); }
     };
     rec(0, 0);
   } else {
     for (n = 0; n < 40000; n++) {
       for (let i = 0; i < k; i++) { const j = i + ((Math.random() * (U - i)) | 0); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; h[base + i] = deck[i]; }
-      by[evalCards(h) >> 20]++;
+      const sc = evalCards(h); by[sc >> 20]++; royal += royalOf(sc);
     }
   }
   let imp = 0; for (let c = cur + 1; c < 9; c++) imp += by[c];
-  return { n, exact: k <= 3, byCat: by.map(x => x / n), improve: imp / n, cur, outs: k === 1 ? imp : 0 };
+  return { n, exact: k <= 3, byCat: by.map(x => x / n), royal: royal / n, improve: imp / n, cur, outs: k === 1 ? imp : 0 };
 }
 
 function startInfo(variant, cards) {
@@ -2773,8 +3017,8 @@ function startInfo(variant, cards) {
 function tossPlan(variant, hole, board, nOpp, iters, rng) {
   const opts = [];
   for (const h of PAIRS[hole.length]) {
-    const cards = [hole[h[0]], hole[h[1]]];
-    opts.push({ keep: h, cards, eq: simEquity(variant, cards, board, Math.max(1, nOpp), iters, rng), score: handScore(variant, cards, board) });
+    const cards = [hole[h[0]], hole[h[1]]], out = hole.filter((c, k) => k !== h[0] && k !== h[1]);      // the cards that go with this choice cannot come back
+    opts.push({ keep: h, cards, eq: simEquity(variant, cards, board, Math.max(1, nOpp), iters, rng, out), score: handScore(variant, cards, board) });
   }
   opts.sort((x, y) => (y.eq - x.eq) || (y.score - x.score));
   const keep = opts[0].keep, discard = [];
@@ -2798,7 +3042,7 @@ const BOTS = [
 ];
 function mkPlayer(id, name, hero, stack, style) {
   return { id, name, hero, stack, style, buyins: 1, extra: 0, cards: [], folded: false, allIn: false, bet: 0, total: 0, acted: false,
-    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0 };
+    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [] };     // gone: own cards thrown away or swapped in this hand
 }
 /* cfg: variant, n, sb, bb, buyin, heroName, and optionally level (0 easy, 1 medium, 2 hard) and seed. */
 function createGame(cfg) {
@@ -2837,7 +3081,7 @@ function startHand(G) {
   G.handNo++; G.board = []; G.result = null; G.street = 0; G.raises = 0; G.drawIdx = -1; G.drawQueue = []; G.tossed = false; G.pfr = -1; G.tick = 0;
   for (const p of P) {
     p.cards = []; p.folded = false; p.allIn = false; p.bet = 0; p.total = 0; p.acted = false; p.last = ''; p.lastAmt = 0;
-    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0;
+    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = [];
   }
   G.button = (G.button + 1) % n;
   if (G.fair) { G.rs = rand32() | 0; G.deck = fairShuffle(freshDeck(V.deck)); }   // a new hand owes nothing to the one before
@@ -2981,6 +3225,7 @@ function doToss(G, i, discardIdx) {
   const p = G.players[i], need = rulesOf(G.variant).toss, idx = [];
   for (const k of discardIdx) if (k >= 0 && k < p.cards.length && !idx.includes(k) && idx.length < need) idx.push(k);
   for (let k = p.cards.length - 1; idx.length < need && k >= 0; k--) if (!idx.includes(k)) idx.push(k);   // too few named: the lowest go
+  p.gone = (p.gone || []).concat(p.cards.filter((c, k) => idx.includes(k)));                // the player knows: these cannot come any more
   p.cards = p.cards.filter((c, k) => !idx.includes(k)); p.drew = idx.length; p.last = 'toss'; p.lastAmt = idx.length;
   G.log.push({ t: 'toss', i, n: idx.length });
   G.drawQueue.shift();
@@ -2997,10 +3242,11 @@ function doDraw(G, i, discardIdx) {
       for (const q of G.players) if (!q.folded && q !== p) for (const c of q.cards) busy[c] = 1;
       for (const c of keep) busy[c] = 1; for (const c of disc) busy[c] = 1;
       G.deck = shuffle(freshDeck().filter(c => !busy[c]), () => rnd(G));
+      for (const q of G.players) if (q !== p) q.gone = [];        // what the others gave away is back in the deck
     }
     keep.push(G.deck.pop());
   }
-  p.cards = keep.sort((a, b) => b - a); p.drew = disc.length; p.last = 'draw'; p.lastAmt = disc.length;
+  p.cards = keep.sort((a, b) => b - a); p.drew = disc.length; p.last = 'draw'; p.lastAmt = disc.length; p.gone = (p.gone || []).concat(disc);
   G.log.push({ t: 'draw', i, n: disc.length });
   G.drawQueue.shift();
   if (G.drawQueue.length) { G.drawIdx = G.drawQueue[0]; return; }
@@ -3126,10 +3372,10 @@ function botPost(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), V = rulesOf(G.variant), hard = st.lv === 2;
   const nOpp = liveCount(G) - 1;
   const base = V.use === 'two' ? (p.cards.length >= 5 ? 28 : 40) : p.cards.length > 2 ? 70 : 140;
-  const eq = simEquity(G.variant, p.cards, G.board, nOpp, Math.max(20, Math.round(base * st.sims)), RNG);
+  const eq = simEquity(G.variant, p.cards, G.board, nOpp, Math.max(20, Math.round(base * st.sims)), RNG, p.gone);
   const pot = potTotal(G), rel = eq * (nOpp + 1), river = G.street === 3;
   let draw = 0;                                                    // hard players know when they hold a real draw
-  if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board).strong;
+  if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board, p.gone).strong;
   if (L.toCall === 0) {
     let pb;
     if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) pb = 0.55 + 0.4 * st.aggr;
@@ -3261,10 +3507,10 @@ function genPotOdds(unit) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { RANK_CH, VARIANTS, VARIANT_KEYS, rulesOf, freshDeck, shuffle, rnd, parseCards, evalCards, catId, handScore, bestFive, hitProb, ruleOfThumb,
-    analyzeOuts, simEquity, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
+    analyzeOuts, simEquity, omahaCan, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
     liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
-    rand32, randBelow, fairShuffle, flopOuts, chenParts, finalKinds, straightWindows, wayTo, becomeInfo };
+    rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome };
 }
 /* =====================================================================
    MUSIC: background music in the manner of a late-eighties computer game.
@@ -3909,6 +4155,9 @@ function seur(c) { return (c > 0 ? '+' : c < 0 ? '\u2212' : '') + eur(Math.abs(c
 function num(x, d) { return x.toLocaleString(tr.locale, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
 function pct(x, d) { return num(x * 100, d === undefined ? 1 : d) + tr.pctSign; }
 function fpct(x) { return (x * 100).toLocaleString(tr.locale, { minimumSignificantDigits: 2, maximumSignificantDigits: 3 }) + tr.pctSign; }   // large and tiny shares alike
+/* a chance in words: "1 von 5". fqAbout says "etwa" before it, as every such fraction is rounded. */
+function fq(p) { if (!(p > 0)) return tr.fqZero; const f = freqOf(p); return f.a === 0 ? tr.fqNever : f.a >= f.b ? (p >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); }
+function fqAbout(p) { const f = freqOf(p); return f.a === 0 || f.a >= f.b ? fq(p) : tr.fqAbout(fq(p)); }
 function card(c, cls) {
   const r = c >> 2, s = c & 3, ch = RANK_CH[r], court = r >= 9 && r <= 11, pip = `<svg aria-hidden="true"><use href="#su${s}"/></svg>`;
   return `<span class="card${s === 1 || s === 2 ? ' red' : ''}${court ? ' court' : r === 12 ? ' ace' : ''}${cls ? ' ' + cls : ''}" role="img" aria-label="${tr.rank1[r]} ${tr.suit[s]}">`
@@ -4239,22 +4488,32 @@ function buildSeats() {
 /* Your corner of the table. The plate with the odds stands beside your cards where there is room for it (with shorter labels
    when it is tight), otherwise it lies under them. Decided by the room alone, not by what the plate says at the moment, so
    nothing jumps from street to street. Returns whether the arrangement changed. */
-const PLATE_MIN = 264, PLATE_WIDE = 318;
+/* Room right of your cards, in px: from PLATE_SIDE on the plate stands beside them, complete (rule of thumb, exact, the chance in words), with short labels
+   and set a little closer; from PLATE_EASE on at its normal spacing; from PLATE_WIDE on with full labels and the average. Below PLATE_SIDE it lies under the
+   cards, where it has all the room. In the panel of a phone or a low window the column with the words needs PANEL_FQ (PANEL_FQ_SIDE beside the cards). */
+const PLATE_SIDE = 280, PLATE_EASE = 304, PLATE_WIDE = 354, PANEL_FQ = 290, PANEL_FQ_SIDE = 318;
 function fitDock() {
   const d = $('dock'), di = $('dockInfo'), was = d.classList.contains('stack');
-  d.classList.remove('stack', 'tight', 'roomy', 'mid');
-  if (d.classList.contains('mini')) return was;                    // in the panel with the buttons the cards arrange themselves
+  d.classList.remove('stack', 'tight', 'dense', 'roomy', 'mid', 'nofq');
+  if (d.classList.contains('mini')) {                              // in the panel with the buttons the cards arrange themselves
+    const hand = d.querySelector('.hand'), side = window.matchMedia && window.matchMedia('(min-width: 641px)').matches;      // a low window: the odds stand beside the cards and your name
+    d.classList.toggle('nofq', !!hand && (side ? d.clientWidth - hand.offsetWidth - 190 < PANEL_FQ_SIDE : d.clientWidth < PANEL_FQ));      // beside the cards your name and hand keep their room
+    return was;
+  }
   const hand = d.querySelector('.hand'), me = d.querySelector('.me');
   if (!hand) return was;
   const dr = d.getBoundingClientRect(), room = dr.right - hand.getBoundingClientRect().right - 14;   // right of the cards
-  let stack = room < PLATE_MIN || (!!me && me.getBoundingClientRect().left < dr.left - 1);
+  let stack = room < PLATE_SIDE || (!!me && me.getBoundingClientRect().left < dr.left - 1);
   if (!stack) {
     const wide = () => di.firstChild && di.scrollWidth > di.clientWidth + 1;
     d.classList.toggle('tight', d.clientWidth < 790 || room < PLATE_WIDE);
-    if (wide()) { d.classList.add('tight'); stack = wide(); }      // the safety net, should a text ever be longer than planned
+    d.classList.toggle('dense', room < PLATE_EASE);
+    if (wide()) { d.classList.add('tight'); if (wide()) { d.classList.add('dense'); if (wide()) { d.classList.add('nofq'); stack = wide(); } } }      // the safety net, should a text ever be longer than planned: closer, then without the words, then under the cards
   }
   if (stack) {
-    d.classList.remove('tight'); d.classList.add('stack'); d.classList.toggle('roomy', d.clientWidth >= 664);
+    const roomy = d.clientWidth >= 664;
+    d.classList.remove('dense', 'nofq'); d.classList.add('stack'); d.classList.toggle('roomy', roomy); d.classList.toggle('tight', !roomy);      // a narrow corner: short labels under the cards as well
+    if (di.firstChild && di.scrollWidth > di.clientWidth + 1) d.classList.add('nofq');
     d.classList.toggle('mid', !!me && (d.clientWidth - hand.offsetWidth - 28) / 2 >= me.offsetWidth + 2);
   }
   return stack !== was;
@@ -4291,7 +4550,7 @@ function fitTable() {
 function lowWindow() {
   const el = $('table'), P = el.parentElement.clientWidth, V = rulesOf(G ? G.variant : SET.variant), n = V.hole;
   const hw = n >= 5 ? 70 : 78, free = P - (n * hw + (n - 1) * 7) - 28, room = n >= 4 ? free * 0.725 : free / 2;
-  const hang = (room < PLATE_MIN ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6) + (SET.coach === 'off' ? 0 : WHY_ROOM + (P < 700 ? 17 : 0));      // where it is narrow, a long why line may need a third row
+  const hang = (room < PLATE_SIDE ? hw * 0.62 + 8 + 80 : Math.max(hw * 0.62, 140 - hw * 0.78) + 6) + (SET.coach === 'off' ? 0 : WHY_ROOM + (P < 700 ? 17 : 0));      // where it is narrow, a long why line may need a third row
   const bar = barRoom(P, V.limit) + 2;
   const above = el.getBoundingClientRect().top + window.scrollY;
   return window.innerHeight - above - (hang + 12 + bar + 24) < tableMin() / 1.72 + 4;       // not even the smallest table would fit
@@ -4417,66 +4676,86 @@ function heroLabel() {
    these are the best two, and the others count as gone. */
 function heroTwo() {
   const h = G.players[0], V = rulesOf(G.variant);
-  if (!V.board || V.use === 'two' || h.cards.length <= 2) return { hole: h.cards.slice(), dead: [], picked: false };
+  if (!V.board || V.use === 'two' || h.cards.length <= 2) return { hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false };      // dead: what you threw away already
   const plan = G.board.length >= 3 ? tossNow(h, heroOpp()) : null, keep = plan ? plan.keep : preScore(h.cards).keep;
   return { hole: [h.cards[keep[0]], h.cards[keep[1]]], dead: h.cards.filter((c, k) => k !== keep[0] && k !== keep[1]), picked: true };
 }
-/* The numbers beside your cards: the rule of thumb you can do in your head, and the exact figure next to it. */
-function oddsBox() {
+/* Five Card Draw: is your swap still ahead? The game stays in its first round until every player has drawn, so what counts is
+   whether you have drawn yourself (standing pat is a draw of no cards). After it nothing more comes for you. */
+function drawAhead() { return G.street === 0 && G.players[0].drew < 0; }
+/* The numbers beside your cards: the rule of thumb you can do in your head, the exact figure next to it, and the same in words.
+   oddsData gathers them: rows of [label, rule of thumb, exact, hint, chance, rule as a share]; outs: how many cards the rule counts with.
+   `any`: also when the coach is switched off (the sheet "what is possible?" is asked for on purpose). */
+function oddsData(any) {
   const h = G.players[0], V = rulesOf(G.variant), nOpp = heroOpp(), rows = [], B = x => `<b>${x}</b>`;
-  if (SET.coach === 'off' || quizOpen() || G.phase === 'over' || !heroIn()) return { head: '', body: '', win: '', why: null };
-  let head = '', note = '', eq = null, why = null, f1 = V.deck === 36 ? 3 : 2;
-  const P1 = num(f1) + tr.pctSign;                                  // what one out is worth for one card, roughly
+  const D = { on: false, head: '', rows, note: '', eq: null, why: null, nOpp, outs: 0, an: null, fo: null, two: null, od: null, sel: null, mineSel: false };
+  if ((!any && SET.coach === 'off') || quizOpen() || G.phase === 'over' || !heroIn()) return D;
+  D.on = true;
+  const f1 = V.deck === 36 ? 3 : 2, P1 = num(f1) + tr.pctSign;                                  // what one out is worth for one card, roughly
   if (!V.board) {
-    if (G.street === 0) {
-      const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0, sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
+    if (drawAhead()) {
+      const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0 && !(any && !UI.discard.length);      // the sheet: nothing picked yet, so it shows the coach's plan
+      const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
       if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
-      const od = ODDS[key];
+      const od = ODDS[key]; D.od = od; D.sel = sel; D.mineSel = mine;
       if (sel.length) {
-        rows.push([tr.odDraw(sel.length), sel.length === 1 && od.outs > 0 ? `${od.outs} × 2 = ${B(num(od.outs * 2) + tr.pctSign)}` : '', B(pct(od.improve))]);
+        const one = sel.length === 1 && od.outs > 0;
+        rows.push([tr.odDraw(sel.length), one ? `${od.outs} × 2 = ${B(num(od.outs * 2) + tr.pctSign)}` : '', B(pct(od.improve)), '', od.improve, one ? od.outs * 2 / 100 : null]);
+        if (one) D.outs = od.outs;
         const U = 52 - h.cards.length, kinds = [];
         for (let c = 8; c > od.cur; c--) if (od.byCat[c] > 0) kinds.push([od.byCat[c], tr.catShort[c]]);
         kinds.sort((a, b) => b[0] - a[0]);
-        if (sel.length > 1) why = { a: tr.whyDrawN(sel.length, U, od.exact), b: tr.whyNoRule };
-        else if (od.outs > 0) why = { a: tr.whyDraw1(od.outs, U, kinds.slice(0, 2).map(x => x[1]).join(', ')), b: tr.whyDrawRule(od.outs, U, P1) };
+        if (sel.length > 1) D.why = { a: tr.whyDrawN(sel.length, U, od.exact), b: tr.whyNoRule };
+        else if (od.outs > 0) D.why = { a: tr.whyDraw1(od.outs, U, kinds.slice(0, 2).map(x => x[1]).join(', ')), b: tr.whyDrawRule(od.outs, U, P1) };
       }
     }
-    eq = eqNow(h, nOpp);
+    D.eq = eqNow(h, nOpp);
   } else if (G.board.length < 3) {
     if (V.use !== 'two') {
-      const two = heroTwo(), fo = flopOuts(two.hole, two.dead, V.deck);
-      if (two.picked) head = `${tr.odBest2}: ${cts(two.hole)}`;
+      const two = heroTwo(), fo = flopOuts(two.hole, two.dead, V.deck); D.two = two; D.fo = fo;
+      if (two.picked) D.head = `${tr.odBest2}: ${cts(two.hole)}`;
       if (fo.outs > 0) {
-        rows.push([tr.odFlop(fo.pair), `${fo.outs} × ${f1 * 3} = ${B(num(ruleOfThumb(fo.outs, 3, V.deck)) + tr.pctSign)}`, B(pct(hitProb(fo.outs, fo.unseen, 3))), tr.odFlopTip(fo.outs, fo.pair)]);
+        const pf = hitProb(fo.outs, fo.unseen, 3), rf = ruleOfThumb(fo.outs, 3, V.deck);
+        rows.push([tr.odFlop(fo.pair), `${fo.outs} × ${f1 * 3} = ${B(num(rf) + tr.pctSign)}`, B(pct(pf)), tr.odFlopTip(fo.outs, fo.pair), pf, rf / 100]);
+        D.outs = fo.outs;
         const left = r => (fo.pair ? 2 : 3) - two.dead.filter(c => (c >> 2) === r).length;      // how many of that rank you cannot see
         const rs = [...new Set(two.hole.map(c => c >> 2))].sort((a, b) => b - a).filter(r => left(r) > 0);
         const cards = tr.whyList(rs.map(r => tr.whyRank(left(r), tr.rank1[r], tr.rankN[r])));
-        why = { a: fo.pair ? tr.whyPrePair(cards, fo.outs) : tr.whyPre(cards, fo.outs), b: tr.whyPreRule(P1, f1 * 3, fo.unseen) };
+        D.why = { a: fo.pair ? tr.whyPrePair(cards, fo.outs) : tr.whyPre(cards, fo.outs), b: tr.whyPreRule(P1, f1 * 3, fo.unseen) };
       }
     }
-    eq = eqNow(h, nOpp);
+    D.eq = eqNow(h, nOpp);
   } else {
-    const n = heroNumbers(false), an = n.an; eq = n.eq;
-    if (!an) note = tr.calc;
-    else if (an.toCome <= 0) note = tr.odDone;
-    else if (an.total === 0) note = an.cat >= 4 ? tr.odMade : tr.odNoOuts;
+    const n = heroNumbers(false), an = n.an; D.eq = n.eq; D.an = an; D.two = n.two;
+    if (!an) D.note = tr.calc;
+    else if (an.toCome <= 0) D.note = tr.odDone;
+    else if (an.total === 0) D.note = an.cat >= 4 ? tr.odMade : tr.odNoOuts;
     else {
-      const o = an.total, u = an.unseen;
-      why = { a: tr.whyOuts(an.groups.map((g, i) => tr.whyGroup(whyCards(g.cards), g.cards.length, tr.whyMake[g.cat], i > 0)).join(', '), o), b: tr.whyRule(u, P1, an.toCome === 2 ? f1 * 2 : 0, o) };
+      const o = an.total, u = an.unseen; D.outs = o;
+      D.why = { a: tr.whyOuts(an.groups.map((g, i) => tr.whyGroup(whyCards(g.cards), g.cards.length, tr.whyMake[g.cat], i > 0)).join(', '), o), b: tr.whyRule(u, P1, an.toCome === 2 ? f1 * 2 : 0, o) };
       const lab = (long, short) => `<span class="l-long">${long}</span><span class="l-short">${short}</span>`;
-      rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), `${o} × ${f1} = ${B(num(ruleOfThumb(o, 1, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 1)))]);
-      if (an.toCome === 2) rows.push([lab(tr.odRiver, tr.odRiverShort), `${o} × ${f1 * 2} = ${B(num(ruleOfThumb(o, 2, an.deck)) + tr.pctSign)}`, B(pct(hitProb(o, u, 2)))]);
+      const p1 = hitProb(o, u, 1), r1 = ruleOfThumb(o, 1, an.deck);
+      rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), `${o} × ${f1} = ${B(num(r1) + tr.pctSign)}`, B(pct(p1)), '', p1, r1 / 100]);
+      if (an.toCome === 2) { const p2 = hitProb(o, u, 2), r2 = ruleOfThumb(o, 2, an.deck); rows.push([lab(tr.odRiver, tr.odRiverShort), `${o} × ${f1 * 2} = ${B(num(r2) + tr.pctSign)}`, B(pct(p2)), '', p2, r2 / 100]); }
     }
   }
-  let t = '';
-  if (rows.length) {
-    t = `<table class="o-t"><thead><tr><td></td><th scope="col">${tm('g:rule24', tr.odRule)}</th><th scope="col">${tm('g:exact', tr.odExact)}</th></tr></thead><tbody>`
-      + rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td></tr>`).join('') + '</tbody></table>';
-  }
-  const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0);
-  const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}"><span>${tr.odWin}</span> <b>${win}</b> <small>${tr.odWinNote(nOpp, pct(1 / (nOpp + 1), 0))}</small></p>` : '';
+  return D;
+}
+/* the rows as a table: what the rule of thumb counts with (so many outs), the rule, the exact figure, and the same in words */
+function oddsTable(D, cls, bars) {
+  if (!D.rows.length) return '';
+  const bar = r => (bars ? `<tr class="po-br" aria-hidden="true"><td colspan="4"><i class="po-bar"><i style="width:${Math.max(0.6, r[4] * 100).toFixed(1)}%"></i></i></td></tr>` : '');
+  return `<table class="${cls}"><thead><tr>${D.outs ? `<th scope="col" class="o-o">${D.outs} ${tm('g:outs', tr.odOutsN(D.outs).replace(/^\d+\s*/, ''))}</th>` : '<td></td>'}<th scope="col">${tm('g:rule24', tr.odRule === tr.odRuleShort ? tr.odRule : `<span class="l-long">${tr.odRule}</span><span class="l-short">${tr.odRuleShort}</span>`)}</th><th scope="col">${tm('g:exact', tr.odExact)}</th><th scope="col" class="o-f">${tm('g:freq', `<span class="l-long">${tr.odFreq}</span><span class="l-short">${tr.odFreqShort}</span>`)}</th></tr></thead><tbody>`
+    + D.rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td><td class="o-f" data-l="${tr.odFreq}">${fq(r[4])}</td></tr>${bar(r)}`).join('') + '</tbody></table>';
+}
+function oddsBox() {
+  const D = oddsData(false);
+  if (!D.on) return { head: '', body: '', win: '', why: null };
+  const nOpp = D.nOpp, eq = D.eq, t = oddsTable(D, 'o-t'); let why = D.why;
+  const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0), fair = pct(1 / (nOpp + 1), 0);
+  const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}. ${tr.odWinNote(nOpp, fair)}"><span>${tr.odWin}</span> <b>${win}</b>${eq == null || !(eq > 0.00001 && eq < 0.993) ? '' : ` <i class="o-wf">${fqAbout(eq)}</i>`} <small>${tr.odWinAvg(fair)}</small></p>` : '';
   if (!why && win) why = { a: tr.whySim(nOpp), b: '' };            // no rule of thumb to explain: then at least where the chance to win comes from
-  return { head, body: t || note || wl ? `<div class="odds">${t}${note ? `<p class="o-n">${note}</p>` : ''}${wl}</div>` : '', win, why };
+  return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why };
 }
 /* the cards of one kind of out in words: "9 Herz", "4 Fünfen und 4 Zehnen", or simply "8 Karten" */
 function whyCards(cards) {
@@ -4504,7 +4783,8 @@ function renderDock() {
     const inner = card(c, cls);
     return picking ? `<button type="button" class="pick${sel ? ' on' : ''}" data-k="${k}" aria-pressed="${sel}">${inner}${sel ? `<span class="outmark">${tr.swapMark}</span>` : ''}</button>` : inner;
   }).join('');
-  setHTML($('dockMain'), `<div class="me${turn ? ' turn' : ''}${h.folded ? ' folded' : ''}"><span class="av" aria-hidden="true"><b>${initial(h.name)}</b></span><span class="who"><span class="nm">${esc(h.name)}</span><span class="st">${eur(h.stack)}</span></span>${posBadge(0)}${sayBadge(h, over)}</div><div class="hand n${h.cards.length}">${cards}</div>`);
+  const poss = h.cards.length ? `<button type="button" class="hposs${picking ? ' corner' : ''}" data-act="poss" title="${tr.poBtnTip}">${ic('zoom')}<span>${tr.poBtn}</span></button>` : '';      // while cards are being picked they are buttons themselves: then this is the way in
+  setHTML($('dockMain'), `<div class="me${turn ? ' turn' : ''}${h.folded ? ' folded' : ''}"><span class="av" aria-hidden="true"><b>${initial(h.name)}</b></span><span class="who"><span class="nm">${esc(h.name)}</span><span class="st">${eur(h.stack)}</span></span>${posBadge(0)}${sayBadge(h, over)}</div><div class="hand n${h.cards.length}${picking || !h.cards.length ? '' : ' can'}"${picking || !h.cards.length ? '' : ` title="${tr.poCardsTip}"`}>${cards}${poss}</div>`);
   renderInfo();
   UI.shownHand = G.handNo;
 }
@@ -4632,7 +4912,7 @@ function renderStrip() {
     else { const si = startInfo(G.variant, h.cards); t = `<b>${si.tag || tr.cStart}</b> · ${tr.clsLong[si.cls]}`; }
   }
   el.hidden = !t;
-  setHTML(el, t ? `<span>${t}</span><span class="go">${tr.tStripGo} ↓</span>` : '');
+  setHTML(el, t ? `<span>${t}</span><span class="sgo">${tr.tStripGo} ↓</span>` : '');      // (not "go": that is the start card)
 }
 
 /* ---------- coach ---------- */
@@ -4640,16 +4920,16 @@ function sec(title, inner, term, what) { return `<section class="c-sec"><h3>${ti
 function eqGet(key, fn) {
   if (EQ[key] === undefined) {
     const box = EQ; EQ[key] = null;
-    setTimeout(() => { if (EQ !== box || EQ[key] !== null) return; EQ[key] = fn(); if (G) { renderCoach(); renderInfo(); } }, 25);
+    setTimeout(() => { if (EQ !== box || EQ[key] !== null) return; EQ[key] = fn(); if (G) { renderCoach(); renderInfo(); if ($('dlgPoss').open) renderPoss(); } }, 25);
   }
   return EQ[key];
 }
 /* Chance to win against random hands. Without `sync` the sum runs in a moment's time and null comes back meanwhile. */
 function eqNow(h, nOpp, sync) {
   if (nOpp < 1) return null;
-  const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice();
+  const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice(), gone = (h.gone || []).slice();
   const it = V.use === 'two' ? (hole.length >= 5 ? 320 : 700) : hole.length > 2 ? 1500 : 4000;
-  const key = [G.handNo, nOpp, hole.join('.'), board.length].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it);
+  const key = [G.handNo, nOpp, hole.join('.'), board.length, gone.join('.')].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it, undefined, gone);
   if (sync) { if (EQ[key] == null) EQ[key] = fn(); return EQ[key]; }
   return eqGet(key, fn);
 }
@@ -4664,22 +4944,26 @@ function tossPending() { const h = G.players[0], V = rulesOf(G.variant); return 
 /* The numbers behind the coach's view: outs and chance to win. */
 function heroNumbers(sync) {
   const h = G.players[0], nOpp = heroOpp(), V = rulesOf(G.variant);
-  let an = null, eq = null;
+  let an = null, eq = null, two = { hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false };
   if (tossPending()) {
     const plan = tossNow(h, nOpp, sync);
-    if (plan) { an = analyzeOuts(G.variant, plan.options[0].cards, G.board); eq = plan.options[0].eq; }
+    if (plan) { two = { hole: plan.options[0].cards, dead: plan.discard.map(k => h.cards[k]), picked: true }; an = analyzeOuts(G.variant, two.hole, G.board, two.dead); eq = plan.options[0].eq; }
   } else {
-    if (V.board && G.board.length >= 3) an = analyzeOuts(G.variant, h.cards, G.board);
+    if (V.board && G.board.length >= 3) an = analyzeOuts(G.variant, h.cards, G.board, two.dead);      // after the discard: the cards you threw away cannot come
     eq = eqNow(h, nOpp, sync);
   }
-  return { h, nOpp, an, eq };
+  return { h, nOpp, an, eq, two };
 }
 function eqHTML(eq, nOpp, nowLabel) {
   if (nOpp < 1) return '';
-  const fair = 1 / (nOpp + 1), title = nowLabel ? tr.cEqNow(nOpp) : tr.cEq(nOpp);
+  const title = nowLabel ? tr.cEqNow(nOpp) : tr.cEq(nOpp);
   if (eq == null) return sec(title, `<p class="c-note">${tr.calc}</p>`, 'equity', tr.what.eq);
-  const rel = eq >= fair * 1.15 ? 1 : eq <= fair * 0.85 ? -1 : 0;
-  return sec(title, `<div class="eq"><b class="big">${pct(eq, 0)}</b><div class="eq-r"><div class="meter"><i style="width:${(eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div><p class="c-note">${tr.eqNote(pct(fair, 0), rel)}</p></div></div><p class="c-small">${tr.eqSmall}</p>`, 'equity', tr.what.eq);
+  return sec(title, eqBlock(eq, nOpp), 'equity', tr.what.eq);
+}
+/* the chance to win as a number, as a bar with the mark of the average, and in words */
+function eqBlock(eq, nOpp) {
+  const fair = 1 / (nOpp + 1), rel = eq >= fair * 1.15 ? 1 : eq <= fair * 0.85 ? -1 : 0, fa = freqOf(eq);
+  return `<div class="eq"><b class="big">${pct(eq, 0)}</b><div class="eq-r"><div class="meter"><i style="width:${(eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div><p class="c-note">${fa.a === 0 ? tr.eqNever : fa.a >= fa.b ? tr.eqAlways : tr.eqFreq(`<b>${fqAbout(eq)}</b>`)} ${tr.eqNote(pct(fair, 0), rel)}</p></div></div><p class="c-small">${tr.eqSmall}</p>`;
 }
 function poSec(an, eq) {
   if (peek() !== 'hero' || G.phase !== 'betting') return '';
@@ -4790,6 +5074,15 @@ function becomeData() {
   if (EQ[key] == null) EQ[key] = fn();
   return { info: EQ[key], two };
 }
+/* the parts of one row of that list: the chance as a number, what is missing in words, and the picture */
+function bcPct(info, p) { return info.exact ? (p >= 0.00995 ? pct(p, 1) : p >= 0.00005 ? pct(p, 2) : '&lt; ' + pct(0.0001, 2)) : p < 0.001 ? '&lt; ' + pct(0.001, 1) : '≈ ' + pct(p, p < 0.0995 ? 1 : 0); }
+/* the same chance in words; where the number is only a bound ("< 0,1 %"), the words are one too */
+function bcFq(info, p) { return !(p > 0) ? (info.exact ? '' : tr.fqRarer(tr.fq(1, num(1000)))) : info.exact ? (p < 0.00005 ? tr.fqRarer(tr.fq(1, num(10000))) : fqAbout(p)) : p < 0.001 ? tr.fqRarer(tr.fq(1, num(1000))) : fqAbout(p); }
+function bcState(info, r) { return r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.fit ? ', ' + tr.bcFit(r.fit) : r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : ''; }
+function bcPic(r, mine) {
+  return !r.pic ? '' : (r.eg ? `<span class="or">${tr.bcEg}</span>` : '') + r.pic.map(x => (x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x))).join('')
+    + (r.alts.length ? `<span class="or">${tr.bcOr}</span>` + r.alts.map(ghost).join('') : '');
+}
 function becomeSec() {
   const d = becomeData(); if (!d) return '';
   const open = SET.become, V = rulesOf(G.variant);
@@ -4797,19 +5090,120 @@ function becomeSec() {
   if (!open) return `<section class="c-sec become">${head}</section>`;
   if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
   const info = d.info, mine = new Set(G.players[0].cards);
-  const row = r => {
-    const st = r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.fit ? ', ' + tr.bcFit(r.fit) : r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : '';
-    const pic = !r.pic ? '' : `<div class="bc-p">${r.eg ? `<span class="or">${tr.bcEg}</span>` : ''}` + r.pic.map(x => (x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x))).join('')
-      + (r.alts.length ? `<span class="or">${tr.bcOr}</span>` + r.alts.map(ghost).join('') : '') + '</div>';
-    const p = info.exact ? (r.p >= 0.00995 ? pct(r.p, 1) : r.p >= 0.00005 ? pct(r.p, 2) : '&lt; ' + pct(0.0001, 2)) : r.p < 0.001 ? '&lt; ' + pct(0.001, 1) : '≈ ' + pct(r.p, r.p < 0.0995 ? 1 : 0);
-    return `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${st}</span><em>${p}</em></div>${pic}<i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
-  };
-  return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro}</p>`
+  const row = r => `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
+    + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
+  return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro} <button type="button" class="link bc-more" data-act="poss" title="${tr.poBtnTip}">${tr.poBig}</button></p>`
     + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
     + (d.two.picked ? `<p class="c-small">${tr.bestTwo(cts(d.two.hole))}</p>` : '')
     + `<ol class="bc">${info.rows.map(row).join('')}</ol>`
     + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
     + `<p class="c-small">${V.use === 'two' && G.board.length < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : tr.bcEst(num(info.n))}</p></section>`;
+}
+
+/* ---------- "what is possible?" ----------
+   Opened by a click on your cards. One sheet for what your corner of the table and the coach show in pieces: what you hold, everything
+   it can still become (drawn with the cards that are there and the ones that are missing), the cards of the whole deck that help,
+   the chance as a rule of thumb, exactly and in words, and the chance to win. Asked for on purpose, so it also answers when the
+   coach is switched off; only an open question of the quiz keeps its answer to itself. */
+function possCan() { return !!G && G.players[0].cards.length > 0 && !UI.dealing; }
+function openPoss() { if (!possCan()) return; renderPoss(); openDlg('dlgPoss'); $('possBody').scrollTop = 0; }
+function renderPoss() { if (G) $('possBody').innerHTML = possHTML(); }
+/* the whole deck, suit by suit: your cards, the cards on the table, and the cards that help, ringed and numbered by what they make */
+function deckGrid(o) {
+  const at = new Map(); o.groups.forEach((g, i) => g.cards.forEach(c => { if (!at.has(c)) at.set(c, i); }));
+  let cells = '';
+  for (let su = 0; su < 4; su++) for (let r = 12; r >= (o.short ? 4 : 0); r--) {
+    const c = r * 4 + su, gi = at.get(c), g = gi === undefined ? null : o.groups[gi];
+    const cls = o.mine.has(c) ? 'mine' : o.board.has(c) ? 'on' : o.dead.has(c) ? 'gone' : g ? `out g${Math.min(gi, 3) + 1}${g.side ? ' side' : ''}` : 'no';
+    cells += `<span class="card sm${su === 1 || su === 2 ? ' red' : ''} dkp-${cls}"><span class="ix">${RANK_CH[r]}<svg aria-hidden="true"><use href="#su${su}"/></svg></span>${cls.startsWith('out') ? `<i>${gi + 1}</i>` : ''}</span>`;
+  }
+  return `<div class="dkp${o.short ? ' short' : ''}" role="img" aria-label="${esc(o.aria)}">${cells}</div>`;
+}
+function possRow(info, r, mine) {
+  const st = bcState(info, r);
+  return `<li class="${r.now ? 'now' : ''}"><div class="po-rl"><div class="po-rh"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b>${st ? `<span>${st}</span>` : ''}</div>${r.pic ? `<div class="bc-p">${bcPic(r, mine)}</div>` : ''}</div>`
+    + `<div class="po-rc"><b>${bcPct(info, r.p)}</b>${bcFq(info, r.p) ? `<span>${bcFq(info, r.p)}</span>` : ''}</div><i class="po-bar"><i style="width:${Math.max(0.6, r.p * 100).toFixed(1)}%"></i></i></li>`;
+}
+/* where a finished hand stands in the ranking: all kinds from the top, yours marked and drawn */
+function possLadder(variant, score, five) {
+  const short = rulesOf(variant).deck === 36, cur = catId(variant, score), royal = cur === 8 && ((score >> 16) & 15) === 12, mine = new Set(G.players[0].cards);
+  const order = short ? [8, 7, 5, 6, 4, 3, 2, 1, 0] : [8, 7, 6, 5, 4, 3, 2, 1, 0]; let li = royal ? '' : `<li><b>${tr.cat[9]}</b></li>`;
+  for (const k of order) {
+    const now = k === cur;
+    li += `<li class="${now ? 'now' : ''}"><b>${now && royal ? tr.cat[9] : tr.cat[k]}</b>${now ? `<span>${tr.poHere}</span><div class="bc-p">${five.map(c => card(c, 'sm' + (mine.has(c) ? ' mine' : ''))).join('')}</div>` : ''}</li>`;
+  }
+  return `<ol class="po-lad">${li}</ol>`;
+}
+function possHTML() {
+  const h = G.players[0], V = rulesOf(G.variant), over = G.phase === 'over', live = heroIn() && !over, quiz = quizOpen(), bl = G.board.length;
+  const S = (title, inner, term) => `<section class="po-sec"><h3>${title}${term ? qm(term) : ''}</h3>${inner}</section>`;
+  const D = live && !quiz ? oddsData(true) : null, mine = new Set(h.cards);
+  /* the cards on show, and what they are right now */
+  let rows, name = '', sub = '', come, final = null;                // final: { score, five } once nothing more can come
+  if (V.board) {
+    const two = D && D.two ? D.two : heroTwo(), dead = new Set(two.picked ? two.dead : []), hole = two.picked ? two.hole : h.cards;
+    const best = bl >= 3 && (!live || bl === 5) ? bestFive(G.variant, hole, G.board) : null;
+    const mark = c => (best ? (best.cards.includes(c) ? 'win' : 'dim') : dead.has(c) ? 'dim' : '');
+    rows = sceneRow(tr.drYour, h.cards, mark) + `<div><span class="lab">${tr.poMid}</span><div class="cards">${G.board.map(c => card(c, mark(c))).join('')}${live ? '<span class="po-slot"></span>'.repeat(5 - bl) : ''}</div></div>`;
+    if (best) final = { score: best.score, five: best.cards.slice().sort((a, b) => b - a) };
+    if (!quiz) {
+      if (bl >= 3) name = describe(handScore(G.variant, hole, G.board));
+      else { const si = startInfo(G.variant, h.cards); name = h.cards.length === 2 ? tagWords(h.cards[0], h.cards[1]) : tr.cStart; sub = `<p class="cls ${si.cls}">${tr.clsLong[si.cls]}</p>`; }
+      if (two.picked && live) sub += `<p class="c-small">${tr.bestTwo(cts(two.hole))}</p>`;
+      else if (two.dead.length && live) sub += `<p class="c-small">${tr.poTossed(cts(two.dead), two.dead.length)}</p>`;
+    }
+    come = live ? tr.poCome(5 - bl) : over && heroIn() ? tr.poOver : tr.poOut;
+  } else {
+    const before = live && drawAhead(), sel = before && D ? D.sel : [];
+    rows = sel.length ? (sel.length < h.cards.length ? sceneRow(tr.poKeep, h.cards.filter((c, k) => !sel.includes(k))) : '') + sceneRow(tr.poDrop, sel.map(k => h.cards[k]), () => 'dim') : sceneRow(tr.drYour, h.cards);      // all five marked: nothing is kept, so there is no such row
+    const sc = evalCards(h.cards); if (!quiz) name = describe(sc);
+    if (!before) final = { score: sc, five: h.cards.slice().sort((a, b) => b - a) };
+    come = before ? (D ? tr.poComeDraw(sel.length) + ' ' + (D.mineSel ? tr.poDrawMine : tr.poDrawPlan) : '') : live ? tr.poDrawn : over && heroIn() ? tr.poOver : tr.poOut;
+  }
+  let s = `<div class="po-top"><div class="scene mini">${rows}</div><div class="po-now"><span class="po-k">${tr.vname[G.variant]} · ${tr.stageName[stageKey()]}</span>`
+    + `${name ? `<p class="c-hand">${name}</p>` : ''}${sub}${come ? `<p class="c-note">${come}</p>` : ''}</div></div>`;
+  if (quiz) return s + `<p class="c-off">${tr.poQuiz}</p>`;
+  /* what it can become: every kind of hand that is still possible, or, once nothing more comes, where the hand stands */
+  let left = '', right = '';
+  if (D && D.on && !final) {
+    let info = null, wait = false;
+    if (V.board) { const d = becomeData(); info = d && d.info; wait = !!d && !d.info; } else info = drawBecome(h.cards, D.sel, D.od);
+    if (wait) left = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`);
+    else if (info) left = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
+      + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span>${V.board ? `<span><i></i>${tr.bcLegend.board}</span>` : ''}<span><i class="g"></i>${tr.bcLegend.need}</span></p>`
+      + `<ol class="po-bc">${info.rows.map(r => possRow(info, r, mine)).join('')}</ol>`
+      + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
+      + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`);
+    /* the cards that help next, in the picture of the whole deck */
+    let groups = null, title = tr.poHelp, unseen = 0, gmine = mine, gdead = new Set(), done = false;      // done: the cards are thrown away already
+    if (V.board && bl >= 3 && D.an && D.an.toCome > 0) {
+      groups = D.an.groups.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], side: true })));
+      unseen = D.an.unseen; if (D.two) { if (D.two.picked) gmine = new Set(D.two.hole); else done = true; gdead = new Set(D.two.dead); }
+    } else if (V.board && bl < 3 && D.fo && D.fo.outs > 0) {
+      groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
+      if (D.two.picked) { gmine = new Set(D.two.hole); gdead = new Set(D.two.dead); }
+    } else if (!V.board && D.sel && D.sel.length === 1) {
+      const db = drawBecome(h.cards, D.sel, D.od);
+      groups = db.help.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })); title = tr.poHelpDraw; unseen = db.unseen;
+      gdead = new Set(db.drop); gmine = new Set(db.keep);
+    }
+    if (groups) {
+      const total = groups.reduce((n, g) => n + (g.side ? 0 : g.cards.length), 0);
+      if (total > 0) {
+        const lg = groups.map((g, i) => `<li><i class="dkp-key g${Math.min(i, 3) + 1}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
+          + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (bl ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (gdead.size ? `<li><i class="dkp-key gone"></i>${done ? tr.poLg.deadDone : tr.poLg.dead}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
+        right += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
+          + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
+      } else right += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
+    }
+    if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
+      + (D.an && D.an.toCome === 2 && left ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
+    else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
+  }
+  if (final && (!V.board || bl >= 3)) left = S(tr.poLadder, `<p class="c-what">${tr.poLadderIntro}</p>` + possLadder(G.variant, final.score, final.five), '');
+  if (D && D.on && D.nOpp >= 1) right += S(tr.poWin, D.eq == null ? `<p class="c-note">${tr.calc}</p>` : eqBlock(D.eq, D.nOpp), 'equity');
+  if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
+  return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
 }
 function formula(o, u, two) { return two ? `1 − ${u - o}/${u} × ${u - o - 1}/${u - 1}` : `${o} ÷ ${u}`; }
 function tossSec(h, plan) {
@@ -4820,7 +5214,7 @@ function tossSec(h, plan) {
 function coachPost(h, nOpp) {
   const V = rulesOf(G.variant), pre = tossPending(), plan = pre ? tossNow(h, nOpp) : null;
   if (pre && !plan) return sec(tr.cHand, `<p class="c-hand">${describe(handScore(G.variant, h.cards, G.board))}</p>`) + tossSec(h, null);
-  const hole = pre ? plan.options[0].cards : h.cards, an = analyzeOuts(G.variant, hole, G.board), f1 = an.deck === 36 ? 3 : 2, f2 = f1 * 2;
+  const hole = pre ? plan.options[0].cards : h.cards, an = analyzeOuts(G.variant, hole, G.board, pre ? plan.discard.map(k => h.cards[k]) : h.gone), f1 = an.deck === 36 ? 3 : 2, f2 = f1 * 2;
   let s = sec(tr.cHand, `<p class="c-hand">${describe(an.score)}</p>` + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : '')
     + (pre ? `<p class="c-small">${tr.bestTwo(cts(hole))}</p>` : '') + (an.deck === 36 ? `<p class="c-small">${tr.shortNote}</p>` : ''));
   if (pre) s += tossSec(h, plan);
@@ -4836,14 +5230,15 @@ function coachPost(h, nOpp) {
     let t = `<table class="odds"><tr><th></th><th>${tr.thRule}</th><th>${tr.thExact}</th></tr>`
       + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${o} × ${f1} = <b class="num">${num(ruleOfThumb(o, 1, an.deck))}${tr.pctSign}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
     if (two) t += `<tr><td>${tr.byRiver}</td><td>${o} × ${f2} = <b class="num">${num(r2)}${tr.pctSign}</b></td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
-    s += sec(tr.cHit, t + '</table>' + (two ? `<p class="c-small">${r2 - e2 * 100 >= 3 ? tr.rule4High(f2) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
+    s += sec(tr.cHit, t + '</table>' + `<p class="c-note c-fq">${tr.hitFreq(`<b>${fqAbout(hitProb(o, u, 1))}</b>`, two ? `<b>${fqAbout(e2)}</b>` : '')}${qm('freq')}</p>`
+      + (two ? `<p class="c-small">${r2 - e2 * 100 >= 3 ? tr.rule4High(f2) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
   }
   const eq = pre ? plan.options[0].eq : eqNow(h, nOpp);
   return s + eqHTML(eq, nOpp) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
 }
 function coachDraw(h, nOpp) {
   let s = sec(tr.cHand, `<p class="c-hand">${describe(evalCards(h.cards))}</p>`);
-  if (G.street === 0) {
+  if (drawAhead()) {
     const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0;
     const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
     if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
@@ -4856,7 +5251,7 @@ function coachDraw(h, nOpp) {
       + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
   }
   const eq = eqNow(h, nOpp);
-  return s + eqHTML(eq, nOpp, G.street === 0) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
+  return s + eqHTML(eq, nOpp, drawAhead()) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
 }
 function coachOver() {
   const r = G.result, h = G.players[0];
@@ -4928,7 +5323,7 @@ function ensureQuiz() {
   if (!V.board) { items = [handQ(evalCards(h.cards), G.variant)]; hello = tr.qHelloHand(name); }
   else if (G.board.length < 3) { items = [startQ(startInfo(G.variant, h.cards))]; hello = tr.qHelloStart(name); }
   else {
-    const an = tossPending() ? null : analyzeOuts(G.variant, h.cards, G.board);
+    const an = tossPending() ? null : analyzeOuts(G.variant, h.cards, G.board, h.gone);
     if (an && an.total > 0 && an.toCome > 0) { items = [outsQ(an), probQ(an)]; hello = tr.qHelloProb(name); }
     else { items = [handQ(handScore(G.variant, h.cards, G.board), G.variant)]; hello = tr.qHelloHand(name); }
   }
@@ -5059,7 +5454,7 @@ function explainHTML() {
   else {
     hd = tr.exHandLine(cts(h.cards), describe(handScore(G.variant, h.cards, G.board)));
     if (V.board && G.phase !== 'over' && (h.cards.length === 2 || V.use === 'two')) {
-      const an = analyzeOuts(G.variant, h.cards, G.board);
+      const an = analyzeOuts(G.variant, h.cards, G.board, h.gone);
       if (an.total > 0 && an.toCome > 0) {
         const f = (an.toCome === 2 ? 2 : 1) * (an.deck === 36 ? 3 : 2);
         hd += ' ' + tr.exOutsLine(an.total, `${an.total} × ${f} = ${num(ruleOfThumb(an.total, an.toCome, an.deck))}${tr.pctSign}`, pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2);
@@ -5455,7 +5850,7 @@ function situationText() {
     if (!V.board) L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(evalCards(h.cards)));
     else if (G.board.length >= 3) {
       L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(handScore(G.variant, h.cards, G.board)));
-      const an = h.cards.length === 2 || V.use === 'two' ? analyzeOuts(G.variant, h.cards, G.board) : null;
+      const an = h.cards.length === 2 || V.use === 'two' ? analyzeOuts(G.variant, h.cards, G.board, h.gone) : null;
       if (an && an.total > 0 && an.toCome > 0) L.push(`Outs: ${an.total} (${groupsText(an)}). ` + tr.thRule + `: ${ruleOfThumb(an.total, an.toCome, an.deck)} %. ` + tr.thExact + `: ${pct(hitProb(an.total, an.unseen, an.toCome))} ` + (an.toCome === 2 ? (de ? 'bis zum River.' : 'by the river.') : (de ? 'mit der letzten Karte.' : 'on the last card.')));
     } else L.push((de ? 'Einstufung der Starthand: ' : 'Starting hand rating: ') + tr.cls[startInfo(G.variant, h.cards).cls]);
   }
@@ -5489,7 +5884,7 @@ async function askCoach() {
 /* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
-const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, .foot';
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, .foot';
 const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
@@ -5664,7 +6059,9 @@ function wire() {
   });
   $('actions').addEventListener('input', e => { if (e.target.id === 'betRange') { UI.betTo = +e.target.value; syncBet(true); talkGrace(6); } });
   $('dock').addEventListener('click', e => {
-    const b = e.target.closest('.pick'); if (!b) return;
+    if (UI.dealing) return;
+    const b = e.target.closest('.pick');
+    if (!b) { if (e.target.closest('.hposs, .hand.can')) openPoss(); return; }      // your cards: what is possible with them?
     const k = +b.dataset.k, i = UI.discard.indexOf(k);
     if (i >= 0) UI.discard.splice(i, 1); else UI.discard.push(k);
     if (G.phase === 'toss') while (UI.discard.length > rulesOf(G.variant).toss) UI.discard.shift();   // one more than allowed: the first choice goes
@@ -5681,6 +6078,7 @@ function wire() {
   $('coach').addEventListener('click', e => {
     if (e.target.closest('[data-act="statreset"]')) { STATS.right = STATS.total = STATS.streak = STATS.best = 0; save(); renderCoach(); }
     else if (e.target.closest('[data-act="bctoggle"]')) { SET.become = !SET.become; save(); renderCoach(); const b = $('coachBody').querySelector('[data-act="bctoggle"]'); if (b) b.focus(); }
+    else if (e.target.closest('[data-act="poss"]')) openPoss();
   });
   $('go').addEventListener('click', dealGo);
   $('table').addEventListener('click', e => { if (UI.dealing && !e.target.closest('#go')) dealSkip(); });
@@ -5785,7 +6183,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 5) { if (SET.seen !== 4) SET.banter = 0; SET.seen = 5; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 6) { if (SET.seen !== 4 && SET.seen !== 5) SET.banter = 0; SET.seen = 6; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);

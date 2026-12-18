@@ -22,6 +22,7 @@ img { max-width: 100%; }
   --coin-hi: #f3dd96; --coin: #cfa74e; --coin-lo: #8d6a17; --coin-ink: #3b2b07;
   --av0: #b08a2a; --av1: #8f2d3f; --av2: #2c5596; --av3: #bf5f1a; --av4: #4c5964; --av5: #a13b79; --av6: #1c7a76; --av7: #7d721f;
   --term-page: #b3261e; --term-felt: #ffa398; --term: var(--term-page);
+  --out1: #1b7548; --out2: #2a5db0; --out3: #7a3fa8; --out4: #b8560f; --out-ink: #ffffff;
   --glove: #f6f3ea; --glove-line: #a9a38f; --sleeve: #101a15;
   --bubble: #fffdf5; --bubble-ink: #1b1d20; --bubble-2: #6b6d63; --bubble-line: rgba(0, 0, 0, .13); --veil: rgba(6, 12, 9, .6);
   --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
@@ -32,7 +33,7 @@ img { max-width: 100%; }
   :root:not([data-theme="light"]) {
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
-    --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75;
+    --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
     --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
     color-scheme: dark;
@@ -41,7 +42,7 @@ img { max-width: 100%; }
 :root[data-theme="dark"] {
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
-  --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75;
+  --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
@@ -335,6 +336,10 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .dock.tight .l-long, .dock.tight .o-h, .dock.tight .o-w small, .dock.mini .o-w small { display: none; }
 .dock.tight .l-short { display: inline; }
 .dock.tight .o-t th, .dock.tight .o-t td { padding-right: 10px; }
+.dock.dense .dinfo { padding-inline: 10px; }      /* little room beside your cards: everything a little closer, so that the chance in words still fits */
+.dock.dense .odds { font-size: 12px; }
+.dock.dense .o-t th, .dock.dense .o-t td { padding-right: 8px; }
+.dock.dense .o-t td b, .dock.dense .o-w b { font-size: 14px; }
 .odds { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.3; color: var(--o-mute); }
 .odds p { margin: 0; }
 .odds .ct { font-size: 12px; }
@@ -348,6 +353,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .o-t td b, .o-w b { color: var(--o-num); font-size: 14.5px; font-weight: 700; }
 .o-w span { font-weight: 600; color: var(--o-ink); margin-right: 3px; }
 .o-w small { font-size: 11.5px; margin-left: 5px; white-space: nowrap; }
+.o-t .o-f, .o-wf { color: var(--o-ink); font-weight: 600; font-style: normal; }      /* the chance in words: "1 von 5" */
+.o-t thead .o-f { color: inherit; font-weight: 700; }
+.o-wf { margin-left: 3px; }
+.dock.nofq .o-f, .dock.nofq .o-wf { display: none; }
+.dock.nofq .o-t thead th:nth-last-child(2), .dock.nofq .o-t tbody td:nth-last-child(2) { padding-right: 0; }      /* the exact figure is the last column then (said so that it also holds in the panel) */
 /* under your cards, across the whole width: why the numbers are what they are */
 /* (no width of its own and then the full row: so its long line never pushes the columns of your corner apart) */
 .dwhy { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 2.76em; margin: 0; padding-inline: max(0px, calc((100% - 118ch) / 2)); font-size: 12.5px; line-height: 1.38; color: var(--ink-2); text-align: center; text-wrap: balance; }      /* room for two lines, so that your corner keeps its height from street to street */
@@ -362,12 +372,27 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .dock.stack .dinfo { grid-column: 1 / -1; justify-self: center; flex-direction: row; align-items: center; gap: 24px; margin-bottom: 2px; }
 .dock.stack .d-top { flex: 0 1 auto; min-width: 7em; max-width: 17em; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
 .dock.stack .odds { flex: none; flex-direction: row; align-items: center; gap: 24px; }
-.dock.stack .o-w { display: grid; justify-items: start; gap: 1px; }
-.dock.stack .o-w span { margin: 0; }
-.dock.stack .o-w small { margin: 0; }
+.dock.stack .o-w { display: grid; grid-template-columns: auto 1fr; justify-items: start; align-items: baseline; gap: 1px 6px; }
+.dock.stack .o-w span, .dock.stack .o-w small { grid-column: 1 / -1; margin: 0; }
 .dock.stack:not(.roomy) .o-w small { display: none; }
+.dock.stack .o-wf { margin: 0; }
+.dock.stack .hposs { bottom: -4px; }      /* the plate lies right under the cards there */
+.dock.stack .o-t tbody th { max-width: 10em; }      /* a long label takes two lines there, so that the plate keeps its room for the words */
+.dock.stack.tight .o-t tbody th { max-width: 7.5em; }
+.dock.stack.tight .dinfo, .dock.stack.tight .odds { gap: 16px; }
 .dinfo .qm { color: var(--o-mute); width: 14px; height: 14px; font-size: 9.5px; margin-left: 5px; }
 .dinfo .qm:hover { color: var(--o-ink); }
+.dock .hand { position: relative; }
+.dock .hand.can { cursor: pointer; }
+/* the little sign at your cards: a click on them shows what is possible */
+.hposs { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 2px 11px 2px 8px; border: 1px solid var(--plate-brass); border-radius: 99px;
+  background: var(--plate-b); color: var(--plate-brass); font: 700 11px/1.45 var(--font-body); white-space: nowrap; box-shadow: 0 2px 7px var(--drop); cursor: pointer; transition: background-color .12s ease, color .12s ease; }
+.hposs .ic { width: 12px; height: 12px; }
+.hposs:hover, .dock .hand.can:hover .hposs { background: var(--plate-brass); color: var(--plate-ink); }
+/* while your cards are being picked, and in the panel: a round sign at the corner, out of the way of the marks on the cards */
+.hposs.corner { left: auto; right: -10px; top: -9px; bottom: auto; translate: none; width: 23px; height: 23px; padding: 0; justify-content: center; background: var(--plate-brass); color: var(--plate-ink); }
+.hposs.corner span, .play .hold.panel .hposs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.app.dealing .hposs { visibility: hidden; }
 .pick { border: 0; background: none; padding: 0; position: relative; border-radius: 8px; }
 .pick .card { transition: transform .12s ease; }
 .pick.on .card { transform: translateY(-14px); filter: brightness(.82); }
@@ -385,12 +410,12 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dinfo:empty { display: none; }
 .play .hold.panel .odds { grid-area: odds; margin-top: 4px; gap: 1px; font-size: 12px; }
 .play .hold.panel .dwhy { grid-area: why; min-height: 0; margin-top: 3px; padding-inline: 0; font-size: 12px; line-height: 1.32; text-align: left; text-wrap: pretty; }
-.play .hold.panel .odds:empty, .play .hold.panel .o-h, .play .hold.panel .o-w, .play .hold.panel .o-t thead { display: none; }
+.play .hold.panel .odds:empty, .play .hold.panel .o-h, .play .hold.panel .o-w { display: none; }
+.play .hold.panel .o-t thead th { font-size: 9.5px; letter-spacing: .07em; color: var(--muted); }
 .play .hold.panel .o-wm { display: inline; font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .play .hold.panel .dock:has(.hand.n4) .o-wm, .play .hold.panel .dock:has(.hand.n5) .o-wm { white-space: normal; }      /* little room beside four or five cards */
 .play .hold.panel .o-t { width: 100%; }
 .play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 0 8px 0 0; }
-.play .hold.panel .o-t td::before { content: attr(data-l) " "; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
 .play .hold.panel .o-t td b { font-size: 13px; }
 .play .hold.panel .dock .hand { grid-area: hand; gap: 4px; }
 .play .hold.panel .dock .hand.n4 { --hw: 40px; }
@@ -398,6 +423,8 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
 .play .hold.panel .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
 .play .hold.panel .dock .pick.on .card { transform: translateY(-7px); }
+.play .hold.panel .hposs { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; justify-content: center; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); box-shadow: 0 1px 3px var(--btn-shade); }
+.play .hold.panel .hposs:hover, .play .hold.panel .dock .hand.can:hover .hposs { background: var(--brass-hi); color: var(--brass-ink); }
 .play .hold.panel .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
 .play .hold.panel .dock .me .av { display: none; }
 .play .hold.panel .dock .me .who { flex-direction: row; align-items: baseline; gap: 7px; }
@@ -414,7 +441,7 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 
 .strip { display: flex; justify-content: space-between; gap: 10px; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r); padding: 9px 12px; font-size: 14px; }
 .strip span:first-child { min-width: 0; }
-.strip .go { color: var(--brass); font-weight: 700; white-space: nowrap; font-size: 13px; }
+.strip .sgo { color: var(--brass); font-weight: 700; white-space: nowrap; font-size: 13px; }
 
 /* ---------- what you can do: the line on top says where things stand and holds back, forward, once more ---------- */
 .actions { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 104px; box-shadow: var(--shadow); position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; transition: border-color .2s ease, box-shadow .2s ease; }
@@ -485,6 +512,9 @@ input[type="range"] { width: 100%; accent-color: var(--brass); margin: 0; min-he
 .c-what { font-size: 12.5px; color: var(--ink-2); border-left: 2px solid var(--line); padding-left: 8px; text-wrap: pretty; }
 .become h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .become h3 .link { font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 600; }
+.link.bc-more { color: var(--brass); font-weight: 700; font-size: inherit; white-space: nowrap; }      /* to the large view of the same list (a click on your cards opens it too) */
+.bc-f { margin-left: auto; padding-left: 6px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.c-fq b { font-weight: 700; color: var(--ink); }
 .bc-leg { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 12px; color: var(--muted); }
 .bc-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .bc-leg i { width: 11px; height: 15px; border-radius: 2.5px; background: var(--card); border: 1px solid var(--card-line); }
@@ -571,6 +601,76 @@ table.toss tr.best td { color: var(--ink); }
 .q-item.ok .q-sol b { color: var(--good); }
 .q-item.no .q-sol b { color: var(--bad); }
 .q-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- the sheet "what is possible?" (a click on your cards) ---------- */
+dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
+.po-top { --pw: 46px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.po-top .scene { flex: 0 1 auto; gap: 12px 22px; padding: 12px 16px; }
+.po-top .scene .card { --w: var(--pw); }
+.po-slot { flex: none; width: var(--pw); aspect-ratio: 5 / 7; border-radius: calc(var(--pw) * .09); border: 1.5px dashed var(--felt-line); }
+.po-now { flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.po-now p { margin: 0; }
+.po-k, .po-sec h3 { margin: 0; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.po-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 34px; align-items: start; }
+.po-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.po-col.one { max-width: 640px; }
+.po-sec { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.po-sec p { margin: 0; }
+.po-bc, .po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.po-bc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; align-items: center; padding: 9px 0 9px; border-top: 1px dashed var(--line); }
+.po-rl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.po-rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
+.po-rh b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.15; }
+.po-rh span { font-size: 12.5px; color: var(--muted); }
+.po-bc li.now .po-rh span { color: var(--good); font-weight: 700; }
+.po-bc .bc-p .card { --w: 31px; }
+.po-rc { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.po-rc b { font-size: 19px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.po-rc span { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.po-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.po-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--brass-hi)); }
+.po-lad li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 10px; border-top: 1px dashed var(--line); color: var(--muted); }
+.po-lad li:first-child { border-top-color: transparent; }
+.po-lad li b { font-weight: 600; font-size: 14.5px; }
+.po-lad li.now { color: var(--ink); background: var(--surface-2); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
+.po-lad li.now + li { border-top-color: transparent; }
+.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
+.po-lad li.now > span { color: var(--good); font-weight: 700; font-size: 12.5px; }
+.po-lad li.now .bc-p { flex-basis: 100%; }
+.po-lad .bc-p .card { --w: 34px; }
+/* the whole deck, suit by suit: what helps is ringed and numbered, the rest is pale */
+.dkp { --dw: clamp(16px, calc((100vw - 98px) / 13), 28px); display: grid; grid-template-columns: repeat(13, var(--dw)); gap: 4px 3px; justify-content: start; padding: 3px 4px 4px 3px; }
+.dkp.short { grid-template-columns: repeat(9, var(--dw)); }
+.dkp .card { --w: var(--dw); box-shadow: 0 1px 2px var(--btn-shade); }
+.dkp .dkp-no, .dkp .dkp-gone { opacity: .3; box-shadow: none; }
+.dkp .dkp-gone::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 1.5px solid var(--card-ink); rotate: -32deg; }
+.dkp .dkp-mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
+.dkp .dkp-on { box-shadow: 0 0 0 2px var(--muted), 0 1px 2px var(--btn-shade); }
+.dkp .dkp-out, .dkp-key { --oc: var(--out1); }
+.dkp .g2, .dkp-key.g2 { --oc: var(--out2); } .dkp .g3, .dkp-key.g3 { --oc: var(--out3); } .dkp .g4, .dkp-key.g4 { --oc: var(--out4); }
+.dkp .dkp-out { box-shadow: 0 0 0 2.5px var(--oc), 0 2px 5px var(--btn-shade); }
+.dkp .dkp-out.side { box-shadow: none; outline: 2px dashed var(--oc); opacity: .8; }
+.dkp .dkp-out > i { position: absolute; right: -4px; bottom: -4px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/13px var(--font-body); text-align: center; }
+.dkp-lg { list-style: none; margin: 3px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); }
+.dkp-lg li { display: inline-flex; align-items: center; gap: 6px; }
+.dkp-lg small { font-size: 11.5px; color: var(--muted); }
+.dkp-key { flex: none; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/1 var(--font-body); }
+.dkp-key.side { background: none; color: var(--oc); outline: 1.5px dashed var(--oc); }
+.dkp-key.mine, .dkp-key.on, .dkp-key.gone { width: 11px; height: 15px; border-radius: 2.5px; background: var(--card); border: 1px solid var(--card-line); }
+.dkp-key.mine { box-shadow: 0 0 0 1.5px var(--brass); } .dkp-key.on { box-shadow: 0 0 0 1.5px var(--muted); } .dkp-key.gone { opacity: .35; }
+.po-sum { font-size: 14.5px; }
+.po-sum b { font-size: 17px; font-variant-numeric: tabular-nums lining-nums; }
+.po-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.po-t th, .po-t td { padding: 7px 12px 2px 0; text-align: left; vertical-align: baseline; white-space: nowrap; font-weight: 500; }
+.po-t th:last-child, .po-t td:last-child { padding-right: 0; }
+.po-t thead th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-block: 0; }
+.po-t tbody th { white-space: normal; font-weight: 600; }
+.po-t td b { font-size: 16.5px; font-weight: 700; color: var(--brass); }
+.po-t .o-f { font-weight: 600; }
+.po-t .po-br td { padding: 0 0 5px; }
+.po-foot { border-top: 1px solid var(--line); padding-top: 10px; }
+@media (max-width: 860px) { .po-cols { grid-template-columns: minmax(0, 1fr); } .po-col.one { max-width: none; } }
+@media (max-width: 640px) { .po-top { --pw: 38px; } .po-top .scene { padding: 10px 12px; } .po-rh b, .po-rc b { font-size: 17.5px; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -748,10 +848,9 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .play .hold.panel .dock .hlabel.tag { font-size: 12.5px; }
   .play .hold.panel .odds { margin-top: 0; align-self: center; font-size: 12.5px; }
   .play .hold.panel .o-t { width: auto; }
-  .play .hold.panel .o-t thead { display: table-header-group; }
+  .play .hold.panel .o-t thead th { font-size: 10.5px; letter-spacing: .1em; color: inherit; }
   .play .hold.panel .o-t th, .play .hold.panel .o-t td { padding: 1px 14px 1px 0; }
   .play .hold.panel .o-t th:last-child, .play .hold.panel .o-t td:last-child { padding-right: 0; }
-  .play .hold.panel .o-t td::before { content: none; }
   .play .hold.panel .o-t td b { font-size: 14px; }
 }
 @media (max-width: 1240px) { .toolbar .wide { display: none; } }
@@ -885,9 +984,8 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .toolbar .seg-lab { display: none; }
   .toolbar .seg button { padding-inline: 5px; }
   .play .hold.panel .dock .hand.n5 { --hw: 33px; gap: 2px; }
-  .play .hold.panel .o-t td::before { display: block; }      /* the heading over the number instead of before it */
 }
 @media (prefers-reduced-motion: reduce) {
   .card.deal, .card.up, .deck, .deck .card, .go, .go-bar b, .gtip, .bet, .say, .banner, .talk.in, .seat.turn .av, .me.turn .av, .seat.speaks .av { animation: none; }
-  .pick .card, .btn, .ibtn, .actions, .cat-name::after, .jk-opt { transition: none; }
+  .pick .card, .btn, .ibtn, .actions, .cat-name::after, .jk-opt, .hposs { transition: none; }
 }

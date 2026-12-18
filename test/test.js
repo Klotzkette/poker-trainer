@@ -90,14 +90,17 @@ function playHand(G, policy, stats) {
   let guard = 0;
   const check = () => { let s = 0; for (const p of G.players) { s += p.stack + p.total; assert(p.stack >= 0, 'neg stack'); assert(p.stack % G.unit === 0, 'unit'); } assert.strictEqual(s, total0, 'chips conserved'); };
   check();
+  /* what a player threw away or swapped is remembered (p.gone) and is nowhere in play: not in the deck, on the table or in a live hand */
+  for (const p of G.players) assert.deepStrictEqual(p.gone, [], 'a new hand starts with nothing given away');
+  const goneOk = () => { const live = new Set(G.deck.concat(G.board)); for (const q of G.players) if (!q.folded) for (const c of q.cards) live.add(c); for (const q of G.players) for (const c of q.gone) assert(!live.has(c), 'a card that was given away is in play'); };
   while (G.phase !== 'over') {
     if (++guard > 3000) throw new Error('endless hand');
-    if (G.phase === 'draw') { const p = G.players[G.drawIdx]; assert(!p.folded); let dis = E.drawPlan(p.cards).discard; if (policy === 'fuzz') { dis = [0, 1, 2, 3, 4].filter(() => Math.random() < 0.5); } E.doDraw(G, G.drawIdx, dis); assert.strictEqual(p.cards.length, 5); assert.strictEqual(new Set(G.players.filter(q => !q.folded).flatMap(q => q.cards)).size, 5 * E.liveCount(G)); continue; }
+    if (G.phase === 'draw') { const p = G.players[G.drawIdx]; assert(!p.folded); let dis = E.drawPlan(p.cards).discard; if (policy === 'fuzz') { dis = [0, 1, 2, 3, 4].filter(() => Math.random() < 0.5); } const old = p.cards.slice(), di = G.drawIdx; E.doDraw(G, di, dis); assert.strictEqual(p.cards.length, 5); assert.deepStrictEqual(p.gone.slice().sort(), old.filter((c, k) => dis.includes(k)).sort(), 'the swapped cards are remembered'); goneOk(); if (stats) stats.swapped = (stats.swapped || 0) + p.gone.length; assert.strictEqual(new Set(G.players.filter(q => !q.folded).flatMap(q => q.cards)).size, 5 * E.liveCount(G)); continue; }
     if (G.phase === 'toss') {
       const p = G.players[G.drawIdx], V = E.rulesOf(G.variant); assert(!p.folded && V.toss && G.street === 1 && G.board.length === 3, 'toss state'); assert.strictEqual(p.cards.length, V.hole);
       let dis = E.botToss(G, G.drawIdx); assert.strictEqual(dis.length, V.toss);
       if (policy === 'fuzz') { const r = Math.random(); if (r < 0.3) dis = []; else if (r < 0.5) dis = [0, 0, 9, -1]; else if (r < 0.7) dis = [0, 1, 2, 3]; }
-      E.doToss(G, G.drawIdx, dis); assert.strictEqual(p.cards.length, 2, 'two cards left after the toss'); if (stats) stats.toss = (stats.toss || 0) + 1; check(); continue;
+      const old = p.cards.slice(); E.doToss(G, G.drawIdx, dis); assert.strictEqual(p.cards.length, 2, 'two cards left after the toss'); assert.deepStrictEqual(p.gone.slice().sort(), old.filter(c => !p.cards.includes(c)).sort(), 'the cards thrown away are remembered'); assert.strictEqual(p.gone.length, V.toss); goneOk(); if (stats) stats.toss = (stats.toss || 0) + 1; check(); continue;
     }
     if (G.toAct === -1) { E.nextStreet(G); check(); continue; }
     const i = G.toAct, p = G.players[i]; assert(!p.folded && !p.allIn, 'actor state');

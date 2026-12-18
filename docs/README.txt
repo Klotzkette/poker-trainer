@@ -34,6 +34,9 @@ GOOD TO KNOW
     asked their system for reduced motion see no flying cards.
   - Key terms are underlined in red; a click shows a short explanation. The words and their forms
     are in js/texts.js under "terms", the explanations in the glossary below them.
+  - A click on your own cards opens "What is possible?": every hand they can still become, drawn
+    and with its chance, plus a picture of the whole deck with the cards that help. Every chance
+    is given as a percentage and in words ("1 in 5").
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and

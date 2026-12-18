@@ -74,6 +74,22 @@ function measure(COMPACT) {
   }
   const tbl = info.querySelector('.o-t');
   if (tbl && vis(tbl)) for (const c of tbl.querySelectorAll('td, th')) { if (c.scrollWidth > c.clientWidth + 1) { bad.push('a cell of the odds table is cut'); break; } }
+  // the strip under the buttons that leads to the coach: its label stands in it, at its right end
+  const strip = document.getElementById('strip'), sgo = strip && strip.querySelector('span:last-child');
+  if (vis(strip) && sgo) { const a = R(strip), b = R(sgo); if (getComputedStyle(sgo).position !== 'static' || b.top < a.top - 1 || b.bottom > a.bottom + 1 || b.right > a.right + 1 || b.left < a.left + a.width / 3) bad.push('the label of the strip to the coach is not in the strip'); }
+  // the sign at your cards ("Was ist möglich?"): in the window, on your cards, and on nothing else that is written
+  const sign = dock.querySelector('.hposs');
+  if (vis(sign)) {
+    const q = R(sign), touch = e => { if (!vis(e)) return 0; const r = document.createRange(); r.selectNodeContents(e); let a = 0; for (const t of r.getClientRects()) a += Math.max(0, Math.min(q.right, t.right) - Math.max(q.left, t.left)) * Math.max(0, Math.min(q.bottom, t.bottom) - Math.max(q.top, t.top)); return a; };
+    if (q.left < -0.5 || q.right > W + 0.5) bad.push('the sign at your cards leaves the window');
+    if (cut(sign, hand) < 60) bad.push('the sign is not at your cards');
+    for (const [what, e] of [['the why line', why], ['the name of your hand', dock.querySelector('.hlabel')], ['the odds', dock.querySelector('.odds')], ['your name', dock.querySelector('.me .who')]]) if (touch(e) > 3) bad.push('the sign at your cards covers ' + what);
+    if (boxed && cut(sign, info) > 8) bad.push('the sign at your cards covers the odds plate');
+    if (!dock.classList.contains('mini') && sign.classList.contains('corner') !== !!hand.querySelector('.pick')) bad.push('the sign has the wrong shape for these cards');
+  } else if (hand && hand.children.length && !document.getElementById('app').classList.contains('dealing')) bad.push('no sign at your cards');
+  // wherever the plate stands beside or under your cards it is complete: the chance in words gives way only in the panel of a narrow phone or a narrow low window
+  if (dock.classList.contains('nofq') && !dock.classList.contains('mini')) bad.push('the plate has no room for the chance in words');
+  if (tbl && vis(tbl) && !dock.classList.contains('nofq') && ![...tbl.querySelectorAll('.o-f')].every(vis)) bad.push('the chance in words is hidden');
   // header and toolbar: tidy rows
   const lines = sel => { const tops = []; for (const e of document.querySelectorAll(sel)) { if (!vis(e) || R(e).width === 0) continue; const b = R(e), mid = b.top + b.height / 2; if (!tops.some(t => Math.abs(t - mid) < 14)) tops.push(mid); } return tops.length; };
   const hl = lines('.topbar > *'), tl = lines('.toolbar > .btn, .toolbar > .seg');

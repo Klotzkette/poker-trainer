@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -560,21 +560,26 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 5 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 6 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 5 && r.hint && r.saved.banter === 0 && r.saved.seen === 5, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 6 && r.hint && r.saved.banter === 0 && r.saved.seen === 6, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 5));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 6));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 5 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 6 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /„1 von 5“/.test(r.text) && r.deal === true, JSON.stringify(r));
+    // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
+    await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
+    await v2.reload(); await v2.waitForTimeout(400);
+    r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new in 4.3', r.banter === 2 && r.seen === 6 && r.hint && /^Neu: Klick auf deine Karten/.test(r.text), JSON.stringify(r));
     await ctx2.close();
 
     // the numbers beside the cards
@@ -598,7 +603,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await tryDeal('8s 8d'); t = await dockText();
     T('pocket pair: three of a kind on the flop, 2 × 6 = 12 %, exact 11,8 %', /88/.test(t) && /Pocket Pair/.test(t) && /Drilling am Flop 2 × 6 = 12\s%\s*11,8\s%/.test(t), t);
     await tryDeal('Ah 7h', 'Kh 9c 2h'); t = await dockText();
-    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 = 36 % / 35,0 %', /9 Herz machen den Flush \(9 Outs\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 = 36\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt bei \d Spielern/.test(t), t);
+    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 = 36 % / 35,0 %', /9 Herz machen den Flush \(9 Outs\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 = 36\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt: \d+\s%/.test(t), t);
     await v.waitForTimeout(400); t = await dockText();
     T('the chance to win follows a moment later', /Gewinnchance \d+\s%/.test(t), t);
     r = await v.evaluate(() => { const an = analyzeOuts(G.variant, G.players[0].cards, G.board); return { o: an.total, ex1: hitProb(an.total, an.unseen, 1), ex2: hitProb(an.total, an.unseen, 2), coach: $('coachBody').innerText.replace(/\s+/g, ' ') }; });
@@ -625,7 +630,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('the section can be hidden and shown again, and that is remembered', r);
     await tryDeal('As Ks');
     r = await v.evaluate(() => [...document.querySelectorAll('.become .bc li')].map(li => li.querySelector('b').textContent + ' ' + li.querySelector('em').textContent + ' ' + li.querySelectorAll('.card.ghost').length));
-    T('before the flop: every kind of hand with an estimate', r.length === 9 && r.every(x => /≈|</.test(x)) && /Royal Flush .* 3$/.test(r[0]) && /Flush .* 3$/.test(r.find(x => /^Flush/.test(x)) || ''), r.join(' | '));
+    T('before the flop: every kind of hand with an estimate', r.length === 9 && r.every(x => /≈|</.test(x)) && /^Straight Flush .* 3$/.test(r[0]) && /Flush .* 3$/.test(r.find(x => /^Flush/.test(x)) || ''), r.join(' | '));
     await tryDeal('Ah 7h', 'Kh 9c 2h 3s 4d');
     T('river: the section is gone', await v.evaluate(() => !document.querySelector('.become')));
     await v.evaluate(() => { SET.variant = 'omaha'; cleanSet(); }); await tryDeal('Ah Kh 7c 2s', 'Qh 9h 3d'); await v.waitForTimeout(900);
@@ -663,7 +668,8 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     // shuffling
     r = await v.evaluate(() => {
       const T2 = window.__t; newGame(); stopTimer(); T2.toHero(() => G.street === 0); T2.playOut(); const overAt = G.handNo;
-      nextHand(); stopTimer(); const first = G.deck.concat(G.players.flatMap(p => p.cards)).join(','), line = $('log').firstChild.textContent;
+      if (G.players[0].stack < G.bb * 20) G.players[0].stack = G.buyin;      // lost everything in that hand: without chips no new hand would be dealt, and there would be nothing to compare
+      nextHand(); stopTimer(); const first = G.deck.concat(G.players.flatMap(p => p.cards)).join(','), line = ([...$('log').children].find(x => /gemischt/.test(x.textContent)) || $('log').firstChild).textContent;      // (an opponent who buys in again is logged before the shuffle)
       let guard = 0; while (!(G.phase === 'over' && G.handNo === overAt) && guard++ < 50) stepBack();   // back to the end of the hand before
       const back = G.phase === 'over' && G.handNo === overAt; nextHand(); stopTimer(); const second = G.deck.concat(G.players.flatMap(p => p.cards)).join(',');
       const cardsNow = () => JSON.stringify([G.players.map(p => p.cards), G.deck]);
@@ -1066,6 +1072,261 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       if (w === 390) await shot(yp, 'v41-10-phone-why', false);
       await yp.context().close();
     }
+  }
+
+  if (on('v43')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v43 ' + name + (detail ? ': ' + detail : '')); };
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    const txt = sel => `(document.querySelector('${sel}') || { innerText: '' }).innerText.replace(/\\s+/g, ' ').trim()`;
+    console.log('V4.3 chances in words, and what is possible');
+    let k = await open(1440, 900), r;
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(400);
+    // ---- the plate beside your cards: how many outs the rule counts with, and the chance in words
+    r = await k.evaluate(() => { const t = document.querySelector('#dockInfo .o-t'), cell = (i, j) => t.tBodies[0].rows[i].cells[j].innerText.replace(/\s+/g, ' ').trim();
+      return { head: [...t.tHead.rows[0].cells].map(c => c.innerText.trim().toUpperCase()), r1: [0, 1, 2, 3].map(j => cell(0, j)), r2: [0, 1, 2, 3].map(j => cell(1, j)), shown: getComputedStyle(t.querySelector('td.o-f')).display !== 'none',
+        win: document.querySelector('#dockInfo .o-w').innerText.replace(/\s+/g, ' '), wf: (document.querySelector('#dockInfo .o-wf') || {}).innerText, eq: oddsData(false).eq, cls: $('dock').className, wide: $('dockInfo').scrollWidth - $('dockInfo').clientWidth,
+        terms: [...t.tHead.querySelectorAll('dfn.term')].map(x => x.dataset.k).join() }; });
+    T('beside your cards: "9 Outs" heads the table, and each chance is also said in words ("1 von 5", "1 von 3")', r.head.join('|') === '9 OUTS|FAUSTREGEL|EXAKT|ALSO ETWA' && r.r1.join('|') === 'Nächste Karte|9 × 2 = 18 %|19,1 %|1 von 5' && r.r2.join('|') === 'Bis zum River|9 × 4 = 36 %|35,0 %|1 von 3' && r.cls === 'dock'
+      && r.shown && r.wide <= 1 && r.terms === 'g:outs,g:rule24,g:exact,g:freq', JSON.stringify(r));
+    T('the chance to win is said in words too, next to the average', /^Gewinnchance \d+ % etwa \d+ von \d+ Schnitt: \d+ %$/.test(r.win) && r.wf.startsWith('etwa '), JSON.stringify([r.win, r.wf, r.eq]));
+    r = await k.evaluate(() => { const d = document.querySelector('#dockInfo dfn.term[data-k="g:freq"]'); d.click(); const o = { open: TIP.open, t: TIP.el.querySelector('#gtipT').textContent, d: TIP.el.querySelector('.gtip-d').textContent }; tipClose(); return o; });
+    T('"also etwa" is explained on the spot', r.open && /1 von 5/.test(r.t) && /im Schnitt einmal/.test(r.d), JSON.stringify(r));
+    // ---- the words are the nearest simple fraction of the very number shown, in every game
+    r = await k.evaluate(() => {
+      const bad = []; let rows = 0, wins = 0, states = 0;
+      for (const variant of VARIANT_KEYS) for (const lang of ['de', 'en']) {
+        setLang(lang); SET.variant = variant; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer();
+        for (let i = 0; i < 26; i++) {
+          if (!window.__t.toHero()) break;
+          heroNumbers(true); renderInfo();                              // the sums that otherwise come a moment later
+          const D = oddsData(false), t = document.querySelector('#dockInfo .o-t'); states++;
+          if (D.rows.length !== (t ? t.tBodies[0].rows.length : 0)) bad.push(variant + ' rows ' + D.rows.length);
+          D.rows.forEach((row, x) => {
+            const tr0 = t.tBodies[0].rows[x], f = freqOf(row[4]), want = !(row[4] > 0) ? tr.fqZero : f.a === 0 ? tr.fqNever : f.a >= f.b ? (row[4] >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); rows++;
+            if (tr0.cells[3].textContent !== want || !tr0.cells[2].textContent.includes(pct(row[4]))) bad.push(variant + '/' + lang + ': ' + tr0.textContent + ' want ' + want);
+            if (f.a > 0 && f.b > f.a && Math.abs(f.a / f.b - row[4]) > 0.051) bad.push(variant + ': ' + row[4] + ' told as ' + f.a + '/' + f.b);
+          });
+          const head = t && t.tHead.rows[0].cells[0].textContent.trim(); if (t && (D.outs ? head !== tr.odOutsN(D.outs) : head !== '')) bad.push(variant + '/' + lang + ' head "' + head + '" outs ' + D.outs);
+          const wf = document.querySelector('#dockInfo .o-wf'); if (wf) { wins++; if (D.eq == null || wf.textContent !== fqAbout(D.eq)) bad.push(variant + ' win words ' + wf.textContent); }
+          if (G.phase === 'betting') heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true); else { UI.discard = G.phase === 'toss' ? [0, 1].slice(0, rulesOf(variant).toss) : [0]; heroDraw(); } stopTimer();
+        }
+      }
+      setLang('de'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return { states, rows, wins, bad: bad.slice(0, 6) };
+    });
+    T('all eight games, both languages: the words fit the number beside them, never more than five points off; the outs in the heading are the ones the rule multiplies', r.states >= 300 && r.rows >= 150 && r.wins >= 100 && r.bad.length === 0, JSON.stringify(r));
+    // ---- a click on your cards opens the sheet, the game rests, closing it plays on
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(300);
+    r = await k.evaluate(() => { const h = document.querySelector('#dock .hand'), b = h.querySelector('.hposs'), q = b.getBoundingClientRect(), hq = h.getBoundingClientRect(), why = $('dockWhy').getBoundingClientRect();
+      return { can: h.classList.contains('can'), title: h.title, label: b.innerText.trim(), tip: b.title, cursor: getComputedStyle(h).cursor, inHand: q.left >= hq.left && q.right <= hq.right, low: Math.round(q.bottom - hq.bottom), clearWhy: q.bottom <= why.top + 4, kids: h.querySelectorAll(':scope > .card').length }; });
+    T('your cards say so: a small button "Was ist möglich?" hangs on them, they take the hand cursor, and the two cards are still two cards', r.can && /Was ist möglich/.test(r.title) && r.label === 'Was ist möglich?' && r.tip.length > 20 && r.cursor === 'pointer' && r.inHand && r.low >= 3 && r.low <= 8 && r.clearWhy && r.kids === 2, JSON.stringify(r));
+    await k.evaluate(() => { UI.hold = false; setPaused(false); });
+    await k.click('#dock .hand .card >> nth=0'); await k.waitForTimeout(350);
+    r = await k.evaluate(() => ({ open: $('dlgPoss').open, paused, title: $('dlgPossT').textContent, focus: document.activeElement && document.activeElement.closest('dialog') ? document.activeElement.closest('dialog').id : '', over: $('possBody').scrollWidth - $('possBody').clientWidth }));
+    T('a click on a card opens "Was ist möglich?" and the game rests', r.open && r.paused && r.title === 'Was ist möglich?' && r.focus === 'dlgPoss' && r.over <= 0, JSON.stringify(r));
+    await shot(k, 'v43-1-sheet-flush-draw', false);
+    r = await k.evaluate(() => {
+      const sp = x => x.replace(/\s+/g, ' ').trim(), b = $('possBody'), rows = [...b.querySelectorAll('.po-bc > li')].map(li => [li.querySelector('.po-rh b').textContent, sp(li.querySelector('.po-rc b').textContent), (li.querySelector('.po-rc span') || {}).textContent, li.classList.contains('now'), li.querySelectorAll('.bc-p .card:not(.ghost)').length, li.querySelectorAll('.bc-p .ghost').length, Math.round(parseFloat(li.querySelector('.po-bar > i').style.width))]);
+      const g = b.querySelector('.dkp'), cells = [...g.children], n = sel => g.querySelectorAll(sel).length, an = analyzeOuts('holdem', G.players[0].cards, G.board);
+      const hearts = [...g.querySelectorAll('.dkp-out.g1')].every(c => c.querySelector('use').getAttribute('href') === '#su1');
+      const t = b.querySelector('.po-t'), dock = document.querySelector('#dockInfo .o-t');
+      return { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, scene: b.querySelectorAll('.po-top .scene .card').length, rows, cells: cells.length, out1: n('.dkp-out.g1'), side: n('.dkp-out.side'), mine: n('.dkp-mine'), on: n('.dkp-on'), no: n('.dkp-no'), hearts,
+        lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), sum: b.querySelector('.po-sum').innerText, same: [...t.tBodies[0].querySelectorAll('tr:not(.po-br)')].map(x => sp(x.innerText)).join('#') === [...dock.tBodies[0].rows].map(x => sp(x.querySelector('th .l-long').textContent + ' ' + [...x.cells].slice(1).map(c => c.innerText).join(' '))).join('#'),
+        bars: [...t.querySelectorAll('.po-bar > i')].map(i => Math.round(parseFloat(i.style.width))), win: sp(b.querySelector('.eq .big').textContent), winWords: /Das ist etwa \d+ von \d+ Mal\./.test(b.querySelector('.eq-r .c-note').textContent), foot: b.querySelector('.po-foot').textContent, anTotal: an.total, colsH: [...b.querySelectorAll('.po-sec h3')].map(h => h.textContent.replace('?', '').trim()) };
+    });
+    T('the sheet for a flush draw: what you hold, what comes, and five hands it can become, each drawn, with its chance as a number, in words and as a bar', /TEXAS HOLD.EM · FLOP High Card \(Ass\) Es kommen noch 2 Karten: Turn und River\./i.test(r.top) && r.slots === 2 && r.scene === 5
+      && r.rows.map(x => x[0]).join() === 'Flush,Drilling,Zwei Paare,Ein Paar,High Card' && r.rows[0][1] === '35,0 %' && r.rows[0][2] === 'etwa 1 von 3' && r.rows[0][4] === 4 && r.rows[0][5] === 1 && r.rows[0][6] === 35 && r.rows[4][3] && !r.rows[0][3]
+      && Math.abs(r.rows.reduce((s, x) => s + parseFloat(x[1].replace(',', '.')), 0) - 100) < 0.21, JSON.stringify([r.top, r.slots, r.scene, r.rows]));
+    T('the picture of the whole deck: 52 cards, your 2 and the 3 on the table marked, the 9 hearts ringed as outs, the 3 aces as "not counted", the rest pale; "9 von 47"', r.cells === 52 && r.out1 === 9 && r.hearts && r.side === 3 && r.mine === 2 && r.on === 3 && r.no === 35 && r.anTotal === 9
+      && /1 9 × Flush 2 3 × Paar \(nicht mitgezählt\) deine Karten liegen in der Mitte blass: hilft nicht/.test(r.lg) && /^9 von 47 Karten, die du nicht siehst, helfen dir\.$/.test(r.sum), JSON.stringify([r.cells, r.out1, r.side, r.mine, r.on, r.no, r.lg, r.sum]));
+    T('the same numbers as beside your cards, here with bars, and the chance to win in words', r.same && r.bars.join() === '19,35' && /^\d+ %$/.test(r.win) && r.winWords && /1 von 5.*im Schnitt einmal/.test(r.foot) && r.colsH.join('|') === 'Das kann daraus werden|Diese Karten helfen dir als Nächstes|So groß ist die Chance|Und gewinnst du damit?', JSON.stringify([r.same, r.bars, r.win, r.winWords, r.colsH]));
+    // terms inside the sheet are marked and explained; "more" goes to the reference on top
+    r = await k.evaluate(async () => { await new Promise(q => setTimeout(q, 60)); const d = $('possBody').querySelector('.po-bc dfn.term[data-k="h:5"]'); d.click(); const o = { marks: $('possBody').querySelectorAll('dfn.term').length, tip: TIP.open, host: TIP.el.parentElement.id, t: TIP.el.querySelector('#gtipT').textContent }; tipClose(); return o; });
+    T('key terms in the sheet are underlined and explained there', r.marks >= 12 && r.tip && r.host === 'dlgPoss' && r.t === 'Flush', JSON.stringify(r));
+    await k.keyboard.press('Escape'); await k.waitForTimeout(250);
+    r = await k.evaluate(() => ({ open: $('dlgPoss').open, paused, hold: UI.hold }));
+    T('Escape closes the sheet and the game goes on', !r.open && !r.paused, JSON.stringify(r));
+    await k.focus('#dock .hposs'); await k.keyboard.press('Enter'); await k.waitForTimeout(250);
+    r = await k.evaluate(() => { const o = { open: $('dlgPoss').open }; $('dlgPoss').querySelector('[data-close]').click(); o.closed = !$('dlgPoss').open; return o; });
+    T('the button at the cards works from the keyboard; "Weiterspielen" closes', r.open && r.closed, JSON.stringify(r));
+    r = await k.evaluate(() => { const z = document.querySelector('#coachBody .become [data-act="poss"]'), h = document.querySelector('#coachBody .become h3'); const o = { there: !!z, label: z && z.textContent, inText: !!z && !!z.closest('p.c-what'), headRows: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)) }; z.click(); o.open = $('dlgPoss').open; closeDlg('dlgPoss'); return o; });
+    T('the coach\'s list "Was kann daraus werden?" leads to the large view too, with a link in its first lines', r.there && r.label === 'Groß ansehen' && r.inText && r.open, JSON.stringify(r));
+    // the coach says the chance in words as well
+    r = await k.evaluate(() => ({ hit: (document.querySelector('#coachBody .c-fq') || {}).innerText, bc: [...document.querySelectorAll('#coachBody .bc .bc-f')].map(x => x.textContent), eq: [...document.querySelectorAll('#coachBody .eq-r .c-note')].map(x => x.textContent).join(' ') }));
+    T('the coach: "also etwa 1 von 5 Mal" under the chance to hit, words beside every hand that can still come, and with the chance to win', /Also: mit der nächsten Karte etwa 1 von 5 Mal, bis zum River etwa 1 von 3 Mal\./.test(r.hit) && r.bc.length === 5 && r.bc[0] === 'etwa 1 von 3' && /Das ist etwa \d+ von \d+ Mal\./.test(r.eq), JSON.stringify(r));
+    // ---- before the flop: the cards that pair you
+    await scene(k, { variant: 'holdem', hero: 'As Kd', board: '' }); await k.waitForTimeout(300);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'); const o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, rows: [...b.querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent), out: g.querySelectorAll('.dkp-out').length, ranks: [...new Set([...g.querySelectorAll('.dkp-out .ix')].map(x => x.textContent.trim()))].sort().join(),
+      h: [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()), sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), note: [...b.querySelectorAll('.po-col:first-child .c-small')].map(x => x.textContent).join(' ') }; closeDlg('dlgPoss'); return o; });
+    T('before the flop: five cards still to come, nine hands possible (estimated), and the six cards that pair you ringed', /Ass und König in zwei Farben \(offsuit\).*Stark.*Es kommen noch 5 Karten in die Mitte/.test(r.top) && r.slots === 5 && r.rows.join() === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card'
+      && r.out === 6 && r.ranks === 'A,K' && r.h[1] === 'Diese Karten geben dir am Flop ein Paar' && /^6 von 50 /.test(r.sum) && /Paar am Flop 6 × 6 = 36 % 32,4 % 1 von 3/.test(r.row) && /geschätzt aus 40\.000/.test(r.note), JSON.stringify(r));
+    // ---- all cards out: where the hand stands
+    await scene(k, { variant: 'holdem', hero: 'Jh Jd', board: '9c 8s 2h Jc 2d' }); await k.waitForTimeout(300);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'); const o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: [...b.querySelectorAll('.po-lad > li')].map(li => li.querySelector('b').textContent + (li.classList.contains('now') ? '*' : '')), five: b.querySelectorAll('.po-lad .now .card').length, mine: b.querySelectorAll('.po-lad .now .card.mine').length,
+      win: b.querySelectorAll('.po-top .scene .card.win').length, dim: b.querySelectorAll('.po-top .scene .card.dim').length, bc: b.querySelectorAll('.po-bc').length, grid: b.querySelectorAll('.dkp').length, eq: !!b.querySelector('.eq .big'), ink: [...b.querySelectorAll('.po-lad .now .card')].every(c => { const twin = [...b.querySelectorAll('.po-top .scene .card')].find(x => x.getAttribute('aria-label') === c.getAttribute('aria-label')); return twin && getComputedStyle(c).color === getComputedStyle(twin).color; }) }; closeDlg('dlgPoss'); return o; });
+    T('at the river: nothing more can come, so the sheet shows the ranking with your hand in its place, drawn with its five cards', /Full House: drei Buben, zwei Zweien Alle fünf Karten liegen/.test(r.top) && r.lad.join() === 'Royal Flush,Straight Flush,Vierling,Full House*,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card'
+      && r.five === 5 && r.mine === 2 && r.win === 5 && r.dim === 2 && r.bc === 0 && r.grid === 0 && r.eq && r.ink, JSON.stringify(r));
+    // ---- Crazy Pineapple before the cards go: the card you will throw away cannot come
+    await scene(k, { variant: 'pineapple', hero: 'Ah 9h 4h', board: 'Kh 7h 2c', anyPhase: true }); await k.waitForTimeout(300);
+    r = await k.evaluate(async () => { const n = heroNumbers(true); render(); openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'); const gone = [...g.querySelectorAll('.dkp-gone')];
+      const o = { dead: n.two.dead.length, outs: n.an.total, unseen: n.an.unseen, cells: g.querySelectorAll('.dkp-out.g1').length, gone: gone.length, goneHeart: gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1', sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '),
+        best: /Gerechnet mit deinen besten zwei Karten/.test(b.querySelector('.po-now').innerText), dim: b.querySelectorAll('.po-top .scene .card.dim').length, dock: document.querySelector('#dockInfo .o-t thead th').textContent.trim(), why: $('dockWhy').textContent }; closeDlg('dlgPoss'); return o; });
+    T('Crazy Pineapple before the discard: the heart that will go is no out (8, not 9), and nobody divides by it (46 unknown)', r.dead === 1 && r.outs === 8 && r.unseen === 46 && r.cells === 8 && r.gone === 1 && r.goneHeart && /^8 von 46 /.test(r.sum) && /gehen weg/.test(r.lg) && r.best && r.dim === 1 && r.dock === '8 Outs' && /8 Herz.*1 von 46/.test(r.why), JSON.stringify(r));
+    // ---- and after the cards went: the game remembers what you threw away. On the turn the four of hearts is still no out, and 45 cards are unknown, not 46
+    await scene(k, { variant: 'pineapple', hero: 'Ah 9h 4h', board: 'Kh 7h 2c 3s', anyPhase: true }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const o = { phase0: G.phase, cards0: G.players[0].cards.length };
+      UI.discard = [G.players[0].cards.indexOf(parseCards('4h')[0])]; heroDraw(); stopTimer();
+      for (let g = 0; g < 300 && peek() !== 'hero' && peek() !== 'over'; g++) autoStep();
+      stopTimer(); render(); const h = G.players[0], n = heroNumbers(true); render();
+      Object.assign(o, { phase: G.phase, board: G.board.length, cards: h.cards.length, gone: h.gone.join(), four: parseCards('4h').join(), outs: n.an.total, unseen: n.an.unseen, dock: document.querySelector('#dockInfo .o-t thead th').textContent.trim(), why: $('dockWhy').textContent,
+        row: document.querySelector('#dockInfo .o-t tbody tr').innerText.replace(/\s+/g, ' ') });
+      openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'), gone = [...g.querySelectorAll('.dkp-gone')];
+      Object.assign(o, { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), cells: g.querySelectorAll('.dkp-out.g1').length, goneN: gone.length, goneHeart: !!gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1' && gone[0].querySelector('.ix').textContent.trim() === '4',
+        sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), flush: [...b.querySelectorAll('.po-bc > li')].map(li => (li.querySelector('.po-rh b').textContent + ' ' + li.querySelector('.po-rc b').textContent).replace(/\s+/g, ' '))[0] });
+      closeDlg('dlgPoss'); return o; });
+    T('Crazy Pineapple after the discard, on the turn: the four of hearts you threw away is remembered; 8 outs among 45 unknown cards, the sheet says what went and marks it in the picture of the deck', r.phase0 === 'toss' && r.cards0 === 3 && r.phase === 'betting' && r.board === 4 && r.cards === 2
+      && r.gone === r.four && r.outs === 8 && r.unseen === 45 && r.dock === '8 Outs' && /8 Herz.*1 von 45/.test(r.why) && /8 × 2 = 16 % 17,8 %/.test(r.row) && /Du hast 4 ?abgeworfen\. Die Karte kann nicht mehr kommen/.test(r.now) && r.cells === 8 && r.goneN === 1 && r.goneHeart
+      && /^8 von 45 /.test(r.sum) && /abgeworfen/.test(r.lg) && !/gehen weg/.test(r.lg) && r.flush === 'Flush 17,8 %', JSON.stringify(r));
+    // ---- Five Card Draw: the cards are buttons for swapping, so the round sign at their corner is the way in
+    await scene(k, { variant: 'draw', hero: 'Ah 9h Kh 7h 2c', board: '', anyPhase: true }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), keep: b.querySelectorAll('.po-top .scene > div:nth-child(1) .card').length, drop: b.querySelectorAll('.po-top .scene > div:nth-child(2) .card.dim').length, rows: [...b.querySelectorAll('.po-bc > li')].map(li => (li.querySelector('.po-rh b').textContent + ' ' + li.querySelector('.po-rc b').textContent).replace(/\s+/g, ' ')),
+      out: [b.querySelectorAll('.dkp-out.g1').length, b.querySelectorAll('.dkp-out.g2').length], gone: b.querySelectorAll('.dkp-gone').length, sum: b.querySelector('.po-sum').innerText, row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' ') }; closeDlg('dlgPoss'); return o; });
+    T('Five Card Draw before the swap: what you keep and what goes, three hands it can become, the 9 hearts and the 12 pairing cards in the picture', /Du tauschst 1 Karte und bekommst 1 neue\. Das ist der Vorschlag des Coachs/.test(r.top) && r.keep === 4 && r.drop === 1 && r.rows.join() === 'Flush 19,1 %,Ein Paar 25,5 %,High Card 55,3 %'
+      && r.out.join() === '9,12' && r.gone === 1 && /^21 von 47 /.test(r.sum) && /Besser nach 1 neuen Karte 21 × 2 = 42 % 44,7 % 2 von 5/.test(r.row), JSON.stringify(r));
+    r = await k.evaluate(() => { window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Kh Kd 9s 7h 2c'); UI.discard = []; render();
+      const h = document.querySelector('#dock .hand'), b = h.querySelector('.hposs'), o = { phase: G.phase, picks: h.querySelectorAll('.pick').length, can: h.classList.contains('can'), corner: b.classList.contains('corner'), round: Math.round(b.getBoundingClientRect().width) };
+      h.querySelector('.pick[data-k="2"]').click(); o.afterPick = [UI.discard.join(), $('dlgPoss').open];
+      document.querySelector('#dock .hposs').click(); o.open = $('dlgPoss').open; o.top = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.rows = [...$('possBody').querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(); closeDlg('dlgPoss');
+      document.querySelector('#dock .pick[data-k="2"]').click(); document.querySelector('#dock .hposs').click(); o.plan = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.planRows = [...$('possBody').querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(); closeDlg('dlgPoss'); return o; });
+    T('in the drawing round a click on a card still marks it for swapping; the round sign opens the sheet, which works with your choice, or with the coach\'s plan while nothing is picked', r.phase === 'draw' && r.picks === 5 && !r.can && r.corner && r.round <= 24 && r.afterPick.join() === '2,false' && r.open
+      && /Du tauschst 1 Karte.*Gerechnet mit den Karten, die du zum Tauschen ausgesucht hast/.test(r.top) && /Du tauschst 3 Karten.*Vorschlag des Coachs/.test(r.plan) && r.planRows === 'Vierling,Full House,Drilling,Zwei Paare,Ein Paar', JSON.stringify(r));
+    // a card that is swapped cannot come back: no picture asks for it, and no royal flush is promised without its ace (found in review)
+    r = await k.evaluate(() => { const look = (cards, idx) => { window.__t.giveHero(cards); UI.discard = idx; render(); document.querySelector('#dock .hposs').click();
+        const b = $('possBody'), li = b.querySelector('.po-bc > li'), g = b.querySelector('.dkp'), lab = x => x.getAttribute('aria-label').replace(/^.*: /, '');
+        const o = { names: [...b.querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(), pct: li.querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), words: (li.querySelector('.po-rc span') || {}).textContent,
+          num: ((b.querySelector('.po-t tbody tr') || {}).innerText || '').replace(/\s+/g, ' '),
+          ghost: [...li.querySelectorAll('.bc-p .ghost')].map(lab).sort().join(), drop: [...b.querySelectorAll('.po-top .scene > div:nth-child(2) .card')].map(lab).join(), asked: [...b.querySelectorAll('.po-bc .ghost')].map(lab).join('|'),
+          gone: g ? [...g.querySelectorAll('.dkp-gone')].map(c => c.querySelector('.ix').textContent.trim() + c.querySelector('use').getAttribute('href').slice(3)).join() : null, sum: (b.querySelector('.po-sum') || {}).innerText };
+        closeDlg('dlgPoss'); return o; };
+      window.__t.toHero(() => G.phase === 'draw');
+      const o = { a: look('Ah Kh Qh Jh Th', [0]), b: look('2c Kh Qh Jh Th', [0]), c: look('2c Ah Kh Qh Jh', [0]) }; UI.discard = []; render(); return o; });
+    T('Five Card Draw, a royal flush in hand and the ace marked for swapping: the sheet promises no royal flush (the ace cannot come back) but the straight flush with the nine, 1 of 47, and no picture asks for the ace of hearts',
+      r.a.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.a.pct === '2,1 %' && r.a.words === 'etwa 1 von 50' && r.a.ghost === 'Neun Herz' && r.a.drop === 'Ass Herz' && !r.a.asked.split('|').includes('Ass Herz') && /Besser nach 1 neuen Karte – 0,0 % nie$/.test(r.a.num), JSON.stringify(r.a));      // nothing beats what you hold: exactly zero is "nie", not "so gut wie nie"
+    T('four to a straight flush, open at both ends: "Straight Flush" with the ace or the nine (2 of 47), not "Royal Flush"; the card that goes is marked in the picture of the deck', r.b.names === 'Straight Flush,Flush,Straße,Ein Paar,High Card' && r.b.pct === '4,3 %'
+      && r.b.ghost === 'Ass Herz,Neun Herz' && r.b.gone === '23' && /^27 von 47 /.test(r.b.sum), JSON.stringify(r.b));
+    T('four to a royal flush with only the ten missing: here "Royal Flush" is the right name, 1 of 47', r.c.names === 'Royal Flush,Flush,Straße,Ein Paar,High Card' && r.c.pct === '2,1 %' && r.c.ghost === 'Zehn Herz' && r.c.gone === '23', JSON.stringify(r.c));
+    // ---- four or five new cards are estimated from random draws: a hand that no draw hit is still in the list while it can come (found in review)
+    await scene(k, { variant: 'draw', hero: 'Ah 9c 8d 7s 2c', board: '', anyPhase: true }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const read = () => { const b = $('possBody'), lis = [...b.querySelectorAll('.po-bc > li')]; return { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), names: lis.map(li => li.querySelector('.po-rh b').textContent).join(),
+        top: lis[0] ? [lis[0].querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), (lis[0].querySelector('.po-rc span') || {}).textContent, lis[0].querySelectorAll('.bc-p .ghost').length, lis[0].querySelectorAll('.bc-p .card:not(.ghost)').length, /z\. B\./.test(lis[0].innerText)].join('|') : '',
+        pics: b.querySelectorAll('.po-bc .bc-p').length, scene: [...b.querySelectorAll('.po-top .scene > div')].map(d => d.querySelector('.lab').textContent.trim() + ' ' + d.querySelectorAll('.card').length).join(), est: /Näherung aus 40\.000 Zufallsziehungen/.test(b.querySelector('.po-col').innerText) }; };
+      openPoss(); const o = { four: read() }; closeDlg('dlgPoss');
+      window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Ah 9c 8d 7s 2c'); UI.discard = [0, 1, 2, 3, 4]; render(); document.querySelector('#dock .hposs').click(); o.five = read(); closeDlg('dlgPoss'); UI.discard = []; render(); return o; });
+    T('Five Card Draw, the coach would swap four cards: the straight flush with the ace heads the list although the estimate hardly ever hits it ("< 0,1 %", "seltener als 1 von 1.000"), drawn as an example with its four missing hearts',
+      /Du tauschst 4 Karten/.test(r.four.now) && /^Straight Flush,/.test(r.four.names) && r.four.top === '< 0,1 %|seltener als 1 von 1.000|4|1|true' && r.four.est && r.four.scene.toLowerCase() === 'du behältst 1,du tauschst 4', JSON.stringify(r.four));
+    T('all five cards marked for swapping: every kind of hand can come, so all nine are listed, without pictures; nothing is kept, so only the row of cards that go is shown',
+      /Du tauschst 5 Karten/.test(r.five.now) && r.five.names === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card' && r.five.pics === 0 && r.five.scene.toLowerCase() === 'du tauschst 5' && r.five.est, JSON.stringify(r.five));
+    // ---- your own swap is done while others still swap: nothing more comes for you, so nobody plans a second swap (found in review)
+    r = await k.evaluate(() => { let ok = false;
+      for (let t = 0; t < 80 && !ok; t++) { window.__t.toHero(() => G.phase === 'draw'); ok = G.drawQueue.length > 1; if (!ok) { UI.discard = []; heroDraw(); stopTimer(); } }      // a hand in which others draw after you
+      window.__t.giveHero('Ah 9h Kh 7h 2c'); UI.discard = [4]; render(); heroDraw(); stopTimer(); render();
+      const h = G.players[0], o = { ok, phase: G.phase, street: G.street, turn: G.drawIdx, drew: h.drew, gone: h.gone.join(), two: parseCards('2c').join(), picks: document.querySelectorAll('#dock .pick').length,
+        dockRows: document.querySelectorAll('#dockInfo .o-t tbody tr').length, plan: document.querySelectorAll('#coachBody table.dist').length, coach: $('coachBody').innerText.replace(/\s+/g, ' ').slice(0, 160) };
+      document.querySelector('#dock .hposs').click(); const b = $('possBody');
+      Object.assign(o, { open: $('dlgPoss').open, now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: b.querySelectorAll('.po-lad').length, five: b.querySelectorAll('.po-lad .now .card').length, list: b.querySelectorAll('.po-bc').length, grid: b.querySelectorAll('.dkp').length,
+        scene: b.querySelectorAll('.po-top .scene > div').length, num: b.querySelectorAll('.po-t').length, win: !!b.querySelector('.eq .big') || /…/.test(b.innerText) });
+      closeDlg('dlgPoss'); return o; });
+    T('Five Card Draw, you have swapped and others are still swapping: the sheet shows the ranking with your five cards and says that your swap is done; no second plan in the sheet, at your cards or with the coach',
+      r.ok && r.phase === 'draw' && r.street === 0 && r.turn !== 0 && r.drew === 1 && r.gone === r.two && r.picks === 0 && r.dockRows === 0 && r.plan === 0 && r.open && /Dein Tausch ist vorbei/.test(r.now) && !/Du tauschst/.test(r.now)
+      && r.lad === 1 && r.five === 5 && r.list === 0 && r.grid === 0 && r.scene === 1 && r.num === 0, JSON.stringify(r));
+    // ---- the quiz keeps its answer; with the coach off the sheet still answers; out of the hand it shows what you held
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', coach: 'quiz' }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), o = { q: quizOpen(), text: b.innerText.replace(/\s+/g, ' '), pct: /%/.test(b.innerText), secs: b.querySelectorAll('.po-sec').length, name: !!b.querySelector('.c-hand') }; closeDlg('dlgPoss');
+      document.querySelector('#coachQuiz [data-act="qshow"]').click(); openPoss(); o.after = $('possBody').querySelectorAll('.po-sec').length; closeDlg('dlgPoss'); return o; });
+    T('an open question of the quiz: the sheet shows the cards and nothing that answers it; after the answer it shows everything', r.q && !r.pct && r.secs === 0 && !r.name && /Im Abfrage-Modus zeige ich das erst nach deiner Antwort/.test(r.text) && r.after === 4, JSON.stringify(r));
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', coach: 'off' }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const o = { plate: $('dockInfo').innerText.trim(), pill: !!document.querySelector('#dock .hposs') }; openPoss(); o.secs = $('possBody').querySelectorAll('.po-sec').length; o.rows = $('possBody').querySelectorAll('.po-bc > li').length; closeDlg('dlgPoss');
+      window.__t.toHero(() => G.board.length >= 3 && legal(G, 0).toCall > 0); heroAct('fold', true); stopTimer(); render(); o.folded = G.players[0].folded; openPoss(); o.out = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.lad = $('possBody').querySelectorAll('.po-lad .now').length; o.bc = $('possBody').querySelectorAll('.po-bc, .dkp, .eq').length; closeDlg('dlgPoss'); SET.coach = 'show'; applyStatic(); return o; });
+    T('with the coach off the plate stays empty, but the sheet answers when asked; after folding it shows what you held and where it stood', r.plate === '' && r.pill && r.secs === 4 && r.rows === 5 && r.folded && /Du bist aus dieser Hand ausgestiegen/.test(r.out) && r.lad === 1 && r.bc === 0, JSON.stringify(r));
+    // ---- every game, every stage, both languages: the sheet adds up
+    r = await k.evaluate(async () => {
+      const bad = [], seen = { states: 0, grids: 0, rows: 0, ladders: 0, terms: 0, wait: 0 }, note = (v, l, m) => { if (bad.length < 8) bad.push(v + '/' + l + ' ' + stageKey() + ': ' + m); };
+      for (const variant of VARIANT_KEYS) for (const lang of ['de', 'en']) {
+        setLang(lang); SET.variant = variant; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer(); const V = rulesOf(variant);
+        for (let i = 0; i < 30; i++) {
+          if (!window.__t.toHero()) break;
+          if (V.use === 'two' && G.board.length < 5) { becomeData(); await new Promise(q => setTimeout(q, 0)); for (let w = 0; w < 80 && !becomeData().info; w++) { seen.wait++; await new Promise(q => setTimeout(q, 40)); } }
+          if (tossPending()) heroNumbers(true);
+          openPoss(); const b = $('possBody'), text = b.innerText; seen.states++;
+          if (/undefined|NaN|null|\[object/.test(text)) note(variant, lang, 'text ' + (text.match(/.{20}(undefined|NaN|null|\[object).{20}/) || [''])[0]);
+          if (b.scrollWidth > b.clientWidth) note(variant, lang, 'wider than the sheet by ' + (b.scrollWidth - b.clientWidth));
+          const D = oddsData(true), list = b.querySelector('.po-bc'), g = b.querySelector('.dkp'), lad = b.querySelector('.po-lad');
+          if (list) {
+            const info = V.board ? becomeData().info : drawBecome(G.players[0].cards, D.sel, D.od), lis = [...list.children]; seen.rows += lis.length;
+            if (!info || lis.length !== info.rows.length) note(variant, lang, 'rows ' + lis.length);
+            else { if (Math.abs(info.rows.reduce((s, x) => s + x.p, 0) - 1) > 1e-6) note(variant, lang, 'rows do not add up'); if (lis.filter(x => x.classList.contains('now')).length !== (V.use === 'two' && G.board.length < 3 ? lis.filter(x => x.classList.contains('now')).length : 1)) note(variant, lang, 'not one "now"');
+              lis.forEach((li, x) => { const row = info.rows[x]; if (li.querySelector('.po-rc b').textContent.replace('<', '&lt;') !== bcPct(info, row.p).replace('&lt;', '&lt;')) note(variant, lang, 'pct ' + li.innerText); if ((li.querySelector('.po-rc span') || { textContent: '' }).textContent !== bcFq(info, row.p)) note(variant, lang, 'words ' + li.innerText); }); }
+          } else if (!lad && heroIn() && G.phase !== 'over' && !(G.board.length === 5)) note(variant, lang, 'neither list nor ranking');
+          if (lad) { seen.ladders++; if (lad.querySelectorAll('.now').length !== 1 || lad.querySelectorAll('.now .card').length !== 5) note(variant, lang, 'ranking'); }
+          if (g) {
+            seen.grids++; const cells = g.children.length, out = g.querySelectorAll('.dkp-out:not(.side)').length, sum = b.querySelector('.po-sum');
+            if (cells !== V.deck) note(variant, lang, 'deck of ' + cells);
+            if (out !== D.outs || (sum && !sum.textContent.includes(D.outs + (lang === 'de' ? ' von ' : ' of the ')))) note(variant, lang, 'picture shows ' + out + ' outs, the rule counts ' + D.outs + ': ' + (sum && sum.textContent));
+            if (g.querySelectorAll('.dkp-mine').length + g.querySelectorAll('.dkp-gone').length !== G.players[0].cards.length + G.players[0].gone.length) note(variant, lang, 'own cards in the picture');      // the cards you hold and the ones you threw away
+            if (g.querySelectorAll('.dkp-on').length !== G.board.length) note(variant, lang, 'board in the picture');
+            const nums = sum ? (sum.textContent.match(/\d+/g) || []).map(Number) : [], hid = V.deck - G.players[0].cards.length - G.players[0].gone.length - G.board.length;      // the cards you cannot see: all but yours (held or thrown away) and the table's
+            if (sum && nums[1] !== hid) note(variant, lang, 'divides by ' + nums[1] + ', not seen are ' + hid);
+            if (g.scrollWidth > g.clientWidth + 1) note(variant, lang, 'picture too wide');
+          } else if (D.outs > 0) note(variant, lang, 'outs without a picture');
+          const pt = b.querySelector('.po-t'); if ((pt ? pt.querySelectorAll('tbody tr:not(.po-br)').length : 0) !== D.rows.length) note(variant, lang, 'rows of numbers');
+          await new Promise(q => setTimeout(q, 0)); for (const d of b.querySelectorAll('dfn.term')) { seen.terms++; if (!termInfo(d.dataset.k, tipGame(d))) note(variant, lang, 'term ' + d.dataset.k); }
+          closeDlg('dlgPoss');
+          if (G.phase === 'betting') heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true); else { UI.discard = G.phase === 'toss' ? [0, 1].slice(0, V.toss) : [0, 1]; heroDraw(); } stopTimer();
+        }
+      }
+      setLang('de'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return { seen, bad };
+    });
+    T('all eight games, every stage, both languages: the list adds up to 100 %, numbers and words are the engine\'s, the picture shows exactly the outs the rule counts, every term is explained, nothing sticks out', r.bad.length === 0 && r.seen.states >= 330 && r.seen.grids >= 120 && r.seen.rows >= 900 && r.seen.ladders >= 25 && r.seen.terms >= 4000, JSON.stringify(r));
+    // ---- Omaha before the flop takes a moment: the open sheet fills in by itself
+    r = await k.evaluate(async () => { SET.variant = 'omaha'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 0); EQ = {}; render(); openPoss(); const o = { first: /Ich rechne/.test($('possBody').innerText), rows0: $('possBody').querySelectorAll('.po-bc > li').length };
+      for (let w = 0; w < 100 && !$('possBody').querySelector('.po-bc'); w++) await new Promise(q => setTimeout(q, 50)); o.rows = $('possBody').querySelectorAll('.po-bc > li').length; o.eq = !!$('possBody').querySelector('.eq .big'); o.open = $('dlgPoss').open; closeDlg('dlgPoss'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return o; });
+    T('Omaha before the flop: the sheet opens at once, says that it is working, and fills in when the sums are done', r.first && r.rows0 === 0 && r.rows >= 6 && r.eq && r.open, JSON.stringify(r));
+    // ---- English
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', lang: 'en' }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const t = document.querySelector('#dockInfo .o-t'), o = { head: [...t.tHead.rows[0].cells].map(c => c.innerText.trim().toUpperCase()).join('|'), w: [...t.querySelectorAll('td.o-f')].map(x => x.textContent).join(), pill: document.querySelector('#dock .hposs').innerText.trim() };
+      openPoss(); const b = $('possBody'); o.title = $('dlgPossT').textContent; o.h = [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()).join('|'); o.row = b.querySelector('.po-bc li').innerText.replace(/\s+/g, ' '); o.sum = b.querySelector('.po-sum').innerText; o.de = /Karten|helfen|etwa|von 4/.test(b.innerText); closeDlg('dlgPoss'); setLang('de'); return o; });
+    T('in English: "9 OUTS … ROUGHLY", "1 in 5", "What\'s possible?", and the sheet in English throughout', r.head === '9 OUTS|RULE OF THUMB|EXACT|ROUGHLY' && r.w === '1 in 5,1 in 3' && r.pill === "What's possible?" && r.title === 'What is possible?' && r.h === 'What it can become|The cards that help you next|How big the chance is|And will you win with it?'
+      && /^Flush 1 card missing, 9 cards fit .* 35\.0% about 1 in 3$/.test(r.row) && /^9 of the 47 cards you cannot see help you\.$/.test(r.sum) && !r.de, JSON.stringify(r));
+    await k.context().close();
+    // ---- the start card and the deal: nothing opens, the sign is hidden; afterwards it is there
+    const dl = await open(1280, 800, 'light', { deal: true });
+    r = await dl.evaluate(() => { const b = document.querySelector('#dock .hposs'), o = { dealing: UI.dealing, vis: b ? getComputedStyle(b).visibility : 'none' }; openPoss(); o.forced = $('dlgPoss').open; document.querySelector('#dock .hand').click(); o.open = $('dlgPoss').open; o.still = UI.dealing; return o; });
+    await dl.evaluate(() => { dealSkip(); }); await dl.waitForTimeout(200);
+    r.after = await dl.evaluate(() => getComputedStyle(document.querySelector('#dock .hposs')).visibility);
+    T('while the cards are dealt the sign at them is hidden and a click on them opens nothing (it ends the deal, like a click anywhere on the table); once they lie, it is there', r.dealing && r.vis === 'hidden' && !r.open && !r.forced && !r.still && r.after === 'visible', JSON.stringify(r));
+    await dl.context().close();
+    // ---- on a phone and in narrow or low windows
+    for (const [w, h, lang, expect] of [[390, 844, 'de', 'words'], [360, 740, 'en', 'words'], [320, 640, 'de', 'plain'], [1000, 600, 'de', 'words'], [760, 900, 'de', 'words'], [700, 1000, 'en', 'words'], [1280, 800, 'en', 'words'], [1200, 800, 'de', 'words'], [820, 1180, 'en', 'words']]) {
+      const ph = await open(w, h); await scene(ph, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', lang }); await ph.waitForTimeout(300);
+      r = await ph.evaluate(() => { const d = $('dock'), t = d.querySelector('.o-t'), b = d.querySelector('.hposs'), q = b.getBoundingClientRect(), hold = $('hold').getBoundingClientRect(), f = t.querySelector('td.o-f'), tq = t.getBoundingClientRect(), dq = d.getBoundingClientRect();
+        return { cls: d.className, words: getComputedStyle(f).display !== 'none', head: getComputedStyle(t.tHead).display !== 'none' && t.tHead.getBoundingClientRect().height > 6, tableIn: tq.right <= dq.right + 1 && tq.left >= dq.left - 1, pillIn: q.left >= 0 && q.right <= innerWidth && (!d.classList.contains('mini') || (q.top >= hold.top - 12 && q.right <= hold.right)), label: getComputedStyle(b.querySelector('span')).width,
+          oneLine: [...t.tBodies[0].rows].every(x => x.getBoundingClientRect().height < 24), over: document.documentElement.scrollWidth - innerWidth,
+          strip: (() => { const s = $('strip'), l = s.querySelector('.sgo'); if (s.hidden || !l || getComputedStyle(s).display === 'none') return 'none'; const a = s.getBoundingClientRect(), b = l.getBoundingClientRect(); return getComputedStyle(l).position === 'static' && b.top >= a.top - 1 && b.bottom <= a.bottom + 1 && b.right <= a.right + 1 && b.left > a.left + a.width / 3 ? 'in' : 'out'; })() }; });
+      await ph.click('#dock .hand .card >> nth=1'); await ph.waitForTimeout(350);
+      const s2 = await ph.evaluate(() => { const b = $('possBody'), g = b.querySelector('.dkp'), c = g.children[0].getBoundingClientRect(), dq = $('dlgPoss').getBoundingClientRect(); return { open: $('dlgPoss').open, over: b.scrollWidth - b.clientWidth, cw: Math.round(c.width), cols: getComputedStyle(b.querySelector('.po-cols')).gridTemplateColumns.split(' ').length, inWin: dq.left >= 0 && dq.right <= innerWidth && dq.bottom <= innerHeight, gridIn: g.getBoundingClientRect().right <= b.getBoundingClientRect().right }; });
+      T(`${w}×${h} ${lang}: the table of odds keeps its headings${expect === 'words' ? ' and the words' : ', the words give way'}, each row on one line; ${w < 1080 ? 'the strip to the coach has its label in it; ' : ''}a tap on the cards opens the sheet, which fits`, r.head && r.words === (expect === 'words') && r.tableIn && r.pillIn && r.oneLine && r.over <= 0 && r.strip === (w < 1080 ? 'in' : 'none')
+        && s2.open && s2.over <= 0 && s2.cw >= 16 && s2.inWin && s2.gridIn && s2.cols === (w > 860 ? 2 : 1), JSON.stringify([r, s2]));
+      if (w === 390) { await shot(ph, 'v43-2-phone-sheet', false); await ph.evaluate(() => closeDlg('dlgPoss')); await shot(ph, 'v43-3-phone-panel', false); }
+      await ph.context().close();
+    }
+    // ---- dark, and nothing of the page changes its size because of the new sign
+    const dk = await open(1280, 860, 'dark'); await scene(dk, { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }); await dk.waitForTimeout(300);
+    r = await dk.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'), lum = c => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+      const ring = getComputedStyle(g.querySelector('.dkp-out')).getPropertyValue('--oc').trim(), badge = g.querySelector('.dkp-out > i'), cs = getComputedStyle(badge);
+      return { cells: g.children.length, short: g.classList.contains('short'), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, out: g.querySelectorAll('.dkp-out.g1').length, out2: g.querySelectorAll('.dkp-out.g2').length, sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), bg: lum(getComputedStyle($('dlgPoss')).backgroundColor), ink: lum(getComputedStyle(b.querySelector('.po-rh b')).color), badge: [lum(cs.backgroundColor), lum(cs.color)], ring }; });
+    T('Short Deck in the dark theme: a deck of 36 in nine columns, 5 hearts for the flush and 3 sixes for the straight A-6-7-8-9, the rule counts × 3; light type on the dark sheet', r.cells === 36 && r.short && r.cols === 9 && r.out === 5 && r.out2 === 3 && /^8 von 31 /.test(r.sum) && /8 × 3 = 24 % 25,8 % 1 von 4/.test(r.row) && r.bg < 0.15 && r.ink > 0.7 && r.badge[0] - r.badge[1] > 0.4, JSON.stringify(r));
+    await shot(dk, 'v43-4-dark-short-deck', false);
+    await dk.context().close();
   }
 
   if (p) await p.context().close();

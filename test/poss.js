@@ -1,0 +1,231 @@
+/* Checks of the Version 4.3 engine parts: a chance in words, outs with cards that are thrown away, the cards that pair you on the flop,
+   what the cards you keep in Five Card Draw can become, and pictures that never ask for a card that is gone. */
+const E = require('../src/engine.js');
+const assert = require('assert');
+const pc = E.parseCards, t0 = Date.now();
+function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ---- 1. a chance in words
+{
+  const f = p => { const x = E.freqOf(p); return x.a + '/' + x.b; };
+  // the numbers a table shows most often: outs on the next card (out of 47 and 46), and by the river
+  const want = { 0.191: '1/5', 0.35: '1/3', 0.324: '1/3', 0.085: '1/12', 0.043: '1/25', 0.0213: '1/50', 0.128: '1/8', 0.149: '1/7', 0.17: '1/6', 0.255: '1/4', 0.298: '3/10', 0.5: '1/2', 0.43: '2/5',
+    0.62: '3/5', 0.667: '2/3', 0.7: '7/10', 0.75: '3/4', 0.8: '4/5', 0.85: '5/6', 0.9: '9/10', 0.95: '19/20', 0.99: '99/100', 0.01: '1/100', 0.001: '1/1000', 0.0001: '1/10000' };
+  for (const p in want) assert.strictEqual(f(+p), want[p], 'freqOf(' + p + ') = ' + f(+p));
+  assert.strictEqual(f(0), '0/1'); assert.strictEqual(f(-1), '0/1'); assert.strictEqual(f(NaN), '0/1'); assert.strictEqual(f(1e-7), '0/1'); assert.strictEqual(f(1), '1/1'); assert.strictEqual(f(0.999), '1/1'); assert.strictEqual(f(1.5), '1/1');
+  // never off by much, and it never runs backwards: a bigger chance is never told as a smaller fraction
+  let last = 0, worst = 0, at = 0, rare = 0;
+  for (let p = 0.00002; p < 0.992; p *= 1.004) {
+    const x = E.freqOf(p), v = x.a / x.b; assert(x.a > 0 && x.b > x.a, 'a real fraction at ' + p);
+    assert(v >= last - 1e-12, 'runs backwards at ' + p); last = v;
+    const err = Math.abs(Math.log(v / (1 - v)) - Math.log(p / (1 - p)));
+    if (p < 0.001) rare = Math.max(rare, err); else if (err > worst) { worst = err; at = p; }
+  }
+  assert(worst < 0.38, 'worst error on the odds ' + worst.toFixed(3) + ' at ' + at);      // from 0.1 % up: a factor of at most 1.46 on the odds (the widest step is from 9 of 10 to 19 of 20)
+  assert(rare < 0.47, 'below 0.1 % the steps are wider: ' + rare.toFixed(3));              // "1 von 2.000" or "1 von 5.000": a factor of at most 1.6
+  let mid = 0; for (let p = 0.02; p <= 0.98; p += 0.001) { const x = E.freqOf(p); mid = Math.max(mid, Math.abs(x.a / x.b - p)); }
+  assert(mid < 0.051, 'between 2 % and 98 % never more than 5 points off: ' + mid.toFixed(3));
+  console.log('1 chance in words ok: worst error on the odds x' + Math.exp(worst).toFixed(2) + ' (at ' + (at * 100).toFixed(3) + ' %), at most ' + (mid * 100).toFixed(1) + ' points between 2 % and 98 %');
+}
+// ---- 2. outs with cards that will be thrown away: they cannot come, and nobody divides by them
+{
+  const a = E.analyzeOuts('pineapple', pc('Ah 9h'), pc('Kh 7h 2c')), b = E.analyzeOuts('pineapple', pc('Ah 9h'), pc('Kh 7h 2c'), pc('4h')), c = E.analyzeOuts('pineapple', pc('Ah 9h'), pc('Kh 7h 2c'), pc('4s'));
+  assert.strictEqual(a.total, 9); assert.strictEqual(a.unseen, 47);
+  assert.strictEqual(b.total, 8, 'the heart you throw away is no out'); assert.strictEqual(b.unseen, 46); assert(!b.groups[0].cards.includes(pc('4h')[0]));
+  assert.strictEqual(c.total, 9, 'a spade thrown away takes no out'); assert.strictEqual(c.unseen, 46);
+  const d = E.analyzeOuts('irish', pc('Ah 9h'), pc('Kh 7h 2c'), pc('4h Ad'));
+  assert.strictEqual(d.total, 8); assert.strictEqual(d.unseen, 45); assert.strictEqual(d.side.length, 1); assert.strictEqual(d.side[0].cards.length, 2, 'one ace is gone: two left for top pair');
+  assert.deepStrictEqual(E.analyzeOuts('holdem', pc('Ah 9h'), pc('Kh 7h 2c'), []), a, 'no dead cards: as before');
+  // never an out among the dead, over many random spots
+  const R = rngOf(11); let n = 0;
+  for (let i = 0; i < 4000; i++) {
+    const deck = E.freshDeck(52); for (let k = 51; k > 0; k--) { const j = (R() * (k + 1)) | 0; const t = deck[k]; deck[k] = deck[j]; deck[j] = t; }
+    const hole = deck.slice(0, 2), dead = deck.slice(2, 3 + (i & 1)), board = deck.slice(4, 7 + (i % 3 === 0 ? 1 : 0)), an = E.analyzeOuts('irish', hole, board, dead), plain = E.analyzeOuts('irish', hole, board);
+    assert.strictEqual(an.unseen, 52 - 2 - board.length - dead.length);
+    for (const g of an.groups.concat(an.side)) for (const x of g.cards) { assert(!dead.includes(x)); n++; }
+    const lost = plain.groups.concat(plain.side).reduce((s, g) => s + g.cards.filter(x => dead.includes(x)).length, 0), sum = z => z.groups.concat(z.side).reduce((s, g) => s + g.cards.length, 0);
+    assert.strictEqual(sum(an), sum(plain) - lost, 'exactly the dead cards are missing');
+  }
+  console.log('2 outs with thrown-away cards ok (' + n + ' outs looked at)');
+}
+// ---- 3. the cards that pair you on the flop
+{
+  assert.strictEqual(E.flopOutCards(pc('As Kd'), []).length, 6); assert.strictEqual(E.flopOutCards(pc('As Ad'), []).length, 2);
+  assert.strictEqual(E.flopOutCards(pc('As Kd'), pc('Ah')).length, 5); assert.strictEqual(E.flopOutCards(pc('As Ad'), pc('Ah Ac')).length, 0);
+  const R = rngOf(5);
+  for (let i = 0; i < 3000; i++) {
+    const deck = E.freshDeck(i % 4 === 0 ? 36 : 52); for (let k = deck.length - 1; k > 0; k--) { const j = (R() * (k + 1)) | 0; const t = deck[k]; deck[k] = deck[j]; deck[j] = t; }
+    const hole = deck.slice(0, 2), dead = deck.slice(2, 2 + (i % 3)), cards = E.flopOutCards(hole, dead), fo = E.flopOuts(hole, dead, deck.length);
+    assert.strictEqual(cards.length, fo.outs, 'as many cards as outs'); assert.strictEqual(new Set(cards).size, cards.length);
+    for (const c of cards) assert(!hole.includes(c) && !dead.includes(c) && ((c >> 2) === (hole[0] >> 2) || (c >> 2) === (hole[1] >> 2)));
+  }
+  console.log('3 cards for a pair on the flop ok');
+}
+// ---- 4. Five Card Draw: what the cards you keep can become
+{
+  const one = E.drawBecome(pc('Ah 9h Kh 7h 2c'), [4]);
+  assert.strictEqual(one.toCome, 1); assert.strictEqual(one.unseen, 47); assert.strictEqual(one.cur, 0); assert.deepStrictEqual(one.drop, pc('2c'));
+  assert.deepStrictEqual(one.rows.map(r => r.kind), [5, 1, 0]); assert.deepStrictEqual(one.rows.map(r => r.now), [false, false, true]);
+  assert(Math.abs(one.rows[0].p - 9 / 47) < 1e-12 && one.rows[0].fit === 9 && one.rows[0].miss === 1 && Math.abs(one.rows[1].p - 12 / 47) < 1e-12 && one.rows[1].fit === 12);
+  assert.deepStrictEqual(one.help.map(g => [g.cat, g.cards.length]), [[5, 9], [1, 12]]);
+  const three = E.drawBecome(pc('Kh Kd 9s 7h 2c'), [2, 3, 4]);
+  assert.deepStrictEqual(three.rows.map(r => r.kind), [7, 6, 3, 2, 1]); assert.strictEqual(three.cur, 1); assert(three.rows[4].now && three.rows[4].miss === 0); assert.strictEqual(three.help.length, 0);
+  assert(three.rows.every(r => r.pic && r.pic.filter(x => x.c !== undefined).every(x => pc('Kh Kd').includes(x.c))), 'only the cards you keep are drawn as being there');
+  const pat = E.drawBecome(pc('9c 8d 7s 6h 5c'), []);
+  assert.deepStrictEqual(pat.rows.map(r => [r.kind, r.p, r.now, r.miss]), [[4, 1, true, 0]]);
+  // breaking a made hand: what you keep decides what you "have"
+  const broke = E.drawBecome(pc('Kh Kd 9s 7h 2c'), [0]);
+  assert.strictEqual(broke.cur, 0, 'the pair is gone with the king'); assert(broke.rows[broke.rows.length - 1].now);
+  // many random hands and choices: the rows add up to 1, one row is "now", pictures never ask for more cards than come, help = the outs of drawOdds
+  const R = rngOf(3); let rows = 0;
+  for (let i = 0; i < 700; i++) {
+    const deck = E.freshDeck(52); for (let k = 51; k > 0; k--) { const j = (R() * (k + 1)) | 0; const t = deck[k]; deck[k] = deck[j]; deck[j] = t; }
+    const cards = deck.slice(0, 5), k = i % 4, idx = [0, 1, 2, 3, 4].sort(() => R() - 0.5).slice(0, k).sort(), od = E.drawOdds(cards, idx), b = E.drawBecome(cards, idx, od);
+    assert(Math.abs(b.rows.reduce((s, r) => s + r.p, 0) - 1) < 1e-9, 'rows add up to 1'); assert.strictEqual(b.rows.filter(r => r.now).length, 1, 'one row is what you have');
+    for (const r of b.rows) { rows++; assert(r.p > 0); if (r.pic) { assert(r.miss <= k, 'not more missing than come'); assert.strictEqual(r.pic.filter(x => x.c === undefined).length, r.miss); for (const x of r.pic) if (x.c !== undefined) assert(cards.includes(x.c) && !idx.includes(cards.indexOf(x.c)), 'only kept cards'); } }
+    if (k === 1) { assert.strictEqual(b.help.reduce((s, g) => s + g.cards.length, 0), od.outs, 'help = outs'); for (const r of b.rows) if (r.miss === 1) assert.strictEqual(r.fit, Math.round(r.p * 47), 'fit = share of the 47'); }
+    else assert.strictEqual(b.help.length, 0);
+    for (let x = 1; x < b.rows.length; x++) assert(b.rows[x - 1].kind > b.rows[x].kind, 'strongest first');
+  }
+  console.log('4 five card draw ok (' + rows + ' rows)');
+}
+// ---- 5. the pictures know which cards are gone, and "royal" is said only where it is counted exactly and every straight flush still possible is one
+{
+  const live = (known, gone) => { const out = []; for (let c = 0; c < 52; c++) if (!known.includes(c) && !gone.includes(c)) out.push(c); return out; };
+  const fits = (g, c) => (g.r < 0 || (c >> 2) === g.r) && (g.s < 0 || (c & 3) === g.s);
+  /* can the cards that are missing in the picture be taken from the cards that can still come, and is the hand then of this kind? `rest`: further cards that come as well */
+  const reach = (ghosts, pool, rest, test) => {
+    const pick = [], used = new Set();
+    const fill = i => {
+      if (i === ghosts.length) return more(0, 0);
+      for (const c of pool) { if (used.has(c) || !fits(ghosts[i], c)) continue; used.add(c); pick.push(c); if (fill(i + 1)) return true; pick.pop(); used.delete(c); }
+      return false;
+    };
+    const more = (from, n) => {
+      if (n === rest) return test(pick);
+      for (let j = from; j < pool.length; j++) { const c = pool[j]; if (used.has(c)) continue; used.add(c); pick.push(c); const hit = more(j + 1, n + 1); pick.pop(); used.delete(c); if (hit) return true; }
+      return false;
+    };
+    return fill(0);
+  };
+  // the case from the review: a royal flush in hand, the ace is swapped. The ace cannot come back; what can come is the nine
+  const a = E.drawBecome(pc('Ah Kh Qh Jh Th'), [0]), top = a.rows[0];
+  assert.strictEqual(top.kind, 8); assert.strictEqual(top.royal, false, 'no royal flush without the ace'); assert(Math.abs(top.p - 1 / 47) < 1e-12);
+  assert.deepStrictEqual(top.pic.filter(x => x.c === undefined), [{ r: 7, s: 1 }], 'the missing card is the nine of hearts'); assert.strictEqual(top.alts.length, 0);
+  // four to the royal, the fifth card swapped: ace or nine, so it is a straight flush, and a royal one half of the time
+  const b = E.drawBecome(pc('2c Kh Qh Jh Th'), [0]).rows[0];
+  assert(b.kind === 8 && b.royal === false && Math.abs(b.p - 2 / 47) < 1e-12 && b.pic.some(x => x.r === 12 && x.s === 1) && b.alts.length === 1 && b.alts[0].r === 7);
+  // only the ace completes it: then it is a royal flush
+  const c = E.drawBecome(pc('9c Kh Qh Jh Th'), [0]).rows[0];            // the nine of hearts can still come here, the nine of clubs is the one that goes
+  assert(c.kind === 8 && c.royal === false);
+  const d = E.drawBecome(pc('9h Kh Qh Jh Th'), [0]).rows[0];            // the nine of hearts is swapped: only the ace is left
+  assert(d.kind === 8 && d.royal === true && Math.abs(d.p - 1 / 47) < 1e-12 && d.pic.filter(x => x.c === undefined).length === 1 && d.pic.some(x => x.r === 12 && x.s === 1), 'royal: ' + JSON.stringify(d));
+  // with a board: every straight flush that can come is a royal one, or not
+  assert.strictEqual(E.becomeInfo('holdem', pc('Ah Kh'), pc('Qh Jh 2c'), []).rows[0].royal, true);
+  const e = E.becomeInfo('holdem', pc('2c 3d'), pc('Kh Qh Jh Th'), []).rows[0]; assert(e.kind === 8 && e.royal === false && e.alts.length === 1);
+  assert.strictEqual(E.becomeInfo('holdem', pc('Ah Kh'), pc('Qh Jh Th'), []).rows[0].royal, true, 'a royal flush in hand stays one');
+  const f = E.becomeInfo('pineapple', pc('Ah Kh'), pc('Jh Th 2c'), pc('Qh'));
+  assert(f.gone.includes(8) && f.rows.every(r => r.kind !== 8), 'the queen that is thrown away was the only way to a straight flush');
+  assert(E.becomeInfo('pineapple', pc('Ah Kh'), pc('Jh Th 2c'), pc('Qs')).rows[0].royal === true, 'another queen thrown away changes nothing');
+  // where the number is an estimate (before the flop; four or five new cards) it covers every straight flush, so no row is called royal there
+  for (const h of ['Ah Kh', 'Jh Th', 'As Kd', 'Kc 7d']) { const pre = E.becomeInfo('holdem', pc(h), [], null, 3000, rngOf(5)); assert(!pre.exact && pre.rows.every(r => !r.royal), 'before the flop: ' + h); const sf = pre.rows.find(r => r.kind === 8); assert(sf && sf.pic && sf.miss >= 3, 'the row is there, with a picture'); if (sf.pic.some(x => (x.c !== undefined ? x.c >> 2 : x.r) === 12 && sf.pic.some(y => (y.c !== undefined ? y.c >> 2 : y.r) === 8))) assert(sf.eg, 'a royal picture under "Straight Flush" is marked as an example: ' + h); }
+  // four or five new cards are estimated from random draws. A kind that no draw hit is not impossible: its row stays as long as a way is left (found in review)
+  for (let i = 0; i < 12; i++) {
+    const four = E.drawBecome(pc('Ah 9c 8d 7s 2c'), [1, 2, 3, 4]); assert(!four.exact && four.rows.every(r => !r.royal));
+    const sf = four.rows[0]; assert(sf.kind === 8 && sf.pic && sf.miss === 4 && sf.eg && !sf.now && sf.p < 0.001, 'the straight flush with the ace is in the list: ' + JSON.stringify(sf));
+    assert(Math.abs(four.rows.reduce((t, r) => t + r.p, 0) - 1) < 1e-9 && four.rows.filter(r => r.now).length === 1 && four.rows[four.rows.length - 1].now);
+    const shut = E.drawBecome(pc('Ah Kh 5h 7s 2c'), [1, 2, 3, 4]); assert(shut.rows.every(r => r.kind !== 8), 'king and five of hearts are swapped: no straight flush with the ace is left');
+    const odd = E.drawBecome(pc('Ah As 9c 8d 7s'), [1, 2, 3, 4]), q = odd.rows.find(r => r.kind === 7);      // one ace kept, the other swapped: no four aces any more, but four new cards of one rank
+    assert(q && (q.pic === null || q.p > 0), 'four of a kind can come from the new cards alone: ' + JSON.stringify(odd.rows.map(r => [r.kind, r.p])));
+    const five = E.drawBecome(pc('Ah 9c 8d 7s 2c'), [0, 1, 2, 3, 4]); assert.deepStrictEqual(five.rows.map(r => r.kind), [8, 7, 6, 5, 4, 3, 2, 1, 0], 'five new cards: every kind can come'); assert(five.rows.every(r => r.pic === null && !r.now));
+  }
+  // Five Card Draw, many random hands and choices: every picture can be completed from the cards that can still come
+  const R = rngOf(17); let pics = 0, royals = 0, sfs = 0;
+  for (let i = 0; i < 900; i++) {
+    const deck = E.freshDeck(52); for (let k = 51; k > 0; k--) { const j = (R() * (k + 1)) | 0; const t = deck[k]; deck[k] = deck[j]; deck[j] = t; }
+    let cards = deck.slice(0, 5); if (i % 3 === 0) { const su = i % 4, r0 = 3 + (i % 9); cards = [r0, r0 + 1, r0 + 2, r0 + 3].map(r => (r % 13) * 4 + su).concat([deck.find(x => (x & 3) !== su)]); }      // often four cards of one suit in a row
+    const k = 1 + (i % 3), idx = (i % 3 === 0 ? [[4], [0], [3], [0, 4], [1, 4]][i % 5] : [0, 1, 2, 3, 4].sort(() => R() - 0.5).slice(0, k)).slice().sort(), kk = idx.length;
+    const od = E.drawOdds(cards, idx), bc = E.drawBecome(cards, idx, od), keep = bc.keep, pool = live(cards, []);
+    for (const r of bc.rows) {
+      const isKind = (add, royal) => { const sc = E.evalCards(keep.concat(add)); return (sc >> 20) === r.kind && (!royal || ((sc >> 16) & 15) === 12); };
+      if (r.pic) {
+        pics++; const ghosts = r.pic.filter(x => x.c === undefined);
+        for (const g of ghosts) if (g.r >= 0 && g.s >= 0) assert(!cards.includes(g.r * 4 + g.s), 'a picture asks for a card you hold or swap: ' + JSON.stringify([cards, idx, r]));
+        assert(reach(ghosts, pool, kk - ghosts.length, add => isKind(add, r.royal)), 'this picture cannot come true: ' + JSON.stringify([cards, idx, r]));
+        for (const g of r.alts) assert(reach([g], pool, kk - 1, add => isKind(add, false)), 'this other card cannot come or does not make it: ' + JSON.stringify([cards, idx, r, g]));
+      }
+      if (r.kind === 8 && od.exact) {                                  // "royal" exactly when every straight flush that can come is one
+        sfs++; let sf = 0, ry = 0; const h = keep.concat(new Array(kk).fill(0));
+        const rec = (from, dpt) => { if (dpt === kk) { const sc = E.evalCards(h); if ((sc >> 20) === 8) { sf++; if (((sc >> 16) & 15) === 12) ry++; } return; } for (let j = from; j < pool.length; j++) { h[keep.length + dpt] = pool[j]; rec(j + 1, dpt + 1); } };
+        rec(0, 0);
+        assert(sf > 0, 'a row for a straight flush that cannot come'); assert.strictEqual(r.royal, ry === sf && !!(r.pic && r.pic.some(x => (x.c !== undefined ? x.c >> 2 : x.r) === 12)), 'royal label ' + JSON.stringify([cards, idx, sf, ry, r]));
+        if (r.royal) royals++;
+      }
+    }
+  }
+  assert(pics > 2500 && sfs > 100 && royals > 5, 'enough to look at: ' + [pics, sfs, royals]);
+  // the same with a board, where own cards are thrown away (Crazy Pineapple, Irish)
+  let pics2 = 0, sf2 = 0, ry2 = 0;
+  for (let i = 0; i < 500; i++) {
+    const deck = E.freshDeck(52); for (let k = 51; k > 0; k--) { const j = (R() * (k + 1)) | 0; const t = deck[k]; deck[k] = deck[j]; deck[j] = t; }
+    let hole = deck.slice(0, 2), dead = deck.slice(2, 3 + (i & 1)), board = deck.slice(4, 7 + (i % 3 === 0 ? 1 : 0));
+    if (i % 2 === 0) { const su = i % 4, r0 = 3 + ((i >> 2) % 6), run = [r0, r0 + 1, r0 + 2, r0 + 3, r0 + 4].map(r => r * 4 + su), far = deck.filter(x => (x & 3) !== su); hole = [run[0], run[1]]; dead = [run[(i >> 1) % 2 ? 2 : 4]]; board = [run[(i >> 1) % 2 ? 4 : 2], run[3], far[0]]; }      // often a straight flush draw whose key card is thrown away
+    const variant = dead.length === 2 ? 'irish' : 'pineapple', toCome = 5 - board.length, info = E.becomeInfo(variant, hole, board, dead), pool = live(hole.concat(board), dead);
+    assert(Math.abs(info.rows.reduce((s, r) => s + r.p, 0) - 1) < 1e-9);
+    for (const r of info.rows) {
+      const isKind = (add, royal) => { const sc = E.handScore(variant, hole, board.concat(add)); return E.catId(variant, sc) === r.kind && (!royal || ((sc >> 16) & 15) === 12); };
+      if (r.pic) {
+        pics2++; const ghosts = r.pic.filter(x => x.c === undefined);
+        for (const g of ghosts.concat(r.alts)) if (g.r >= 0 && g.s >= 0) assert(!dead.includes(g.r * 4 + g.s), 'a picture asks for a card that is thrown away: ' + JSON.stringify([hole, board, dead, r]));
+        if (r.kind >= 1 && !r.now) assert(reach(ghosts, pool, 0, add => E.catId(variant, E.handScore(variant, hole, board.concat(add))) >= r.kind), 'this picture cannot come true: ' + JSON.stringify([hole, board, dead, r]));
+      }
+      if (r.kind === 8) {
+        sf2++; let sf = 0, ry = 0; const nb = board.concat(new Array(toCome).fill(0));
+        const rec = (from, dpt) => { if (dpt === toCome) { const sc = E.handScore(variant, hole, nb); if (E.catId(variant, sc) === 8) { sf++; if (((sc >> 16) & 15) === 12) ry++; } return; } for (let j = from; j < pool.length; j++) { nb[board.length + dpt] = pool[j]; rec(j + 1, dpt + 1); } };
+        rec(0, 0);
+        assert(sf > 0); if (r.royal) { assert.strictEqual(ry, sf, 'royal said, but another straight flush can come: ' + JSON.stringify([hole, board, dead])); ry2++; } else assert(ry < sf || !(r.pic && r.pic.some(x => (x.c !== undefined ? x.c >> 2 : x.r) === 12)), 'every straight flush is royal, but the row does not say so');
+      }
+    }
+  }
+  assert(pics2 > 1500 && sf2 > 60, 'enough to look at: ' + [pics2, sf2, ry2]);
+  console.log('5 pictures without the cards that are gone ok: draw ' + pics + ' pictures, ' + sfs + ' straight flushes (' + royals + ' royal); with a board ' + pics2 + ' pictures, ' + sf2 + ' straight flushes (' + ry2 + ' royal)');
+}
+// ---- 6. what you threw away stays away: after the discard too, for the outs, for the chance to win and in a played hand
+{
+  // Crazy Pineapple, the turn, the four of hearts thrown away on the flop: 8 hearts are left, among 45 unknown cards (not 9 among 46)
+  const an = E.analyzeOuts('pineapple', pc('Ah 9h'), pc('Kh 7h 2c 3s'), pc('4h'));
+  assert.strictEqual(an.total, 8); assert.strictEqual(an.unseen, 45); assert(!an.groups.some(g => g.cards.includes(pc('4h')[0])));
+  const plain = E.analyzeOuts('pineapple', pc('Ah 9h'), pc('Kh 7h 2c 3s')); assert.strictEqual(plain.total, 9); assert.strictEqual(plain.unseen, 46);
+  const bi = E.becomeInfo('pineapple', pc('Ah 9h'), pc('Kh 7h 2c 3s'), pc('4h')), fl = bi.rows.find(r => r.kind === 5);
+  assert(bi.exact && bi.unseen === 45 && Math.abs(fl.p - 8 / 45) < 1e-12 && fl.fit === 8, 'the flush on the river: 8 of 45');
+  // the chance to win: nobody is dealt a card you know is gone. Here only the ten of spades beats you (a royal flush): with it gone you cannot lose
+  const R = rngOf(23), hole = pc('9s 2c'), board = pc('As Ks Qs Js 3d');
+  const open = E.simEquity('holdem', hole, board, 1, 20000, R), shut = E.simEquity('holdem', hole, board, 1, 20000, R, pc('Ts'));
+  assert.strictEqual(shut, 1, 'the ten of spades is gone'); assert(Math.abs(open - (1 - 2 / 45)) < 0.006, 'with it in the deck: 43 of 45, got ' + open);
+  // choosing which two to keep: the card that goes with a choice cannot come back for that choice
+  const plan = E.tossPlan('pineapple', pc('9s 2c Ts'), board, 1, 4000, R), o = plan.options.find(x => x.cards.includes(hole[0]) && x.cards.includes(hole[1]));
+  assert.strictEqual(o.eq, 1, 'keeping nine and deuce, the ten goes: nobody can hold it');
+  // a played hand: the game remembers what each player threw away, and a new hand forgets it
+  for (const [variant, n] of [['pineapple', 1], ['irish', 2]]) {
+    const G = E.createGame({ variant, n: 5, sb: 10, bb: 20, buyin: 2000, heroName: 'T', seed: 77 }); E.startHand(G); let guard = 0, tossed = 0; const before = G.players.map(p => p.cards.slice());
+    while (G.phase !== 'over' && ++guard < 500) {
+      if (G.phase === 'toss') { const i = G.drawIdx, p = G.players[i], dis = i === 0 ? [0, 1].slice(0, n) : E.botToss(G, i), out = dis.map(k => p.cards[k]); E.doToss(G, i, dis); assert.deepStrictEqual(p.gone, out); assert(out.every(c => before[i].includes(c) && !p.cards.includes(c))); tossed++; continue; }
+      if (G.toAct === -1) { E.nextStreet(G); continue; }
+      const L = E.legal(G, G.toAct); E.act(G, G.toAct, { type: L.toCall > 0 ? 'call' : 'check' }); E.afterAction(G);
+    }
+    assert.strictEqual(tossed, 5, variant + ': everybody threw cards away'); assert(G.players.every(p => p.gone.length === n));
+    const h = G.players[0], an2 = E.analyzeOuts(variant, h.cards, G.board.slice(0, 4), h.gone); assert.strictEqual(an2.unseen, 52 - 2 - 4 - n, variant + ': the unknown cards on the turn');
+    E.startHand(G); assert(G.players.every(p => p.gone.length === 0), 'a new hand: nothing is gone');
+  }
+  // Five Card Draw: the swapped cards are remembered; when the deck runs out and is shuffled again, the others' old cards are back in it
+  const G = E.createGame({ variant: 'draw', n: 6, sb: 10, bb: 20, buyin: 2000, heroName: 'T', seed: 5 }); E.startHand(G); let guard = 0;
+  while (G.phase !== 'draw' && G.phase !== 'over' && ++guard < 200) { if (G.toAct === -1) { E.nextStreet(G); continue; } const L = E.legal(G, G.toAct); E.act(G, G.toAct, { type: L.toCall > 0 ? 'call' : 'check' }); E.afterAction(G); }
+  assert.strictEqual(G.phase, 'draw');
+  const i1 = G.drawIdx, p1 = G.players[i1], d1 = [p1.cards[0], p1.cards[1]]; E.doDraw(G, i1, [0, 1]); assert.deepStrictEqual(p1.gone, d1);
+  G.deck.length = 1;                                                 // nearly used up: the next player's second new card needs a new shuffle
+  const i2 = G.drawIdx, p2 = G.players[i2], d2 = [p2.cards[0], p2.cards[1], p2.cards[2]]; E.doDraw(G, i2, [0, 1, 2]);
+  assert.deepStrictEqual(p2.gone, d2, 'the cards just swapped stay out'); assert.deepStrictEqual(p1.gone, [], 'the cards swapped earlier went back into the deck');
+  assert(d2.every(c => !G.deck.includes(c)) && new Set(G.players.flatMap(p => p.cards)).size === 30);
+  console.log('6 cards that were thrown away stay away ok: equity with the ten in the deck ' + (open * 100).toFixed(1) + ' %, without it ' + (shut * 100).toFixed(0) + ' %');
+}
+console.log('ALL OK in', ((Date.now() - t0) / 1000).toFixed(1), 's');

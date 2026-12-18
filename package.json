@@ -1,12 +1,12 @@
 {
   "name": "poker-trainer",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "private": true,
-  "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4 and exact odds. German and English.",
+  "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4, exact odds and the same in words; a click on your cards shows what they can still become. German and English.",
   "scripts": {
     "build": "sh build.sh",
     "site": "sh build.sh site",
-    "test": "node test/test.js && node test/become.js && node test/music.js",
+    "test": "node test/test.js && node test/become.js && node test/poss.js && node test/music.js",
     "test:browser": "node test/smoke.js && node test/widths.js && node test/modes.js && node test/sound.js && node test/site.js",
     "shuffle": "node tools/shufflecheck.js"
   },
