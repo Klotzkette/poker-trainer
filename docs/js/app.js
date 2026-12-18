@@ -35,7 +35,7 @@ function num(x, d) { return x.toLocaleString(tr.locale, { minimumFractionDigits:
 function pct(x, d) { return num(x * 100, d === undefined ? 1 : d) + tr.pctSign; }
 function fpct(x) { return (x * 100).toLocaleString(tr.locale, { minimumSignificantDigits: 2, maximumSignificantDigits: 3 }) + tr.pctSign; }   // large and tiny shares alike
 /* a chance in words: "1 von 5". fqAbout says "etwa" before it, as every such fraction is rounded. */
-function fq(p) { const f = freqOf(p); return f.a === 0 ? tr.fqNever : f.a >= f.b ? (p >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); }
+function fq(p) { if (!(p > 0)) return tr.fqZero; const f = freqOf(p); return f.a === 0 ? tr.fqNever : f.a >= f.b ? (p >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); }
 function fqAbout(p) { const f = freqOf(p); return f.a === 0 || f.a >= f.b ? fq(p) : tr.fqAbout(fq(p)); }
 function card(c, cls) {
   const r = c >> 2, s = c & 3, ch = RANK_CH[r], court = r >= 9 && r <= 11, pip = `<svg aria-hidden="true"><use href="#su${s}"/></svg>`;
@@ -559,6 +559,9 @@ function heroTwo() {
   const plan = G.board.length >= 3 ? tossNow(h, heroOpp()) : null, keep = plan ? plan.keep : preScore(h.cards).keep;
   return { hole: [h.cards[keep[0]], h.cards[keep[1]]], dead: h.cards.filter((c, k) => k !== keep[0] && k !== keep[1]), picked: true };
 }
+/* Five Card Draw: is your swap still ahead? The game stays in its first round until every player has drawn, so what counts is
+   whether you have drawn yourself (standing pat is a draw of no cards). After it nothing more comes for you. */
+function drawAhead() { return G.street === 0 && G.players[0].drew < 0; }
 /* The numbers beside your cards: the rule of thumb you can do in your head, the exact figure next to it, and the same in words.
    oddsData gathers them: rows of [label, rule of thumb, exact, hint, chance, rule as a share]; outs: how many cards the rule counts with.
    `any`: also when the coach is switched off (the sheet "what is possible?" is asked for on purpose). */
@@ -569,7 +572,7 @@ function oddsData(any) {
   D.on = true;
   const f1 = V.deck === 36 ? 3 : 2, P1 = num(f1) + tr.pctSign;                                  // what one out is worth for one card, roughly
   if (!V.board) {
-    if (G.street === 0) {
+    if (drawAhead()) {
       const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0 && !(any && !UI.discard.length);      // the sheet: nothing picked yet, so it shows the coach's plan
       const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
       if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
@@ -805,7 +808,7 @@ function eqNow(h, nOpp, sync) {
   if (nOpp < 1) return null;
   const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice(), gone = (h.gone || []).slice();
   const it = V.use === 'two' ? (hole.length >= 5 ? 320 : 700) : hole.length > 2 ? 1500 : 4000;
-  const key = [G.handNo, nOpp, hole.join('.'), board.length].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it, undefined, gone);
+  const key = [G.handNo, nOpp, hole.join('.'), board.length, gone.join('.')].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it, undefined, gone);
   if (sync) { if (EQ[key] == null) EQ[key] = fn(); return EQ[key]; }
   return eqGet(key, fn);
 }
@@ -1030,7 +1033,7 @@ function possHTML() {
     }
     come = live ? tr.poCome(5 - bl) : over && heroIn() ? tr.poOver : tr.poOut;
   } else {
-    const before = live && G.street === 0, sel = before && D ? D.sel : [];
+    const before = live && drawAhead(), sel = before && D ? D.sel : [];
     rows = sel.length ? sceneRow(tr.poKeep, h.cards.filter((c, k) => !sel.includes(k))) + sceneRow(tr.poDrop, sel.map(k => h.cards[k]), () => 'dim') : sceneRow(tr.drYour, h.cards);
     const sc = evalCards(h.cards); if (!quiz) name = describe(sc);
     if (!before) final = { score: sc, five: h.cards.slice().sort((a, b) => b - a) };
@@ -1114,7 +1117,7 @@ function coachPost(h, nOpp) {
 }
 function coachDraw(h, nOpp) {
   let s = sec(tr.cHand, `<p class="c-hand">${describe(evalCards(h.cards))}</p>`);
-  if (G.street === 0) {
+  if (drawAhead()) {
     const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0;
     const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
     if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
@@ -1127,7 +1130,7 @@ function coachDraw(h, nOpp) {
       + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
   }
   const eq = eqNow(h, nOpp);
-  return s + eqHTML(eq, nOpp, G.street === 0) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
+  return s + eqHTML(eq, nOpp, drawAhead()) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
 }
 function coachOver() {
   const r = G.result, h = G.players[0];
