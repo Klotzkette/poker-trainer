@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Each hand is dealt out visibly. Beside your cards it shows the rule of 2 and 4, the exact odds and why; underlined poker terms explain themselves on a tap. A coach pictures what your cards can become. Step back, replay, restart; quiz, drills, rules, a table of hands and odds, a glossary. Optional eighties-style synth music. German or English. Green felt table.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Each hand is dealt out visibly. Beside your cards it shows the rule of 2 and 4, the exact odds and why; underlined poker terms explain themselves on a tap. A coach pictures what your cards can become. Step back, replay, restart; quiz, drills, rules, a table of hands and odds, a glossary. Optional eighties-style saloon music. German or English. Green felt table.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -1460,14 +1460,15 @@ const WORDS = {
   rsText: P('Alle bekommen wieder ihr Startgeld, deine Bilanz steht wieder auf null, und es wird neu gemischt. Spiel, Tisch und Einsätze bleiben, wie du sie eingestellt hast.', 'Everyone gets their starting money back, your balance returns to zero, and the deck is shuffled afresh. The game, the table and the stakes stay as you set them.'),
   rsGo: P('Neu anfangen', 'Start over'), rsNo: P('Weiterspielen', 'Keep playing'),
   suMusic: P('Musik', 'Music'), suOnOff: P(['Aus', 'An'], ['Off', 'On']), suVol: P('Lautstärke', 'Volume'), suStyle: P('Stil', 'Style'), suSkip: P('Nächstes Stück', 'Next piece'),
-  suStyles: { auto: P('Gemischt, immer wieder anders', 'Mixed, different every time'), rag: P('Ragtime (Saloon)', 'Ragtime (saloon)'), swing: P('Swing', 'Swing'), lounge: P('Lounge, langsam', 'Slow lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Musette-Walzer', 'Musette waltz') },
-  muStyle: { rag: P('Ragtime', 'Ragtime'), swing: P('Swing', 'Swing'), lounge: P('Lounge', 'Lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Walzer', 'Waltz') },
+  suStyles: { auto: P('Gemischt, immer wieder anders', 'Mixed, different every time'), west: P('Nur Western, vier Stile im Wechsel', 'Western only, four styles in turn'),
+    rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano (Honky-Tonk)', 'Saloon piano (honky-tonk)'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge, langsam', 'Slow lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Musette-Walzer', 'Musette waltz') },
+  muStyle: { rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano', 'Saloon piano'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge', 'Lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Walzer', 'Waltz') },
   muKeys: P(['C', 'Des', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'], ['C', 'D flat', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B']),
   muKey: P((k, minor) => (minor ? k.toLowerCase() + '-Moll' : k + '-Dur'), (k, minor) => k + (minor ? ' minor' : ' major')),
   muNow: P((st, key, bpm) => `Läuft gerade: ${st} in ${key}, Tempo ${bpm}.`, (st, key, bpm) => `Now playing: ${st} in ${key}, tempo ${bpm}.`),
   muOff: P('Die Musik ist aus.', 'The music is off.'), muNone: P('Dieser Browser kann hier keinen Ton erzeugen.', 'This browser cannot make sound here.'),
-  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser: Kleine Synthesizer im Klang der Computerspiele um 1988 spielen Stücke, die jedes Mal neu geschrieben werden, als Ragtime, Swing, Lounge, Bossa nova, Tango, Boogie-Woogie oder Walzer. Es gibt keine Aufnahme und keine bekannte Melodie.',
-    'Off to begin with. The music is made in the browser: small synthesizers with the sound of computer games around 1988 play pieces that are written afresh every time, as ragtime, swing, lounge, bossa nova, tango, boogie-woogie or a waltz. There is no recording and no known tune.'),
+  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser: Kleine Synthesizer im Klang der Computerspiele um 1988 spielen Stücke, die jedes Mal neu geschrieben werden: Saloon-Piano und Ragtime auf einem verstimmten Klavier, Western-Galopp, Cowboy-Walzer mit Mundharmonika, dazu Swing, Lounge, Bossa nova, Tango, Boogie-Woogie und Musette-Walzer. Es gibt keine Aufnahme und keine bekannte Melodie.',
+    'Off to begin with. The music is made in the browser: small synthesizers with the sound of computer games around 1988 play pieces that are written afresh every time: saloon piano and ragtime on an out-of-tune piano, a Western gallop, a cowboy waltz with harmonica, and swing, lounge, bossa nova, tango, boogie-woogie and a musette waltz. There is no recording and no known tune.'),
 
   /* ---- setup ---- */
   suLang: P('Sprache · Language', 'Language · Sprache'), suBanter: P('Sprüche der Gegner', 'Table talk'), suBanters: P(['Aus', 'Manchmal', 'Oft'], ['Off', 'Sometimes', 'Often']),
@@ -3268,11 +3269,12 @@ if (typeof module !== 'undefined' && module.exports) {
 /* =====================================================================
    MUSIC: background music in the manner of a late-eighties computer game.
    Nothing is recorded and no existing tune is used. COMPOSE writes a new piece every time (pure functions, so the
-   notes can be checked without a browser): ragtime, swing, slow lounge, bossa nova, tango, boogie-woogie or a
-   musette waltz, in a random key and tempo, with a tune built from a few short motifs. PLAY turns the notes into
-   sound with small synthesizers made of Web Audio oscillators (two-operator FM, pulse, triangle) and noise for
-   the drums. Silent until the listener switches it on.
-   Time is counted in steps of an eighth note: a bar has 8 steps, a waltz bar 6. Pitches are MIDI numbers (60 = middle C).
+   notes can be checked without a browser): ragtime, a saloon piano, a Western gallop, a cowboy waltz, swing, slow
+   lounge, bossa nova, tango, boogie-woogie or a musette waltz, in a random key and tempo, with a tune built from a
+   few short motifs. PLAY turns the notes into sound with small synthesizers made of Web Audio oscillators
+   (two-operator FM, pulse, triangle) and noise for the drums. Silent until the listener switches it on.
+   Time is counted in steps of an eighth note: a bar has 8 steps, a waltz bar 6; quicker notes lie on half steps.
+   Pitches are MIDI numbers (60 = middle C).
    ===================================================================== */
 const MUSIC = (() => {
   const mulberry = seed => { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -3315,7 +3317,11 @@ const MUSIC = (() => {
   /* ---------- the styles ----------
      bpm: quarter notes a minute. swing: where the off-beat eighth falls inside the beat (.5 even, .67 triplet feel).
      modes: chord sequences for the sections A and B, one mode is drawn; forms: the order of the sections.
-     cells: rhythms of one bar for the tune; cad: rhythms that close a phrase. */
+     cells: rhythms of one bar for the tune; cad: rhythms that close a phrase.
+     leads2: who may take the second strain (otherwise another one of leads). solo: how often the piece is for the piano
+     alone (no drums, the bass is the pianist's left hand). orn: [how often a note gets a crushed note before it, how often
+     a long note becomes a tremolo], for piano leads. hiB: the second strain is played an octave higher. leap: a tune with
+     wider steps. compBy: which accompaniment goes with which instrument (the banjo rolls, the guitar strums). */
   const STYLES = {
     rag: { bpb: 4, bpm: [164, 186], swing: [.5, .5], end: 'I', forms: ['AABA', 'ABA', 'ABAA'], intro: 'V7 | V7 | V7 | V7',
       modes: [{ A: ['I | I | V7 | V7 | V7 | V7 | I | I | I | I7 | IV | #ivo7 | I VI7 | II7 V7 | I | I V7',
@@ -3324,55 +3330,86 @@ const MUSIC = (() => {
       B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | II7 | II7 | V7 | V7',
         'vi | vi | III7 | III7 | vi | vi | II7 | V7 | I | I | IV | #ivo7 | I VI7 | II7 V7 | I | V7'] }],
       cells: ['xx-xx-x-', 'x-xxx-x-', 'xxxxx-x-', 'xx-x-x-x', 'x-xx-xx-', 'x---x-x-', 'xx-xxx-x', '.xxxx-x-', 'xxxxxxxx', 'x-x-xx-x'], cad: ['x-x-x---', 'x---x---', 'xxxxx---'],
-      leads: ['piano', 'piano', 'clar', 'pulse'], comps: ['piano'], basses: ['tuba', 'bass', 'cbass'], bass: ['stride'], comp: [''], drums: 'rag', range: [69, 88] },
+      leads: ['honky', 'honky', 'honky', 'honky', 'piano', 'clar'], leads2: ['honky', 'piano', 'clar', 'pulse'], comps: ['honky'], basses: ['tuba', 'bass', 'cbass'], bass: ['stride'], comp: [''], drums: 'rag', range: [69, 88],
+      solo: .5, soloBass: 'honky', orn: [.1, .5] },
+    saloon: { bpb: 4, bpm: [126, 152], swing: [.5, .58], end: 'I', forms: ['AABA', 'ABA', 'AABA'], intro: 'I | V7 | I | V7',
+      modes: [{ A: ['I | I | I | V7 | V7 | V7 | V7 | I | I | I7 | IV | IV | I | V7 | I | I',
+        'I | IV | I | I | I | II7 | V7 | V7 | I | IV | I | VI7 | II7 | V7 | I | I V7',
+        'I | I | IV | I | V7 | V7 | I | I | I | I7 | IV | iv6 | I VI7 | II7 V7 | I | I'],
+      B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | II7 | V7 | I | I',
+        'V7 | V7 | I | I | V7 | V7 | I | I7 | IV | #ivo7 | I | VI7 | II7 | V7 | I | V7'] }],
+      cells: ['x-x-x-x-', 'x---x-x-', 'x-xxx-x-', 'xx-xx-x-', 'x-x-xx-x', 'x--xx-x-', '.xxxx-x-', 'x-xx-xx-', 'x---x---', 'xx-x-x-x'], cad: ['x-x-x---', 'x---x---', 'x-------'],
+      leads: ['honky'], leads2: ['honky', 'honky', 'honky', 'banjo'], comps: ['honky'], basses: ['tuba', 'cbass'], bass: ['stride'], comp: [''], drums: 'rag', range: [67, 86],
+      solo: .65, soloBass: 'honky', orn: [.22, .85], hiB: 1 },
+    gallop: { bpb: 4, bpm: [124, 148], swing: [.5, .5], end: 'I', forms: ['AABA', 'ABA', 'ABA'], intro: 'I | I | I | I', leap: 1,
+      modes: [{ A: ['I | I | IV | I | I | I | V7 | V7 | I | I | IV | I | I | V7 | I | I', 'I | I | I | I | IV | IV | I | I | V7 | V7 | I | vi | IV | V7 | I | I'],
+        B: ['IV | IV | I | I | V7 | V7 | I | I | IV | IV | I | vi | II7 | II7 | V7 | V7', 'vi | vi | IV | IV | I | I | V7 | V7 | vi | vi | IV | IV | I | V7 | I | V7'] },
+      { A: ['I | bVII | IV | I | I | bVII | V7 | V7 | I | bVII | IV | I | IV | V7 | I | I', 'I | I | bVII | bVII | IV | IV | I | I | I | I | bVII | bVII | IV | V7 | I | I'],
+        B: ['IV | IV | I | I | bVII | bVII | V7 | V7 | IV | IV | I | I | bVII | IV | V7 | V7'] },
+      { minor: 1, intro: 'i | i | i | i', A: ['i | i | bVII | bVII | bVI | bVI | V7b9 | V7b9 | i | i | bVII | bVII | bVI | V7b9 | i | i', 'i | i | iv | iv | i | i | V7b9 | V7b9 | i | i | iv | iv | i | V7b9 | i | i'],
+        B: ['bIII | bIII | bVII | bVII | bVI | bVI | V7b9 | V7b9 | bIII | bIII | bVII | bVII | iv | V7b9 | i | V7b9'] }],
+      cells: ['x---x---', 'x-----xx', 'x---x-x-', 'x-x-x---', 'x--x--x-', 'x-x-x-x-', 'x---..xx', 'x-xxx---'], cad: ['x-------', 'x-----..', 'x---x---'],
+      leads: ['brass', 'harmonica', 'whistle', 'strings'], comps: ['banjo', 'banjo', 'nylon'], basses: ['cbass', 'bass', 'tuba'], bass: ['gallopB'], comp: ['roll', 'gstrum'], compBy: { banjo: 'roll', nylon: 'gstrum' }, drums: 'gallop', range: [65, 84] },
+    prairie: { bpb: 3, bpm: [102, 128], swing: [.5, .5], end: 'I', forms: ['ABA', 'ABA', 'AABA'], intro: 'I | I | V7 | V7', leap: 1,
+      modes: [{ A: ['I | I | IV | I | I | I | V7 | V7 | I | I | IV | I | I | V7 | I | I', 'I | I | I | I7 | IV | IV | I | I | V7 | V7 | I | vi | II7 | V7 | I | I',
+        'I | IV | I | I | I | IV | V7 | V7 | I | IV | I | vi | IV | V7 | I | I'],
+      B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | II7 | V7 | I | V7', 'V7 | V7 | I | I | V7 | V7 | I | I7 | IV | IV | I | I | II7 | II7 | V7 | V7'] }],
+      cells: ['x-----', 'x---x-', 'x-x-x-', 'x---xx', 'x--xx-', '.xx-x-', 'x-xxx-', 'x-x---'], cad: ['x-----', 'x---..', 'x-x---'],
+      leads: ['harmonica', 'harmonica', 'whistle', 'strings'], leads2: ['honky', 'honky', 'strings', 'whistle', 'harmonica'], comps: ['nylon', 'nylon', 'honky'], basses: ['cbass', 'bass'], bass: ['oom', 'pick3'], comp: [''], drums: 'prairie', range: [65, 84] },
     swing: { bpb: 4, bpm: [120, 148], swing: [.62, .67], end: 'I6', forms: ['AABA', 'AABA', 'ABAB'], intro: 'I6 vi7 | ii7 V7 | I6 vi7 | ii7 V7', antic: 1,
       modes: [{ A: ['I6 | vi7 | ii7 | V7 | I6 | vi7 | ii7 V7 | I6', 'I6 VI7 | ii7 V7 | I6 I7 | IV6 iv6 | I6 VI7 | II7 V7 | I6 IV6 | I6',
         'IM7 | IM7 | II7 | II7 | ii7 | V7 | I6 | ii7 V7', 'I6 | I6 | ii7 | V7 | ii7 | V7 | I6 VI7 | ii7 V7'],
       B: ['III7 | III7 | VI7 | VI7 | II7 | II7 | V7 | V7', 'v7 | I7 | IVM7 | IVM7 | vi7 | II7 | ii7 | V7', 'IV6 | iv6 | I6 | I7 | IV6 | #ivo7 | ii7 | V7'] }],
       cells: ['x-xxx-x-', '.xxxx-x-', 'x-.xx-.x', 'xxxxxxx-', 'x--x--x-', 'x---.xxx', '.x-x-x--', 'x-x-x-x-', 'xxx-xxx-', 'x-xx-x-x'], cad: ['x-----..', 'x---x---', 'x--x----'],
-      leads: ['vibes', 'clar', 'brass', 'epiano'], comps: ['epiano', 'nylon', 'organ'], basses: ['bass'], bass: ['walk'], comp: ['charleston', 'push', 'four'], drums: 'swing', jazz: 1, range: [67, 86] },
+      leads: ['grand', 'grand', 'grand', 'vibes', 'clar', 'brass', 'epiano'], comps: ['grand', 'epiano', 'nylon'], basses: ['bass'], bass: ['walk'], comp: ['charleston', 'push', 'four'], drums: 'swing', jazz: 1, range: [67, 86] },
     lounge: { bpb: 4, bpm: [78, 94], swing: [.6, .64], end: 'IM7', forms: ['ABA', 'AAB', 'ABA'], intro: 'IM7 | V7', antic: 1,
       modes: [{ A: ['IM7 | vi7 | ii7 | V7 | iii7 | VI7 | ii7 V7 | IM7', 'IM7 | I7 | IVM7 | iv6 | iii7 | VI7 | ii7 V7 | I6'],
         B: ['IVM7 | iv6 | iii7 | VI7 | ii7 | V7 | IM7 | ii7 V7', 'ii7 | V7 | IM7 | vi7 | ii7 | V7 | iii7 VI7 | ii7 V7'] },
       { minor: 1, intro: 'i7 | V7b9', A: ['i7 | iv7 | bVII7 | bIIIM7 | bVIM7 | iih7 | V7b9 | i7', 'i7 | i7 | iv7 | iv7 | iih7 | V7b9 | i7 | iih7 V7b9'],
         B: ['iv7 | bVII7 | bIIIM7 | bVIM7 | iih7 | V7b9 | i7 | V7b9', 'bVIM7 | bVIM7 | iv7 | iv7 | iih7 | iih7 | V7b9 | V7b9'] }],
       cells: ['x---x---', 'x--x--x-', 'x-----xx', '.x-x----', 'x-xxx---', '..xxx-x-', 'x---..xx', 'x-x---x-'], cad: ['x-------', 'x-----..', 'x---x---'],
-      leads: ['brass', 'vibes', 'flute', 'epiano'], comps: ['epiano', 'epiano', 'organ'], basses: ['bass'], bass: ['two'], comp: ['pad'], drums: 'lounge', jazz: 1, range: [65, 84] },
+      leads: ['epiano', 'epiano', 'grand', 'grand', 'grand', 'vibes', 'brass', 'flute'], comps: ['epiano', 'epiano', 'grand', 'organ'], basses: ['bass'], bass: ['two'], comp: ['pad', 'pad', 'arp'], drums: 'lounge', jazz: 1, range: [65, 84] },
     bossa: { bpb: 4, bpm: [124, 142], swing: [.5, .5], end: 'I6', forms: ['AABA', 'ABAB', 'AABA'], intro: 'IM7 | IM7 | ii7 | V7', antic: 1,
       modes: [{ A: ['IM7 | IM7 | II7 | II7 | ii7 | V7 | IM7 | ii7 V7', 'IM7 | vi7 | ii7 | V7 | IM7 | vi7 | ii7 V7 | I6'],
         B: ['IVM7 | bVII7 | IM7 | VI7 | ii7 | V7 | iii7 VI7 | ii7 V7', 'ii7 | V7 | IM7 | IM7 | iv7 | bVII7 | IM7 | V7'] },
       { minor: 1, intro: 'i7 | i7 | iih7 | V7b9', A: ['i7 | iih7 V7b9 | i7 | iih7 V7b9 | i7 | iv7 bVII7 | bIIIM7 | iih7 V7b9', 'i7 | i7 | iv7 | iv7 | iih7 | V7b9 | i7 | i7'],
         B: ['iv7 | bVII7 | bIIIM7 | bVIM7 | iih7 | V7b9 | i7 | V7b9', 'bIIIM7 | bIIIM7 | iv7 | bVII7 | bIIIM7 | bVIM7 | iih7 | V7b9'] }],
       cells: ['x--x--x-', 'x-----xx', '.x-x-x--', 'x---x-x-', 'x--x----', 'xx-x--x-', '.xx-x-x-', 'x-x--x--'], cad: ['x-------', 'x-----..', 'x--x----'],
-      leads: ['flute', 'vibes', 'epiano', 'clar'], comps: ['nylon'], basses: ['bass'], bass: ['bossaB'], comp: ['bossaC'], drums: 'bossa', jazz: 1, range: [67, 86] },
+      leads: ['grand', 'grand', 'epiano', 'flute', 'vibes', 'clar'], comps: ['nylon', 'nylon', 'epiano'], basses: ['bass'], bass: ['bossaB'], comp: ['bossaC'], drums: 'bossa', jazz: 1, range: [67, 86] },
     tango: { bpb: 4, bpm: [206, 234], swing: [.5, .5], end: 'i', stretch: 2, forms: ['AABA', 'ABA', 'AABA'], intro: 'i | i | V7b9 | V7b9',
       modes: [{ minor: 1, A: ['i | i | V7b9 | V7b9 | V7b9 | V7b9 | i | i', 'i | iv | V7b9 | i | i | iv | V7b9 | i', 'i | bVII | bVI | V7b9 | i | bVII | bVI V7b9 | i'],
         B: ['bIII | bVII7 | bIII | bIII | iv | i | iih7 V7b9 | i', 'iv | iv | i | i | V7b9 | V7b9 | i | V7b9', 'bVI | bVI | bIII | bIII | iih7 | V7b9 | i | V7b9'] }],
       cells: ['x--xx-x-', 'x-x-x-x-', 'xxxxx-x-', 'x---x---', 'x-----xx', 'x--x--x-', 'xxxxxxxx', 'x-xxx-x-'], cad: ['x-------', 'x---x---', 'x-x-x---'],
-      leads: ['accordion', 'strings', 'clar', 'accordion'], comps: ['piano'], basses: ['bass', 'piano'], bass: ['haba', 'marc'], comp: [''], drums: 'tango', range: [67, 86] },
+      leads: ['accordion', 'accordion', 'accordion', 'piano', 'piano', 'strings'], leads2: ['accordion', 'piano', 'strings', 'clar', 'pulse'], comps: ['piano'], basses: ['bass', 'piano'], bass: ['haba', 'marc'], comp: [''], drums: 'tango', range: [67, 86] },
     boogie: { bpb: 4, bpm: [138, 166], swing: [.6, .66], end: 'I7', forms: ['AAA'], intro: 'I7 | I7 | V7 | V7', blues: 1, riff: 1,
       modes: [{ A: ['I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | I7 V7', 'I7 | I7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | V7'], B: ['I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | I7 V7'] }],
       cells: ['xxx-xxx-', 'x-x-x-xx', '.x.x.x.x', 'x--x--x-', 'xx-xx-x-', 'x-xxx-x-', 'x---..xx', 'xxxxx-x-'], cad: ['x-x-x---', 'x-----..', 'xxx-x---'],
-      leads: ['piano', 'piano', 'organ', 'brass'], comps: ['piano', 'organ'], basses: ['bass', 'piano'], bass: ['boogieB'], comp: ['back', 'hold'], drums: 'boogie', range: [67, 86] },
+      leads: ['honky', 'piano', 'piano', 'organ'], leads2: ['honky', 'piano', 'organ', 'brass', 'pulse'], comps: ['piano', 'piano', 'organ'], basses: ['bass', 'piano'], bass: ['boogieB'], comp: ['back', 'hold'], drums: 'boogie', range: [67, 86], orn: [.08, .45] },
     waltz: { bpb: 3, bpm: [150, 180], swing: [.5, .5], end: 'I', forms: ['AABA', 'ABA', 'AABA'], intro: 'I | I | V7 | V7',
       modes: [{ A: ['I | I | V7 | V7 | V7 | V7 | I | I | I | I | IV | IV | V7 | V7 | I | I', 'I | I | I | I | V7 | V7 | V7 | V7 | ii7 | V7 | I | vi | ii7 | V7 | I | I'],
         B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | ii7 | V7 | I | V7', 'vi | vi | III7 | III7 | vi | vi | II7 | V7 | I | I | IV | IV | V7 | V7 | I | V7'] },
       { minor: 1, intro: 'i | i | V7b9 | V7b9', A: ['i | i | V7b9 | V7b9 | V7b9 | V7b9 | i | i | iv | iv | i | i | V7b9 | V7b9 | i | i', 'i | i | iv | iv | V7b9 | V7b9 | i | i | iv | bVII7 | bIII | bVI | iih7 | V7b9 | i | i'],
         B: ['bIII | bIII | bVII7 | bVII7 | bVII7 | bVII7 | bIII | bIII | iv | iv | i | i | iih7 | V7b9 | i | V7b9'] }],
       cells: ['x-x-x-', 'x--xx-', 'xxxxxx', 'x---x-', 'x-xxx-', 'xxxxx-', '.xxxx-', 'x-x---'], cad: ['x-----', 'x---..', 'x-x---'],
-      leads: ['accordion', 'flute', 'clar', 'vibes'], comps: ['piano', 'nylon'], basses: ['tuba', 'bass'], bass: ['oom'], comp: [''], drums: 'waltz', range: [69, 88] }
+      leads: ['accordion', 'accordion', 'accordion', 'piano', 'piano', 'flute', 'clar'], leads2: ['accordion', 'piano', 'flute', 'clar', 'vibes', 'pulse'], comps: ['piano', 'nylon'], basses: ['tuba', 'bass'], bass: ['oom'], comp: [''], drums: 'waltz', range: [69, 88] }
   };
   const STYLE_KEYS = Object.keys(STYLES);
+  const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
+  const PIANOS = ['piano', 'honky', 'grand'];
 
   /* ---------- writing a piece ---------- */
   function compose(seed, want) {
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
-    const name = STYLES[want] ? want : pick(STYLE_KEYS), S = STYLES[name], mode = pick(S.modes), minor = !!mode.minor;
+    const name = STYLE_KEYS.includes(want) ? want : pick(STYLE_KEYS), S = STYLES[name], mode = pick(S.modes), minor = !!mode.minor;
     const key = ri(0, 11), bpm = ri(S.bpm[0], S.bpm[1]), SB = S.bpb * 2, stepSec = 30 / bpm, swing = S.swing[0] + R() * (S.swing[1] - S.swing[0]);
-    const P = { lead: pick(S.leads), comp: pick(S.comps), bass: pick(S.basses) }; P.lead2 = pick(S.leads.filter(x => x !== P.lead));
-    const bassPat = pick(S.bass), compPat = pick(S.comp), boogieRun = pick([[0, 4, 7, 9, 10, 9, 7, 4], [0, 7, 9, 7, 10, 7, 9, 7], [0, 4, 7, 4, 9, 4, 7, 4]]);
+    const P = { lead: pick(S.leads), comp: pick(S.comps), bass: pick(S.basses) };
+    P.lead2 = S.leads2 ? pick(S.leads2) : pick(S.leads.filter(x => x !== P.lead));      // who plays the second strain; with leads2 it may be the same instrument again
+    const light = !!S.solo && R() < S.solo;      // for the piano alone: no drums, and the bass is the pianist's left hand
+    if (light && S.soloBass) P.bass = S.soloBass;
+    const bassPat = pick(S.bass), compPat = S.compBy ? S.compBy[P.comp] : pick(S.comp), boogieRun = pick([[0, 4, 7, 9, 10, 9, 7, 4], [0, 7, 9, 7, 10, 7, 9, 7], [0, 4, 7, 4, 9, 4, 7, 4]]);
     const tonic = chord(minor ? (name === 'lounge' || name === 'bossa' ? 'i7' : 'i') : S.end, key), dom = chord(minor ? 'V7b9' : 'V7', key);
-    const [lo, hi] = S.range, home = near(tonic.pc + Q[tonic.q].t[R() < .5 ? 2 : 1], (lo + hi) / 2 | 0, lo + 3, hi - 5);
+    const lo = S.range[0], hi = P.lead === 'whistle' || P.lead2 === 'whistle' ? Math.min(S.range[1], 77) : S.range[1];      // whistling sounds an octave higher than written: the tune then stays lower, so that it does not get shrill
+    const home = near(tonic.pc + Q[tonic.q].t[R() < .5 ? 2 : 1], (lo + hi) / 2 | 0, lo + 3, Math.min(hi, Math.max(hi - 5, lo + 14)));
 
     // the sections, and how long the piece gets: about a minute to a minute and a half
     const prog = { A: pick(mode.A), B: pick(mode.B) }, secLen = n => parseBars(prog[n], key, S.stretch).length, barSec = SB * stepSec;
@@ -3391,7 +3428,10 @@ const MUSIC = (() => {
     bars.push({ ch: [tonic], name: 'end', sec: form.length, k: 0, len: 1 });
     const at = (B, st) => (B.ch.length === 1 ? B.ch[0] : SB === 6 ? B.ch[st < 4 ? 0 : 1] : B.ch[Math.min(B.ch.length - 1, Math.floor(st * B.ch.length / SB))]);
 
-    const ev = [], push = (g, p, t, d, n, v) => ev.push({ t, d, n, v: Math.max(.05, Math.min(1, v)), g, p });
+    const ev = [], push = (g, p, t, d, n, v, o) => {      // o: an ornament (a crushed note). Whistling lies an octave above the written tune.
+      if (p === 'whistle' && g === 'ld' && typeof n === 'number') n += 12;
+      ev.push(o ? { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p, o } : { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p });
+    };
     const hit = (k, t, v) => ev.push({ t, d: 0, n: k, v, g: 'dr', p: '' });
     function voic(ch) {                          // a chord for the middle of the keyboard, three or four notes close together
       const t = Q[ch.q].t;
@@ -3406,7 +3446,19 @@ const MUSIC = (() => {
         const second = c1 !== c0 ? near(c1.pc, 43, 36, 50) : near(c0.pc + Q[c0.q].t[2], r0 - 5, 36, 50);
         bassNote(t0, 1.7, r0, .9); bassNote(t0 + 4, 1.7, second, .8);
         push('cp', P.comp, t0 + 2, 1.2, voic(c0), .62); push('cp', P.comp, t0 + 6, 1.2, voic(c1), .58);
-        if (nx && R() < .2) { const tg = near(nx.pc, second, 36, 50), dir = tg >= second ? -1 : 1; bassNote(t0 + 6, .95, tg + 2 * dir, .7); bassNote(t0 + 7, .95, tg + dir, .74); }
+        if (nx && R() < (name === 'saloon' ? .32 : .2)) { const tg = near(nx.pc, second, 36, 50), dir = tg >= second ? -1 : 1; bassNote(t0 + 6, .95, tg + 2 * dir, .7); bassNote(t0 + 7, .95, tg + dir, .74); }
+      },
+      gallopB(b, B, nx) {                        // the riding figure: a firm step on every beat, root and fifth in turn (banjo, guitar and hooves add the two quick notes before the next beat)
+        for (let q = 0; q < 4; q++) {
+          const c = at(B, q * 2), r = near(c.pc, 41, 36, 48), t0 = b * SB + q * 2;
+          bassNote(t0, .95, q % 2 && c === at(B, 0) ? near(c.pc + Q[c.q].t[2], r - 5, 36, 50) : r, q % 2 ? .78 : .92);
+          if (q === 3 && nx && nx.pc !== c.pc && R() < .4) { const from = lastBass, tg = near(nx.pc, from, 36, 50), dir = from <= tg ? -1 : 1; bassNote(t0 + 1, .5, tg + 2 * dir, .6); bassNote(t0 + 1.5, .5, tg + dir, .66); }
+        }
+      },
+      pick3(b, B) {                              // cowboy waltz, second manner: the bass on one, then the guitar picks the chord note by note
+        const c = at(B, 0), t0 = b * SB;
+        bassNote(t0, 2.6, near(c.pc, 43, 36, 50), .88);
+        [0, 1, 2, 1, 2].forEach((x, i) => { const v = voic(at(B, 1 + i)); push('cp', P.comp, t0 + 1 + i, 1.4, v[Math.min(x, v.length - 1)], i % 2 ? .5 : .58); });
       },
       walk(b, B, nx) {                           // swing: four notes to the bar that lead into the next chord
         for (let q = 0; q < 4; q++) {
@@ -3463,9 +3515,17 @@ const MUSIC = (() => {
       pad(b, B) { const two = B.ch.length > 1; push('cp', P.comp, b * SB, two ? 3.8 : 7.6, voic(at(B, 0)), .52); if (two) push('cp', P.comp, b * SB + 4, 3.7, voic(at(B, 4)), .48); },
       bossaC(b, B, nx) { for (const st of (b % 2 === 0 ? [0, 3, 6] : [2, 5])) push('cp', P.comp, b * SB + st, 1.5, voic(at(B, st)), .52); },
       back(b, B) { push('cp', P.comp, b * SB + 2, 1, voic(at(B, 2)), .56); push('cp', P.comp, b * SB + 6, 1, voic(at(B, 6)), .56); },
-      hold(b, B) { push('cp', P.comp, b * SB, 3.2, voic(at(B, 0)), .5); if (B.ch.length > 1) push('cp', P.comp, b * SB + 4, 3, voic(at(B, 4)), .5); }
+      hold(b, B) { push('cp', P.comp, b * SB, 3.2, voic(at(B, 0)), .5); if (B.ch.length > 1) push('cp', P.comp, b * SB + 4, 3, voic(at(B, 4)), .5); },
+      arp(b, B) {                                // the chord note by note, up and down, the way a sequencer of the time played it
+        for (let st = 0; st < SB; st++) { const v = voic(at(B, st)); push('cp', P.comp, b * SB + st, 2.2, v[[0, 1, 2, 1][st % 4] % v.length], st % 4 === 0 ? .46 : .36); }
+      },
+      gstrum(b, B) {                             // the guitar strikes the two quick notes of the riding figure
+        for (let q = 0; q < 4; q++) { const t0 = b * SB + q * 2, v = voic(at(B, q * 2 + 1)); push('cp', P.comp, t0 + 1, .5, v, .5); push('cp', P.comp, t0 + 1.5, .5, v, .58); }
+      },
+      roll(b, B) {                               // a banjo roll: sixteenth notes through the chord, the riding figure a little louder
+        for (let k = 0; k < 16; k++) { const v = voic(at(B, k / 2)); push('cp', P.comp, b * SB + k / 2, .5, v[[0, 2, 1, 2][k % 4] % v.length], k % 4 === 0 ? .52 : k % 4 === 1 ? .28 : .42); }
+      }
     };
-    const light = name === 'rag' && R() < .5;    // some rags are for the piano alone
     const introRun = ri(0, 2);
     const DRUMS = {
       rag(t0) { if (light) return; hit('kick', t0, .4); hit('brush', t0 + 2, .5); hit('kick', t0 + 4, .34); hit('brush', t0 + 6, .5); },
@@ -3486,7 +3546,13 @@ const MUSIC = (() => {
         hit('kick', t0, .6); hit('kick', t0 + 4, .5); hit('snare', t0 + 2, .6); hit('snare', t0 + 6, .62);
         if (B.k === B.len - 1) { hit('snare', t0 + 5, .4); hit('snare', t0 + 7, .52); hit('tom', t0 + 7, .4); }
       },
-      waltz(t0, B) { hit('kick', t0, .38); hit('brush', t0 + 2, .46); hit('brush', t0 + 4, .42); if (B.k % 8 === 0) hit('ting', t0, .4); }
+      waltz(t0, B) { hit('kick', t0, .38); hit('brush', t0 + 2, .46); hit('brush', t0 + 4, .42); if (B.k % 8 === 0) hit('ting', t0, .4); },
+      gallop(t0, B) {                            // hooves: a wood block on the beat and two lighter ones before the next, a tambourine on two and four
+        for (let q = 0; q < 4; q++) { hit('block', t0 + q * 2, q % 2 ? .5 : .62); hit('blockLo', t0 + q * 2 + 1, .36); hit('blockLo', t0 + q * 2 + 1.5, .44); }
+        hit('kick', t0, .34); hit('kick', t0 + 4, .28); hit('tamb', t0 + 2, .4); hit('tamb', t0 + 6, .44);
+        if (B.k === B.len - 1 && B.name !== 'intro') for (let x = 0; x < 4; x++) hit('snare', t0 + 6 + x * .5, .24 + x * .1);
+      },
+      prairie(t0, B) { hit('brush', t0 + 2, .34); hit('brush', t0 + 4, .3); if (B.k % 4 === 0) hit('kick', t0, .26); }
     };
 
     /* the tune: a few motifs of two bars each (a rhythm and a line that rises and falls), repeated and varied the way
@@ -3496,7 +3562,8 @@ const MUSIC = (() => {
       const shape = pick(['arch', 'arch', 'fall', 'rise', 'wave']), d = [0];
       for (let i = 1; i < n; i++) {
         const ph = i / n, up = shape === 'arch' ? ph < .5 : shape === 'rise' ? true : shape === 'fall' ? false : Math.floor(ph * 4) % 2 === 0, r = R();
-        d.push(r < .1 ? 0 : r < .2 ? (up ? 3 : -3) : r < .32 ? (up ? -1 : 1) : r < .5 ? (up ? 2 : -2) : (up ? 1 : -1));
+        d.push(S.leap ? (r < .08 ? 0 : r < .2 ? (up ? 3 : -3) : r < .3 ? (up ? -1 : 1) : r < .62 ? (up ? 2 : -2) : (up ? 1 : -1))      // wider steps: thirds, fourths and fifths, as in a bugle call or a cowboy song
+          : (r < .1 ? 0 : r < .2 ? (up ? 3 : -3) : r < .32 ? (up ? -1 : 1) : r < .5 ? (up ? 2 : -2) : (up ? 1 : -1)));
       }
       return { cells, d, cad: cad || 0, lift: 0 };
     }
@@ -3534,10 +3601,15 @@ const MUSIC = (() => {
               for (const x of [i + dir, i - dir, i + 2 * dir, i - 2 * dir]) if (L.strong[x] && L.n[x] >= lo && L.n[x] <= hi) { i = x; break; }
             }
             const n = L.n[i], t = b * SB + st, d = sustained ? Math.max(.6, du - .14) : name === 'tango' && du === 1 ? .62 : du;
-            const v = o.vel * (st === 0 ? 1 : st % 2 === 0 ? .93 : .85) * (.95 + R() * .09);
-            push('ld', patch, t, d, n + 12 * (o.up || 0), v);
-            if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, n - 12 + 12 * (o.up || 0), v * .5);
-            if (o.harm && du >= 3) { let x = i - 1; while (x > 0 && (!L.strong[x] || n - L.n[x] < 3)) x--; if (L.strong[x] && n - L.n[x] <= 9) push('ld', patch, t, d, L.n[x], v * .5); }
+            const v = o.vel * (st === 0 ? 1 : st % 2 === 0 ? .93 : .85), pn = n + 12 * (o.up || 0);      // three fixed loudnesses, as a sequencer plays them
+            if (o.grace && !last && du <= 2 && st % 2 === 0 && R() < o.grace) push('ld', patch, t - .25, .25, pn - 1, v * .6, 1);      // a crushed note: the key a semitone below, struck just before
+            if (o.trem && du >= 3 && at(B, st + du - .5) === ch && R() < o.trem) {      // a long note becomes a tremolo between the octaves of the two hands, the way a saloon pianist holds it (not across a change of chord: a held note may stay, a struck one would clash)
+              for (let k = 0, K = du * 2 - 1; k < K; k++) push('ld', patch, t + k * .5, k === K - 1 ? 1 : .5, k % 2 ? pn - 12 : pn, v * (k === 0 ? 1 : k % 2 ? .6 : .76));
+            } else {
+              push('ld', patch, t, d, pn, v);
+              if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, pn - 12, v * .5);
+              if (o.harm && du >= 3) { let x = i - 1; while (x > 0 && (!L.strong[x] || n - L.n[x] < 3)) x--; if (L.strong[x] && n - L.n[x] <= 9) push('ld', patch, t, d, L.n[x], v * .5); }
+            }
             prev = n;
           });
         });
@@ -3553,12 +3625,17 @@ const MUSIC = (() => {
         if (name === 'tango') {                  // a tango ends on two chords: dominant, then home
           push('cp', P.comp, t0, 1.2, voic(dom), 1); bassNote(t0, 1.2, near(dom.pc, 41, 36, 50), 1); push('ld', P.lead, t0, 1.2, near(dom.pc + 4, home, lo, hi), .9);
           push('cp', P.comp, t0 + 2, 1.6, v, .74); bassNote(t0 + 2, 1.6, r, .8); push('ld', P.lead, t0 + 2, 1.6, top, .7); hit('tom', t0, .6); hit('tom', t0 + 2, .4);
-        } else if (name === 'rag' || name === 'boogie') {   // a short tag: home, dominant, home
+        } else if (name === 'gallop') {          // rides out: the riding figure once more, then the last chord
+          bassNote(t0, .9, r, .9); bassNote(t0 + 1, .45, r, .6); bassNote(t0 + 1.5, .45, r, .7); bassNote(t0 + 2, 4, r, .95);
+          push('cp', P.comp, t0, .9, v, .7); push('cp', P.comp, t0 + 2, 4, v, .8);
+          push('ld', P.lead, t0, 1.8, near(tonic.pc + Q[tonic.q].t[2], top - 6, lo, hi), .8); push('ld', P.lead, t0 + 2, 4, top, .9);
+          hit('block', t0, .6); hit('blockLo', t0 + 1, .4); hit('blockLo', t0 + 1.5, .46); hit('block', t0 + 2, .66); hit('kick', t0 + 2, .5); hit('tamb', t0 + 2, .5);
+        } else if (name === 'rag' || name === 'boogie' || name === 'saloon') {   // a short tag: home, dominant, home
           push('cp', P.comp, t0, .9, v, .7); bassNote(t0, .9, r, .86); push('cp', P.comp, t0 + 2, .9, voic(dom), .7); bassNote(t0 + 2, .9, near(dom.pc, r, 36, 50), .82);
           push('cp', P.comp, t0 + 4, 3, v, .82); bassNote(t0 + 4, 3, r, .92); push('ld', P.lead, t0 + 4, 3, top, .85); if (!light) hit('kick', t0 + 4, .6);
         } else {
           push('cp', P.comp, t0, SB - 1.5, v, .6); bassNote(t0, SB - 1.5, r, .86); push('ld', P.lead, t0, SB - 1.5, top, .76);
-          v.forEach((n, i) => push('ld', P.lead2, t0 + 1 + i, 2.2, n + 12, .42)); hit('ride', t0, .5); hit('kick', t0, .4);
+          v.forEach((n, i) => push('ld', P.lead2, t0 + 1 + i, 2.2, n + 12, .42)); if (name !== 'prairie') hit('ride', t0, .5); hit('kick', t0, name === 'prairie' ? .26 : .4);
         }
         continue;
       }
@@ -3567,7 +3644,12 @@ const MUSIC = (() => {
       if (compPat) COMP[compPat](b, B, nx);
       DRUMS[S.drums](t0, B, b);
       if (B.name === 'intro') {
-        if (name === 'rag' && introRun && B.k < 2) {              // a run in octaves over the waiting chord, down or up
+        if (name === 'gallop' && B.k >= 2) {                     // a horn call over the hooves: the notes of the chord, as a bugle has them
+          const c = B.ch[0], t3 = Q[c.q].t, root = near(c.pc, home, hi - 18, hi - 7), below = root - 12 + t3[2], first = P.lead === 'whistle' && below < 60 ? root : below;      // (nobody whistles that low: then the call starts on the key note)
+          if (B.k === 2) for (const [st, d, n] of [[0, 1, first], [1, .5, first], [1.5, .5, first], [2, 2, root], [4, 2, root + t3[1]], [6, 2, root]]) push('ld', P.lead, t0 + st, d * .95, n, .7);
+          else push('ld', P.lead, t0, 6, root + t3[2], .74);
+        }
+        if ((name === 'rag' || name === 'saloon') && introRun && B.k < 2) {              // a run in octaves over the waiting chord, down or up
           const L = ladder(B.ch[0]), top = L.n.findIndex(x => x >= hi - 2 - B.k * 7), bottom = L.n.findIndex(x => x >= lo + B.k * 6);
           for (let st = 0; st < 8; st++) { const n = L.n[introRun === 1 ? Math.max(0, top - st) : Math.min(L.n.length - 1, bottom + st)]; push('ld', P.lead, t0 + st, 1, n, .7); push('ld', P.lead, t0 + st, 1, n - 12, .4); }
         }
@@ -3578,12 +3660,13 @@ const MUSIC = (() => {
         const solo = rep >= 3 || (name === 'boogie' && rep >= 2), id = solo ? B.name + B.sec : B.name;
         if (!tunes[id]) tunes[id] = makeTune(B.len, B.name === 'B' ? 3 : solo ? 2 : 0);
         const patch = B.name === 'B' || (rep === 2 && R() < .6) ? P.lead2 : P.lead;
-        playTune(tunes[id], b, patch, { vel: .8, oct: patch === 'piano' && name !== 'boogie', harm: !first && R() < .6, up: 0 });
+        const pno = PIANOS.includes(patch), orn = pno && S.orn ? S.orn : [0, 0];
+        playTune(tunes[id], b, patch, { vel: .8, oct: pno && name !== 'boogie', harm: !first && R() < .6, up: S.hiB && B.name === 'B' && pno ? 1 : 0, grace: orn[0], trem: orn[1] });
       }
     }
     ev.sort((x, y) => x.t - y.t);
     const steps = bars.length * SB;
-    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, ev, seed,
+    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, solo: light, ev, seed,
       grid: bars.map(B => B.ch.map(c => ({ pc: c.pc, q: c.q, t: Q[c.q].t, w: Q[c.q].w }))) };
   }
   // where a step lies in time: an eighth note is stepSec long, and in swing the off-beat one comes late
@@ -3595,11 +3678,20 @@ const MUSIC = (() => {
   /* ---------- the instruments ----------
      w: wave of the sounding oscillator. fm: [ratio, index at the start, index later, seconds]: a second oscillator bends
      the first, the way the sound chips of the time did it; much index is a bright sound. a: attack, dec: how fast the note
-     falls to `sus` times its loudness, rel: fading after the note ends. twin: a second, slightly detuned oscillator (cents).
-     vib: [times a second, cents, seconds before it sets in]. hold: the sound lasts as long as the note is held. g: loudness. */
+     falls to `sus` times its loudness, rel: fading after the note ends. twin: a second, slightly detuned oscillator (cents);
+     twinG: how loud it is beside the first (1 if not given: the two then cancel each other for a moment whenever they beat).
+     vib: [times a second, cents, seconds before it sets in]. hold: the sound lasts as long as the note is held. g: loudness.
+     fall: a held note goes on dying away, as a piano string does (seconds). wild: every key is out of tune by its own amount,
+     as on a saloon piano nobody has tuned for years. scoop: [cents, seconds]: the note is reached from below, as on a
+     harmonica. more: further sounds struck together with this one (the hammer of the tack piano, the tine of the e-piano). */
   const PATCH = {
-    epiano: { w: 'sine', fm: [1, 2.2, .35, .14], a: .004, dec: .7, sus: .22, rel: .16, g: .44 },
+    epiano: { w: 'sine', fm: [1, 2.2, .35, .14], a: .004, dec: .7, sus: .22, rel: .16, g: .42, more: [{ w: 'sine', fm: [14, .9, 0, .05], a: .001, dec: .16, sus: 0, rel: .06, g: .1 }] },      // with the bell-like tine of the FM pianos of the eighties
     piano: { w: 'sine', fm: [1, 2.1, .3, .09], a: .002, dec: .34, sus: .07, rel: .09, g: .4, twin: 10 },
+    grand: { w: 'sine', fm: [1, 1.9, .28, .11], a: .002, dec: .5, sus: .22, fall: 1.3, rel: .12, g: .46, twin: 5, twinG: .5 },      // for slow pieces: it rings on
+    honky: { w: 'sine', fm: [1, 3.3, .5, .07], a: .002, dec: .36, sus: .09, fall: .9, rel: .09, g: .4, twin: 22, twinG: .62, wild: 1, more: [{ w: 'sine', fm: [7, 2, 0, .014], a: .001, dec: .05, sus: 0, rel: .03, g: .17 }] },      // the saloon piano: two strings to a key, out of tune with each other, and a hard hammer
+    banjo: { w: 'sine', fm: [3, 2.4, .25, .03], a: .001, dec: .22, sus: 0, rel: .06, g: .44 },
+    harmonica: { w: 'pulse', lp: 2500, a: .035, dec: .2, sus: .86, rel: .09, g: .4, twin: 7, twinG: .45, vib: [5.6, 13, .26], scoop: [-45, .08], hold: 1 },
+    whistle: { w: 'sine', fm: [1, .14, .14, 1], a: .045, dec: .2, sus: .94, rel: .1, g: .27, vib: [5.8, 15, .22], scoop: [-35, .07], hold: 1 },
     vibes: { w: 'sine', fm: [4, .9, 0, .05], a: .002, dec: .75, sus: 0, rel: .3, g: .49 },
     nylon: { w: 'triangle', fm: [3, .8, 0, .035], a: .002, dec: .28, sus: 0, rel: .12, g: .9 },
     clar: { w: 'square', lp: 1900, a: .022, dec: .2, sus: .8, rel: .07, g: .28, vib: [5.2, 7, .2], hold: 1 },
@@ -3619,6 +3711,7 @@ const MUSIC = (() => {
     const env = ctx.createGain(), stop = end + P.rel * 1.8 + .03;
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + P.a);
     if (P.sus < 1) env.gain.setTargetAtTime(peak * P.sus, t + P.a, P.dec / 2.2);
+    if (P.fall && t + P.a + P.dec < end) env.gain.setTargetAtTime(0, t + P.a + P.dec, P.fall);
     env.gain.setTargetAtTime(0, end, P.rel / 3);
     let outNode = env;
     if (P.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = P.lp; f.Q.value = .7; env.connect(f); outNode = f; }
@@ -3628,26 +3721,33 @@ const MUSIC = (() => {
     for (const n of list) {
       const f = mtof(n); let mg = null;
       if (P.fm) {
-        const mo = ctx.createOscillator(), fmHz = f * P.fm[0]; mg = ctx.createGain(); mo.frequency.value = fmHz;
-        mg.gain.setValueAtTime(P.fm[1] * fmHz, t); mg.gain.setTargetAtTime(P.fm[2] * fmHz, t, P.fm[3]);
+        const mo = ctx.createOscillator(), fmHz = f * P.fm[0], tame = Math.min(1, 15000 / (fmHz * (1 + Math.max(P.fm[1], P.fm[2]))));      // high up, a bright sound is bent less: its overtones would otherwise fold back as noise
+        mg = ctx.createGain(); mo.frequency.value = fmHz;
+        mg.gain.setValueAtTime(P.fm[1] * tame * fmHz, t); mg.gain.setTargetAtTime(P.fm[2] * tame * fmHz, t, P.fm[3]);
         mo.connect(mg); mo.start(t); mo.stop(stop);
       }
+      // two strings to a key: on the saloon piano every key has its own amount of being out of tune (less high up, where it would only rattle),
+      // a third of it below the note and two thirds above, because the second string is the quieter one
+      const apart = !P.twin ? 0 : P.wild ? P.twin * (.6 + .8 * (Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1)) * Math.max(.45, Math.min(1.1, 1.25 - (n - 48) / 48)) : P.twin, base = P.wild ? -apart / 3 : 0;
+      let second = env; if (P.twin && P.twinG) { second = ctx.createGain(); second.gain.value = P.twinG; second.connect(env); }
       for (let k = 0; k < (P.twin ? 2 : 1); k++) {
-        const o = ctx.createOscillator();
+        const o = ctx.createOscillator(), cents = base + (k ? apart : 0);
         if (P.w === 'pulse') o.setPeriodicWave(rg.pulse); else o.type = P.w;
-        o.frequency.value = f; if (k) o.detune.value = P.twin;
+        o.frequency.value = f; if (cents) o.detune.value = cents;
+        if (P.scoop) { o.detune.setValueAtTime(cents + P.scoop[0], t); o.detune.linearRampToValueAtTime(cents, t + P.scoop[1]); }
         if (wob) wob.connect(o.detune); if (mg) mg.connect(o.frequency);
-        o.connect(env); o.start(t); o.stop(stop);
+        o.connect(k ? second : env); o.start(t); o.stop(stop);
       }
     }
+    if (P.more) for (const L of P.more) tone(rg, L, list[list.length - 1], t, d, v, dest);      // of a chord only the top note gets it: enough to hear, and less work for the computer
   }
   function drum(rg, k, t, v) {
     const ctx = rg.ctx, dest = rg.g.dr;
-    const noise = (type, freq, q, att, tau, lvl) => {
-      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = rg.noise;
+    const noise = (type, freq, q, att, tau, lvl, later) => {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), at = t + (later || 0); s.buffer = rg.noise;
       f.type = type; f.frequency.value = freq; f.Q.value = q;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl * v, t + att); g.gain.setTargetAtTime(0, t + att, tau);
-      s.connect(f); f.connect(g); g.connect(dest); s.start(t, Math.random() * .8); s.stop(t + att + tau * 7 + .02);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(lvl * v, at + att); g.gain.setTargetAtTime(0, at + att, tau);
+      s.connect(f); f.connect(g); g.connect(dest); s.start(at, Math.random() * .8); s.stop(at + att + tau * 7 + .02);
     };
     const ping = (type, f0, f1, glide, tau, lvl) => {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type;
@@ -3664,6 +3764,9 @@ const MUSIC = (() => {
     else if (k === 'shaker') noise('highpass', 5000, .7, .006, .018, .26);
     else if (k === 'tom') ping('sine', 170, 92, .12, .07, .9);
     else if (k === 'ting') { ping('sine', 4186, 4186, 0, .3, .12); ping('sine', 6280, 6280, 0, .22, .06); }
+    else if (k === 'block') { ping('triangle', 1180, 1180, 0, .011, .86); noise('bandpass', 2500, 3, .001, .004, .3); }      // wood blocks, high and low: the hooves
+    else if (k === 'blockLo') { ping('triangle', 790, 790, 0, .013, .86); noise('bandpass', 1700, 3, .001, .004, .28); }
+    else if (k === 'tamb') { noise('highpass', 6500, .8, .001, .028, .3); noise('highpass', 8200, .8, .001, .02, .2, .032); }      // a tambourine: the shake and its jingles
   }
   // the wiring for one piece: lead, chords, bass and drums each with their own level and place between left and right, a short echo for a little room
   function rig(ctx, dest, solo) {
@@ -3676,12 +3779,22 @@ const MUSIC = (() => {
     const send = ctx.createGain(), dl = ctx.createDelay(.5), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
     send.gain.value = .15; dl.delayTime.value = .19; fb.gain.value = .24; lp.type = 'lowpass'; lp.frequency.value = 2300;
     g.ld.connect(send); g.cp.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
+    // a chorus, as the keyboards and sound modules of the eighties had it: lead and chords once more, a few milliseconds late and slowly swaying, on the other side
+    const cd = ctx.createDelay(.06), lfo = ctx.createOscillator(), depth = ctx.createGain(), wet = ctx.createGain();
+    cd.delayTime.value = .016; lfo.frequency.value = .55; depth.gain.value = .003; wet.gain.value = solo === 'bs' || solo === 'dr' ? 0 : .3;
+    lfo.connect(depth); depth.connect(cd.delayTime); g.ld.connect(cd); g.cp.connect(cd); cd.connect(wet);
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = -.5; wet.connect(p); p.connect(bus); } else wet.connect(bus);
+    lfo.start();
     bus.connect(dest);
     const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate), ch = nb.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     const N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1), duty = .25;   // a pulse wave, a quarter on, three quarters off
     for (let n = 1; n <= N; n++) { re[n] = 2 * Math.sin(2 * Math.PI * n * duty) / (Math.PI * n); im[n] = 2 * (1 - Math.cos(2 * Math.PI * n * duty)) / (Math.PI * n); }
-    return { ctx, bus, g, noise: nb, pulse: ctx.createPeriodicWave(re, im) };
+    return { ctx, bus, g, lfo, noise: nb, pulse: ctx.createPeriodicWave(re, im) };
+  }
+  function drop(rg) {                            // a piece is over: take its wiring away, and stop the oscillator of its chorus
+    try { rg.bus.disconnect(); } catch (e) { /* gone already */ }
+    try { rg.lfo.stop(); } catch (e) { /* stopped already */ }
   }
   function fire(rg, sg, e, t0) {
     const t = t0 + toSec(sg, e.t);
@@ -3694,17 +3807,17 @@ const MUSIC = (() => {
   }
 
   /* ---------- playing ---------- */
-  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0;
+  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '';
   const level = v => v * v * 1.15;
   function nextStyle() {
-    if (STYLES[pref]) return pref;
-    if (!bag.length) { bag = STYLE_KEYS.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (run && bag[bag.length - 1] === run.sg.name) bag.unshift(bag.pop()); }
+    if (STYLE_KEYS.includes(pref)) return pref;
+    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : STYLE_KEYS).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
     return bag.pop();
   }
   function begin(t0) {
     const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle());
-    run = { sg, rg: rig(AC, lim), t0, i: 0 }; count++;
-    if (old) setTimeout(() => { try { old.rg.bus.disconnect(); } catch (e) { /* gone already */ } }, Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
+    run = { sg, rg: rig(AC, lim), t0, i: 0 }; count++; lastName = sg.name;
+    if (old) setTimeout(() => drop(old.rg), Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
     if (listener) listener(info());
   }
   function tick() {
@@ -3729,12 +3842,12 @@ const MUSIC = (() => {
   function stop() {
     if (!on) return; on = false; clearInterval(timer); timer = 0;
     const old = run; run = null;
-    if (AC && old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .05); setTimeout(() => { try { old.rg.bus.disconnect(); } catch (e) { /* gone already */ } if (!on && AC) AC.suspend(); }, 400); }
+    if (AC && old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .05); setTimeout(() => { drop(old.rg); if (!on && AC) AC.suspend(); }, 400); }
     if (listener) listener(null);
   }
   function skip() {
     if (!on || !AC) return;
-    const old = run; if (old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => { try { old.rg.bus.disconnect(); } catch (e) { /* gone already */ } }, 500); }
+    const old = run; if (old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => drop(old.rg), 500); }
     run = null; begin(AC.currentTime + .4); tick();
   }
   function info() { return run ? { name: run.sg.name, key: run.sg.key, minor: run.sg.minor, bpm: run.sg.bpm } : null; }
@@ -3751,12 +3864,13 @@ const MUSIC = (() => {
     return { name: sg.name, events: n, peak, rms: Math.sqrt(sum / L.length), bad, quiet, wins, bpm: sg.bpm, left: Array.from(L.subarray(0, Math.min(L.length, sr * 12))), sr };
   }
   return {
-    STYLE_KEYS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    STYLE_KEYS, GROUPS, GROUP_KEYS, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    _draw() { return (lastName = nextStyle()); },      // for the tests: which style comes next, without playing it
     start, stop, skip, info, toggle() { if (on) stop(); else start(); return on; },
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (out && AC) out.gain.setTargetAtTime(level(vol), AC.currentTime, .04); },
-    setStyle(s) { pref = STYLES[s] ? s : 'auto'; bag = []; }
+    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) ? s : 'auto'; bag = []; }
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports.MUSIC = MUSIC;
@@ -3864,7 +3978,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -5165,7 +5279,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>

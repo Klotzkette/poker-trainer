@@ -103,7 +103,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -1404,7 +1404,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
