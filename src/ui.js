@@ -554,7 +554,7 @@ function heroLabel() {
    these are the best two, and the others count as gone. */
 function heroTwo() {
   const h = G.players[0], V = rulesOf(G.variant);
-  if (!V.board || V.use === 'two' || h.cards.length <= 2) return { hole: h.cards.slice(), dead: [], picked: false };
+  if (!V.board || V.use === 'two' || h.cards.length <= 2) return { hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false };      // dead: what you threw away already
   const plan = G.board.length >= 3 ? tossNow(h, heroOpp()) : null, keep = plan ? plan.keep : preScore(h.cards).keep;
   return { hole: [h.cards[keep[0]], h.cards[keep[1]]], dead: h.cards.filter((c, k) => k !== keep[0] && k !== keep[1]), picked: true };
 }
@@ -802,9 +802,9 @@ function eqGet(key, fn) {
 /* Chance to win against random hands. Without `sync` the sum runs in a moment's time and null comes back meanwhile. */
 function eqNow(h, nOpp, sync) {
   if (nOpp < 1) return null;
-  const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice();
+  const V = rulesOf(G.variant), variant = G.variant, hole = h.cards.slice(), board = G.board.slice(), gone = (h.gone || []).slice();
   const it = V.use === 'two' ? (hole.length >= 5 ? 320 : 700) : hole.length > 2 ? 1500 : 4000;
-  const key = [G.handNo, nOpp, hole.join('.'), board.length].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it);
+  const key = [G.handNo, nOpp, hole.join('.'), board.length].join('|'), fn = () => simEquity(variant, hole, board, nOpp, it, undefined, gone);
   if (sync) { if (EQ[key] == null) EQ[key] = fn(); return EQ[key]; }
   return eqGet(key, fn);
 }
@@ -819,12 +819,12 @@ function tossPending() { const h = G.players[0], V = rulesOf(G.variant); return 
 /* The numbers behind the coach's view: outs and chance to win. */
 function heroNumbers(sync) {
   const h = G.players[0], nOpp = heroOpp(), V = rulesOf(G.variant);
-  let an = null, eq = null, two = { hole: h.cards.slice(), dead: [], picked: false };
+  let an = null, eq = null, two = { hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false };
   if (tossPending()) {
     const plan = tossNow(h, nOpp, sync);
     if (plan) { two = { hole: plan.options[0].cards, dead: plan.discard.map(k => h.cards[k]), picked: true }; an = analyzeOuts(G.variant, two.hole, G.board, two.dead); eq = plan.options[0].eq; }
   } else {
-    if (V.board && G.board.length >= 3) an = analyzeOuts(G.variant, h.cards, G.board);
+    if (V.board && G.board.length >= 3) an = analyzeOuts(G.variant, h.cards, G.board, two.dead);      // after the discard: the cards you threw away cannot come
     eq = eqNow(h, nOpp, sync);
   }
   return { h, nOpp, an, eq, two };
@@ -1025,6 +1025,7 @@ function possHTML() {
       if (bl >= 3) name = describe(handScore(G.variant, hole, G.board));
       else { const si = startInfo(G.variant, h.cards); name = h.cards.length === 2 ? tagWords(h.cards[0], h.cards[1]) : tr.cStart; sub = `<p class="cls ${si.cls}">${tr.clsLong[si.cls]}</p>`; }
       if (two.picked && live) sub += `<p class="c-small">${tr.bestTwo(cts(two.hole))}</p>`;
+      else if (two.dead.length && live) sub += `<p class="c-small">${tr.poTossed(cts(two.dead), two.dead.length)}</p>`;
     }
     come = live ? tr.poCome(5 - bl) : over && heroIn() ? tr.poOver : tr.poOut;
   } else {
@@ -1049,10 +1050,10 @@ function possHTML() {
       + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
       + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`);
     /* the cards that help next, in the picture of the whole deck */
-    let groups = null, title = tr.poHelp, unseen = 0, gmine = mine, gdead = new Set();
+    let groups = null, title = tr.poHelp, unseen = 0, gmine = mine, gdead = new Set(), done = false;      // done: the cards are thrown away already
     if (V.board && bl >= 3 && D.an && D.an.toCome > 0) {
       groups = D.an.groups.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], side: true })));
-      unseen = D.an.unseen; if (D.two && D.two.picked) { gmine = new Set(D.two.hole); gdead = new Set(D.two.dead); }
+      unseen = D.an.unseen; if (D.two) { if (D.two.picked) gmine = new Set(D.two.hole); else done = true; gdead = new Set(D.two.dead); }
     } else if (V.board && bl < 3 && D.fo && D.fo.outs > 0) {
       groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
       if (D.two.picked) { gmine = new Set(D.two.hole); gdead = new Set(D.two.dead); }
@@ -1065,7 +1066,7 @@ function possHTML() {
       const total = groups.reduce((n, g) => n + (g.side ? 0 : g.cards.length), 0);
       if (total > 0) {
         const lg = groups.map((g, i) => `<li><i class="dkp-key g${Math.min(i, 3) + 1}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
-          + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (bl ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (gdead.size ? `<li><i class="dkp-key gone"></i>${tr.poLg.dead}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
+          + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (bl ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (gdead.size ? `<li><i class="dkp-key gone"></i>${done ? tr.poLg.deadDone : tr.poLg.dead}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
         right += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
           + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
       } else right += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
@@ -1088,7 +1089,7 @@ function tossSec(h, plan) {
 function coachPost(h, nOpp) {
   const V = rulesOf(G.variant), pre = tossPending(), plan = pre ? tossNow(h, nOpp) : null;
   if (pre && !plan) return sec(tr.cHand, `<p class="c-hand">${describe(handScore(G.variant, h.cards, G.board))}</p>`) + tossSec(h, null);
-  const hole = pre ? plan.options[0].cards : h.cards, an = analyzeOuts(G.variant, hole, G.board, pre ? plan.discard.map(k => h.cards[k]) : null), f1 = an.deck === 36 ? 3 : 2, f2 = f1 * 2;
+  const hole = pre ? plan.options[0].cards : h.cards, an = analyzeOuts(G.variant, hole, G.board, pre ? plan.discard.map(k => h.cards[k]) : h.gone), f1 = an.deck === 36 ? 3 : 2, f2 = f1 * 2;
   let s = sec(tr.cHand, `<p class="c-hand">${describe(an.score)}</p>` + (V.use === 'two' ? `<p class="c-small">${tr.omahaRule}</p>` : '')
     + (pre ? `<p class="c-small">${tr.bestTwo(cts(hole))}</p>` : '') + (an.deck === 36 ? `<p class="c-small">${tr.shortNote}</p>` : ''));
   if (pre) s += tossSec(h, plan);
@@ -1197,7 +1198,7 @@ function ensureQuiz() {
   if (!V.board) { items = [handQ(evalCards(h.cards), G.variant)]; hello = tr.qHelloHand(name); }
   else if (G.board.length < 3) { items = [startQ(startInfo(G.variant, h.cards))]; hello = tr.qHelloStart(name); }
   else {
-    const an = tossPending() ? null : analyzeOuts(G.variant, h.cards, G.board);
+    const an = tossPending() ? null : analyzeOuts(G.variant, h.cards, G.board, h.gone);
     if (an && an.total > 0 && an.toCome > 0) { items = [outsQ(an), probQ(an)]; hello = tr.qHelloProb(name); }
     else { items = [handQ(handScore(G.variant, h.cards, G.board), G.variant)]; hello = tr.qHelloHand(name); }
   }
@@ -1328,7 +1329,7 @@ function explainHTML() {
   else {
     hd = tr.exHandLine(cts(h.cards), describe(handScore(G.variant, h.cards, G.board)));
     if (V.board && G.phase !== 'over' && (h.cards.length === 2 || V.use === 'two')) {
-      const an = analyzeOuts(G.variant, h.cards, G.board);
+      const an = analyzeOuts(G.variant, h.cards, G.board, h.gone);
       if (an.total > 0 && an.toCome > 0) {
         const f = (an.toCome === 2 ? 2 : 1) * (an.deck === 36 ? 3 : 2);
         hd += ' ' + tr.exOutsLine(an.total, `${an.total} × ${f} = ${num(ruleOfThumb(an.total, an.toCome, an.deck))}${tr.pctSign}`, pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2);
@@ -1724,7 +1725,7 @@ function situationText() {
     if (!V.board) L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(evalCards(h.cards)));
     else if (G.board.length >= 3) {
       L.push((de ? 'Aktuelle Hand: ' : 'Current hand: ') + describe(handScore(G.variant, h.cards, G.board)));
-      const an = h.cards.length === 2 || V.use === 'two' ? analyzeOuts(G.variant, h.cards, G.board) : null;
+      const an = h.cards.length === 2 || V.use === 'two' ? analyzeOuts(G.variant, h.cards, G.board, h.gone) : null;
       if (an && an.total > 0 && an.toCome > 0) L.push(`Outs: ${an.total} (${groupsText(an)}). ` + tr.thRule + `: ${ruleOfThumb(an.total, an.toCome, an.deck)} %. ` + tr.thExact + `: ${pct(hitProb(an.total, an.unseen, an.toCome))} ` + (an.toCome === 2 ? (de ? 'bis zum River.' : 'by the river.') : (de ? 'mit der letzten Karte.' : 'on the last card.')));
     } else L.push((de ? 'Einstufung der Starthand: ' : 'Starting hand rating: ') + tr.cls[startInfo(G.variant, h.cards).cls]);
   }

@@ -268,26 +268,27 @@ function analyzeOuts(variant, hole, board, dead) {
    `dead`: cards known to be gone. `track`, if given, collects for every kind the best finishing cards found (Omaha examples). */
 function finalKinds(variant, hole, board, dead, iters, rng, track) {
   const V = rulesOf(variant), short = V.deck === 36, bl = board.length, toCome = Math.max(0, 5 - bl), by = new Array(9).fill(0);
+  let royal = 0; const isRoyal = (k, sc) => k === 8 && ((sc >> 16) & 15) === 12;      // a straight flush up to the ace
   const used = new Uint8Array(52);
   for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
   const deck = []; for (let c = short ? 16 : 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, full = board.slice(); while (full.length < 5) full.push(0);
   let n = 0;
   const count = (a, b) => {
-    const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++;
+    const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     if (track && (!track[k] || sc > track[k].score)) track[k] = { score: sc, add: b === undefined ? [a] : [a, b] };
   };
-  if (toCome === 0) { by[catId(variant, handScore(variant, hole, board))]++; n = 1; }
+  if (toCome === 0) { const sc = handScore(variant, hole, board), k = catId(variant, sc); by[k]++; n = 1; if (isRoyal(k, sc)) royal++; }
   else if (toCome === 1) for (let i = 0; i < U; i++) { full[4] = deck[i]; count(deck[i]); }
   else if (toCome === 2) for (let i = 0; i < U; i++) for (let j = i + 1; j < U; j++) { full[3] = deck[i]; full[4] = deck[j]; count(deck[i], deck[j]); }
   else {
     const R = rng || Math.random, N = iters || 20000;
     for (let it = 0; it < N; it++) {
       for (let i = 0; i < toCome; i++) { const j = i + ((R() * (U - i)) | 0); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; full[bl + i] = deck[i]; }
-      by[catId(variant, handScore(variant, hole, full))]++; n++;
+      const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     }
   }
-  return { by: by.map(x => x / n), n, exact: toCome <= 2, toCome, unseen: U };
+  return { by: by.map(x => x / n), royal: royal / n, n, exact: toCome <= 2, toCome, unseen: U };
 }
 function straightWindows(short) {            // every run of five ranks, best first: [highest rank, the five ranks from low to high]
   const w = [];
@@ -297,19 +298,25 @@ function straightWindows(short) {            // every run of five ranks, best fi
 }
 /* One way to a hand of this kind, drawn as a row of cards: { c } is a card that is already there, { r, s } one that is
    still missing (r = -1: any rank, s = -1: any suit). `alts`: other single cards that would do just as well.
-   `miss`: how many cards are missing. null when more are missing than are still to come.
+   `miss`: how many cards are missing. null when more are missing than are still to come, or when no way is left.
+   `dead`: cards that cannot come any more (your own cards that are thrown away or swapped): no picture asks for one of them.
    For games in which the best five of all cards count (not Omaha). */
-function wayTo(kind, hole, board, short, toCome) {
+function wayTo(kind, hole, board, short, toCome, dead) {
   const mine = new Uint8Array(52); for (const c of hole) mine[c] = 1;
+  const gone = new Uint8Array(52), goneR = new Array(13).fill(0), goneS = [0, 0, 0, 0];
+  if (dead) for (const c of dead) if (!gone[c]) { gone[c] = 1; goneR[c >> 2]++; goneS[c & 3]++; }
   const pref = (a, b) => (mine[b] - mine[a]) || (b - a);                   // own cards first, then the higher one
   const byRank = [], bySuit = [[], [], [], []];
   for (let r = 0; r < 13; r++) byRank.push([]);
   for (const c of hole.concat(board).sort(pref)) { byRank[c >> 2].push(c); bySuit[c & 3].push(c); }
   const cnt = r => (r === undefined ? 0 : byRank[r].length), ownIn = r => (cnt(r) && mine[byRank[r][0]] ? 1 : 0);
+  const left = r => (short && r < 4 ? 0 : 4 - cnt(r) - goneR[r]);          // how many cards of this rank can still come
+  const leftS = su => (short ? 9 : 13) - bySuit[su].length - goneS[su];    // and how many of this suit
   const ranks = []; for (let r = 12; r >= 0; r--) if (cnt(r)) ranks.push(r);
   ranks.sort((a, b) => (cnt(b) - cnt(a)) || (ownIn(b) - ownIn(a)) || (b - a));
   const singles = ranks.filter(r => cnt(r) === 1).sort((a, b) => (ownIn(b) - ownIn(a)) || (b - a));
-  const r1 = ranks[0], r2 = ranks[1], C = c => ({ c }), any = r => ({ r, s: -1 }), free = () => ({ r: -1, s: -1 });
+  const open = singles.filter(r => left(r) > 0);                           // single cards that can still be paired
+  const r1 = ranks[0], C = c => ({ c }), any = r => ({ r, s: -1 }), free = () => ({ r: -1, s: -1 });
   const ok = (miss, pic, alts, eg) => (miss <= toCome ? { miss, pic, alts: alts || [], eg: !!eg && miss > 0 } : null);
   const same = (r, n, max) => { const have = Math.min(max, cnt(r)), pic = byRank[r].slice(0, have).map(C); for (let i = have; i < max; i++) pic.push(any(r)); return pic; };
   if (r1 === undefined) return null;
@@ -317,32 +324,41 @@ function wayTo(kind, hole, board, short, toCome) {
     case 0: return ok(0, hole.slice().sort((a, b) => b - a).map(C));
     case 1: {
       if (cnt(r1) >= 2) return ok(0, byRank[r1].slice(0, 2).map(C));
-      const s = singles.slice(0, 2);
-      return ok(1, s.map(r => C(byRank[r][0])).concat([any(s[0])]), s.slice(1).map(any), singles.length > 2);
+      const s = open.slice(0, 2);
+      if (!s.length) return ok(2, [free(), free()], [], true);              // none of your cards can be paired any more: two new cards of one rank
+      return ok(1, s.map(r => C(byRank[r][0])).concat([any(s[0])]), s.slice(1).map(any), open.length > 2);
     }
     case 2: {
       const pairs = ranks.filter(r => cnt(r) >= 2);
       if (pairs.length >= 2) return ok(0, byRank[pairs[0]].slice(0, 2).concat(byRank[pairs[1]].slice(0, 2)).map(C));
       if (pairs.length === 1) {
-        const pic = byRank[pairs[0]].slice(0, 2).map(C), s = singles.slice(0, 2);
+        const pic = byRank[pairs[0]].slice(0, 2).map(C), s = open.slice(0, 2);
         if (!s.length) return ok(2, pic.concat([free(), free()]));
-        return ok(1, pic.concat(s.map(r => C(byRank[r][0])), [any(s[0])]), s.slice(1).map(any), singles.length > 2);
+        return ok(1, pic.concat(s.map(r => C(byRank[r][0])), [any(s[0])]), s.slice(1).map(any), open.length > 2);
       }
-      if (singles.length < 2) return null;
-      return ok(2, [C(byRank[singles[0]][0]), any(singles[0]), C(byRank[singles[1]][0]), any(singles[1])], [], true);
+      if (open.length < 2) return null;
+      return ok(2, [C(byRank[open[0]][0]), any(open[0]), C(byRank[open[1]][0]), any(open[1])], [], true);
     }
-    case 3: return ok(Math.max(0, 3 - cnt(r1)), same(r1, 0, 3), [], cnt(r1) < 2 && ranks.length > 1);
-    case 7: return ok(Math.max(0, 4 - cnt(r1)), same(r1, 0, 4), [], ranks.filter(r => cnt(r) === cnt(r1)).length > 1);
-    case 6: {
-      const n1 = Math.min(3, cnt(r1)), pic = same(r1, 0, 3);
-      if (r2 === undefined) return ok(3 - n1 + 2, pic.concat([free(), free()]));
-      const n2 = Math.min(2, cnt(r2)), miss = 3 - n1 + 2 - n2;
-      const alts = miss !== 1 ? [] : n1 === 2 ? [any(r2)] : singles.filter(r => r !== r2).slice(0, 1).map(any);
-      return ok(miss, pic.concat(same(r2, 0, 2)), alts, miss > 1 || (n1 === 3 && singles.length > 2));
+    case 3: {                                                               // the first rank that can still become three of a kind
+      const r = ranks.find(x => left(x) >= 3 - Math.min(3, cnt(x)));
+      return r === undefined ? null : ok(Math.max(0, 3 - cnt(r)), same(r, 0, 3), [], cnt(r) < 2 && ranks.length > 1);
     }
-    case 5: {
-      let bs = -1;
-      for (let s = 0; s < 4; s++) if (bySuit[s].length && (bs < 0 || bySuit[s].length > bySuit[bs].length || (bySuit[s].length === bySuit[bs].length && pref(bySuit[s][0], bySuit[bs][0]) < 0))) bs = s;
+    case 7: {
+      const r = ranks.find(x => left(x) >= 4 - cnt(x));
+      return r === undefined ? null : ok(Math.max(0, 4 - cnt(r)), same(r, 0, 4), [], ranks.filter(x => cnt(x) === cnt(r)).length > 1);
+    }
+    case 6: {                                                               // a rank for the three and a rank for the pair, both still to be had, with the fewest cards missing
+      const canT = x => left(x) >= 3 - Math.min(3, cnt(x)), canP = x => left(x) >= 2 - Math.min(2, cnt(x));
+      let best = null;
+      for (const a of ranks) { if (!canT(a)) continue; for (const b of ranks) { if (b === a || !canP(b)) continue; const miss = 3 - Math.min(3, cnt(a)) + 2 - Math.min(2, cnt(b)); if (!best || miss < best.miss) best = { a, b, miss }; } }
+      if (!best) { const a = ranks.find(canT); return a === undefined ? null : ok(3 - Math.min(3, cnt(a)) + 2, same(a, 0, 3).concat([free(), free()])); }
+      const n1 = Math.min(3, cnt(best.a));
+      const alts = best.miss !== 1 ? [] : n1 === 2 ? (canT(best.b) ? [any(best.b)] : []) : open.filter(r => r !== best.b).slice(0, 1).map(any);
+      return ok(best.miss, same(best.a, 0, 3).concat(same(best.b, 0, 2)), alts, best.miss > 1 || (n1 === 3 && open.length > 2));
+    }
+    case 5: {                                                               // the suit you hold most of, if enough of it can still come
+      const suits = [0, 1, 2, 3].filter(su => bySuit[su].length).sort((x, y) => (bySuit[y].length - bySuit[x].length) || pref(bySuit[x][0], bySuit[y][0]));
+      const bs = suits.find(su => leftS(su) >= 5 - Math.min(5, bySuit[su].length)); if (bs === undefined) return null;
       const have = Math.min(5, bySuit[bs].length), pic = bySuit[bs].slice(0, have).map(C);
       for (let i = have; i < 5; i++) pic.push({ r: -1, s: bs });
       return ok(5 - have, pic, [], bySuit.filter(x => x.length === bySuit[bs].length).length > 1);
@@ -351,6 +367,7 @@ function wayTo(kind, hole, board, short, toCome) {
       const cand = [];
       for (const s of (kind === 8 ? [0, 1, 2, 3] : [-1])) for (const [hi, w] of straightWindows(short)) {
         const got = w.map(r => { const cs = s < 0 ? byRank[r] : byRank[r].filter(c => (c & 3) === s); return cs.length ? cs[0] : -1; });
+        if (w.some((r, i) => got[i] < 0 && (s < 0 ? left(r) < 1 : gone[r * 4 + s]))) continue;        // a card it needs is gone
         const n = got.filter(c => c >= 0).length, own = got.filter(c => c >= 0 && mine[c]).length;
         if (n) cand.push({ key: n * 1000 + own * 100 + hi, hi, w, got, s, n });       // most cards first, then most of your own, then the higher run
       }
@@ -368,7 +385,8 @@ function wayTo(kind, hole, board, short, toCome) {
 }
 /* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
    A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (single cards that
-   make it on the next card), eg (the picture is one example), royal }. gone: kinds above the present one that can no longer come. */
+   make it on the next card), eg (the picture is one example), royal (the only straight flush that can still come is the royal flush) }.
+   gone: kinds above the present one that can no longer come. */
 function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
   const track = two && board.length >= 3 ? [] : null;
@@ -388,12 +406,13 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
   }
   const rows = [], gone = [], K = new Uint8Array(52);
   for (const c of hole) K[c] = 1; for (const c of board) K[c] = 1;
+  const bestOf = pic => evalCards(pic.map(x => (x.c !== undefined ? x.c : x.r * 4 + x.s)), short);       // the five cards of an Omaha example
   const sw = k => (short ? (k === 5 ? 6 : k === 6 ? 5 : k) : k);            // short deck: a flush stands above a full house
   for (let st = 8; st >= 0; st--) {
     const kind = sw(st), p = fk.by[kind], now = kind === cur;
     if (st < sw(cur)) continue;
     let way = null, eg = false;
-    if (!two) way = wayTo(kind, hole, board, short, toCome);
+    if (!two) way = wayTo(kind, hole, board, short, toCome, dead);
     else if (board.length >= 3) {                                          // Omaha: one example found by trying the cards out
       const ex = now ? { add: [] } : (eg1[kind] || (track && track[kind] && toCome === 2 ? track[kind] : null));
       if (ex && (now || p > 0)) {
@@ -402,7 +421,11 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
       }
     }
     if (p <= 0 && !now) { if (fk.exact || !way) { if (fk.exact) gone.push(kind); continue; } }
-    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg), royal: !!(way && way.royal) };
+    // "Royal Flush" heads the row only where it is counted exactly and every straight flush that can still come is the royal one. Otherwise
+    // (also before the flop, where the number is an estimate over all straight flushes) the row is a straight flush; a royal picture is then one example
+    const top = kind === 8 && !!way && (two ? ((bestOf(way.pic) >> 16) & 15) === 12 : !!way.royal);
+    const royal = top && fk.exact && fk.royal > 0 && fk.royal >= p - 1e-12;
+    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
     if (way && way.miss === 1) row.fit = fit[kind];
     if (now && way) row.miss = 0;
     rows.push(row);
@@ -413,7 +436,7 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
    with the numbers of drawOdds (`od`, if it is at hand already). `help`: with one new card, the single cards that lift the hand above
    what you hold now, by the kind they make ([{ cat, cards }], strongest first). */
 function drawBecome(cards, discardIdx, od) {
-  const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length;
+  const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length, drop = discardIdx.map(i => cards[i]);
   od = od || drawOdds(cards, discardIdx);
   const fit = new Array(9).fill(0), by = {};
   if (k === 1) {
@@ -428,21 +451,22 @@ function drawBecome(cards, discardIdx, od) {
   const rows = []; let cur = -1;
   for (let kind = 8; kind >= 0; kind--) {
     const p = od.byCat[kind]; if (!(p > 0)) continue;
-    const way = keep.length ? wayTo(kind, keep, [], false, k) : null, now = cur < 0 && !!way && way.miss === 0;
+    const way = keep.length ? wayTo(kind, keep, [], false, k, drop) : null, now = cur < 0 && !!way && way.miss === 0;      // the cards you swap cannot come back: no picture asks for one
     if (now) cur = kind;
     rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
-      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: !!(way && way.royal) });
+      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
   }
   const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });
-  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: 52 - cards.length, keep, drop: discardIdx.map(i => cards[i]), help };
+  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: 52 - cards.length, keep, drop, help };
 }
 
 /* Monte Carlo: how often does this hand win at showdown against nOpp random hands? (ties count as a share)
-   The others hold as many cards as you do. `rng` lets the computer players draw from the game's own numbers. */
-function simEquity(variant, hole, board, nOpp, iters, rng) {
+   The others hold as many cards as you do. `rng` lets the computer players draw from the game's own numbers.
+   `dead`: cards you know are gone (your own, thrown away or swapped): nobody is dealt them. */
+function simEquity(variant, hole, board, nOpp, iters, rng, dead) {
   const V = rulesOf(variant), hs = hole.length, R = rng || Math.random;
   const used = new Uint8Array(52);
-  for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1;
+  for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
   const deck = []; for (let c = V.deck === 36 ? 16 : 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, bl = board.length, toCome = V.board ? 5 - bl : 0;
   while (toCome + nOpp * hs > U) nOpp--;
@@ -564,25 +588,26 @@ function drawStrength(cards) {
 function drawOdds(cards, discardIdx) {
   const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length;
   const cur = evalCards(cards) >> 20, by = new Array(9).fill(0);
-  if (k === 0) { by[cur] = 1; return { n: 1, exact: true, byCat: by, improve: 0, cur, outs: 0 }; }
+  const royalOf = sc => ((sc >> 20) === 8 && ((sc >> 16) & 15) === 12 ? 1 : 0); let royal = 0;
+  if (k === 0) { by[cur] = 1; return { n: 1, exact: true, byCat: by, royal: royalOf(evalCards(cards)), improve: 0, cur, outs: 0 }; }
   const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
   const deck = []; for (let c = 0; c < 52; c++) if (!used[c]) deck.push(c);
   const U = deck.length, h = keep.slice(); for (let i = 0; i < k; i++) h.push(0);
   const base = keep.length; let n = 0;
   if (k <= 3) {
     const rec = (start, depth) => {
-      if (depth === k) { by[evalCards(h) >> 20]++; n++; return; }
+      if (depth === k) { const sc = evalCards(h); by[sc >> 20]++; royal += royalOf(sc); n++; return; }
       for (let i = start; i < U; i++) { h[base + depth] = deck[i]; rec(i + 1, depth + 1); }
     };
     rec(0, 0);
   } else {
     for (n = 0; n < 40000; n++) {
       for (let i = 0; i < k; i++) { const j = i + ((Math.random() * (U - i)) | 0); const t = deck[i]; deck[i] = deck[j]; deck[j] = t; h[base + i] = deck[i]; }
-      by[evalCards(h) >> 20]++;
+      const sc = evalCards(h); by[sc >> 20]++; royal += royalOf(sc);
     }
   }
   let imp = 0; for (let c = cur + 1; c < 9; c++) imp += by[c];
-  return { n, exact: k <= 3, byCat: by.map(x => x / n), improve: imp / n, cur, outs: k === 1 ? imp : 0 };
+  return { n, exact: k <= 3, byCat: by.map(x => x / n), royal: royal / n, improve: imp / n, cur, outs: k === 1 ? imp : 0 };
 }
 
 function startInfo(variant, cards) {
@@ -597,8 +622,8 @@ function startInfo(variant, cards) {
 function tossPlan(variant, hole, board, nOpp, iters, rng) {
   const opts = [];
   for (const h of PAIRS[hole.length]) {
-    const cards = [hole[h[0]], hole[h[1]]];
-    opts.push({ keep: h, cards, eq: simEquity(variant, cards, board, Math.max(1, nOpp), iters, rng), score: handScore(variant, cards, board) });
+    const cards = [hole[h[0]], hole[h[1]]], out = hole.filter((c, k) => k !== h[0] && k !== h[1]);      // the cards that go with this choice cannot come back
+    opts.push({ keep: h, cards, eq: simEquity(variant, cards, board, Math.max(1, nOpp), iters, rng, out), score: handScore(variant, cards, board) });
   }
   opts.sort((x, y) => (y.eq - x.eq) || (y.score - x.score));
   const keep = opts[0].keep, discard = [];
@@ -622,7 +647,7 @@ const BOTS = [
 ];
 function mkPlayer(id, name, hero, stack, style) {
   return { id, name, hero, stack, style, buyins: 1, extra: 0, cards: [], folded: false, allIn: false, bet: 0, total: 0, acted: false,
-    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0 };
+    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [] };     // gone: own cards thrown away or swapped in this hand
 }
 /* cfg: variant, n, sb, bb, buyin, heroName, and optionally level (0 easy, 1 medium, 2 hard) and seed. */
 function createGame(cfg) {
@@ -661,7 +686,7 @@ function startHand(G) {
   G.handNo++; G.board = []; G.result = null; G.street = 0; G.raises = 0; G.drawIdx = -1; G.drawQueue = []; G.tossed = false; G.pfr = -1; G.tick = 0;
   for (const p of P) {
     p.cards = []; p.folded = false; p.allIn = false; p.bet = 0; p.total = 0; p.acted = false; p.last = ''; p.lastAmt = 0;
-    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0;
+    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = [];
   }
   G.button = (G.button + 1) % n;
   if (G.fair) { G.rs = rand32() | 0; G.deck = fairShuffle(freshDeck(V.deck)); }   // a new hand owes nothing to the one before
@@ -805,6 +830,7 @@ function doToss(G, i, discardIdx) {
   const p = G.players[i], need = rulesOf(G.variant).toss, idx = [];
   for (const k of discardIdx) if (k >= 0 && k < p.cards.length && !idx.includes(k) && idx.length < need) idx.push(k);
   for (let k = p.cards.length - 1; idx.length < need && k >= 0; k--) if (!idx.includes(k)) idx.push(k);   // too few named: the lowest go
+  p.gone = (p.gone || []).concat(p.cards.filter((c, k) => idx.includes(k)));                // the player knows: these cannot come any more
   p.cards = p.cards.filter((c, k) => !idx.includes(k)); p.drew = idx.length; p.last = 'toss'; p.lastAmt = idx.length;
   G.log.push({ t: 'toss', i, n: idx.length });
   G.drawQueue.shift();
@@ -821,10 +847,11 @@ function doDraw(G, i, discardIdx) {
       for (const q of G.players) if (!q.folded && q !== p) for (const c of q.cards) busy[c] = 1;
       for (const c of keep) busy[c] = 1; for (const c of disc) busy[c] = 1;
       G.deck = shuffle(freshDeck().filter(c => !busy[c]), () => rnd(G));
+      for (const q of G.players) if (q !== p) q.gone = [];        // what the others gave away is back in the deck
     }
     keep.push(G.deck.pop());
   }
-  p.cards = keep.sort((a, b) => b - a); p.drew = disc.length; p.last = 'draw'; p.lastAmt = disc.length;
+  p.cards = keep.sort((a, b) => b - a); p.drew = disc.length; p.last = 'draw'; p.lastAmt = disc.length; p.gone = (p.gone || []).concat(disc);
   G.log.push({ t: 'draw', i, n: disc.length });
   G.drawQueue.shift();
   if (G.drawQueue.length) { G.drawIdx = G.drawQueue[0]; return; }
@@ -950,10 +977,10 @@ function botPost(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), V = rulesOf(G.variant), hard = st.lv === 2;
   const nOpp = liveCount(G) - 1;
   const base = V.use === 'two' ? (p.cards.length >= 5 ? 28 : 40) : p.cards.length > 2 ? 70 : 140;
-  const eq = simEquity(G.variant, p.cards, G.board, nOpp, Math.max(20, Math.round(base * st.sims)), RNG);
+  const eq = simEquity(G.variant, p.cards, G.board, nOpp, Math.max(20, Math.round(base * st.sims)), RNG, p.gone);
   const pot = potTotal(G), rel = eq * (nOpp + 1), river = G.street === 3;
   let draw = 0;                                                    // hard players know when they hold a real draw
-  if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board).strong;
+  if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board, p.gone).strong;
   if (L.toCall === 0) {
     let pb;
     if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) pb = 0.55 + 0.4 * st.aggr;

@@ -129,12 +129,19 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   r = row('holdem', '8s 8d', '8h Kc 3d', 7); assert(r.miss === 1 && r.fit === 1);
   r = row('holdem', 'As 6d', '', 1); assert(r.miss === 1 && r.alts.length === 1 && !r.now);
   r = row('holdem', 'As Ks', '', 5); assert(r.miss === 3 && r.pic.filter(x => x.c !== undefined).length === 2);
-  r = row('holdem', 'As Ks', '', 8); assert(r.miss === 3 && r.royal === true);
+  // before the flop the number is an estimate over every straight flush, so the row is a straight flush and the royal picture one example of it
+  r = row('holdem', 'As Ks', '', 8); assert(r.miss === 3 && r.royal === false && r.eg === true && r.pic.filter(x => x.c === undefined).map(x => x.r).join() === '8,9,10', 'AKs before the flop: ' + JSON.stringify(r));
+  // on the flop it is counted: with ace and king in hand the ten is the only card to a straight flush, and that one is royal (2 of 47)
+  r = row('holdem', 'As Ks', 'Qs Js 2c', 8); assert(r.miss === 1 && r.royal === true && r.eg === false && r.fit === 1 && Math.abs(r.p - 2 / 47) < 1e-12, 'AKs on Q J: ' + JSON.stringify(r));
+  // king and queen in hand: the ace makes the royal flush, the nine a straight flush to the king: one row, two cards
+  r = row('holdem', 'Ks Qs', 'Js Ts 2c', 8); assert(r.miss === 1 && r.royal === false && r.eg === false && r.fit === 2 && r.alts.length === 1 && Math.abs(r.p - (1 - (45 * 44) / (47 * 46))) < 1e-12, 'KQs on J 10: ' + JSON.stringify(r));
   r = row('holdem', '8s 8d', '', 1); assert(r.now && r.miss === 0);
   r = row('short', 'Ah 7h', 'Kh 9c 8h', 5); assert(r.miss === 1 && r.fit === 5, 'short deck: 9 hearts, 4 seen, 5 left: ' + r.fit);
   const sd = E.becomeInfo('short', pc('Ks Kd'), pc('Kh 9c 9d'), null).rows.map(x => x.kind); assert.deepStrictEqual(sd.filter(k => k === 5 || k === 6), [6], 'short deck: nothing above the full house but quads here: ' + sd);
   const om = E.becomeInfo('omaha', pc('Ah Kh 7c 2s'), pc('Qh 9h 3d'), null);
   r = om.rows.find(x => x.kind === 5); assert(r && r.miss === 1 && r.eg && r.fit === 9 && r.pic.length === 5, 'omaha flush example ' + JSON.stringify(r));
+  r = E.becomeInfo('omaha', pc('Ah Kh 7c 2s'), pc('Qh Jh 3d'), null).rows[0]; assert(r.kind === 8 && r.royal === true && Math.abs(r.p - 2 / 45) < 1e-12, 'omaha: the ten is the only way, and it is royal ' + JSON.stringify(r));
+  r = E.becomeInfo('omaha', pc('Kh Qh 7c 2s'), pc('Jh Th 3d'), null).rows[0]; assert(r.kind === 8 && r.royal === false && r.eg === true, 'omaha: ace or nine, so a straight flush ' + JSON.stringify(r));
   const omp = E.becomeInfo('omaha', pc('Ah Kh 7c 2s'), [], null, 1500, rngOf(2)); assert(!omp.exact && omp.cur === 0 && omp.rows.every(x => x.pic === null));
   console.log('6 known pictures ok');
 }
