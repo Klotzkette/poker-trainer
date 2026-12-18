@@ -2,7 +2,7 @@
    Same page, same game logic as the single file; only the fonts come from the folder instead of Google,
    and the "ask the coach" box (which needs claude.ai) is left out. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.1.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.2.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };

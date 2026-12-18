@@ -1,6 +1,6 @@
 {
   "name": "poker-trainer",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "private": true,
   "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4 and exact odds. German and English.",
   "scripts": {

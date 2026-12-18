@@ -1,5 +1,38 @@
 # Änderungen
 
+## 4.2.0 · 18. Dezember 2026
+
+Die Musik: manchmal Western-Saloon, mehr Klavier, etwas mehr Klang der achtziger Jahre. Am Spiel selbst ändert sich nichts.
+
+### Neu
+
+- **Saloon-Piano.** Ein neuer Stil für das verstimmte Klavier aus dem Saloon: die linke Hand im Wechsel von Basston und Akkord, die rechte in Oktaven, mit Vorschlägen von der Taste einen Halbton tiefer und mit Tremolo auf langen Noten; der zweite Teil liegt eine Oktave höher. In sechs von zehn Stücken spielt das Klavier allein, sonst kommen Tuba oder Kontrabass, ein leises Schlagzeug und für den zweiten Teil manchmal ein Banjo dazu.
+- **Western-Galopp.** Die Reitfigur (eine Achtel, zwei Sechzehntel) in Bass, Banjo oder Gitarre, dazu Hufschlag aus zwei Holzblöcken und ein Tamburin. Die Melodie spielen Trompete, Mundharmonika oder Geige, oder es wird gepfiffen; vorweg ein Hornsignal. Zwei von drei Stücken stehen in Dur, eines in Moll.
+- **Cowboy-Walzer.** Ein langsamer Walzer mit Gitarre und Kontrabass; die Melodie hat meist die Mundharmonika, sonst Geige oder Pfeifen.
+- **Neue Instrumente.** Das Saloon-Klavier hat je Taste zwei Saiten, die gegeneinander verstimmt sind, jede Taste um einen eigenen Betrag, und einen harten Hammer. Dazu ein Klavier für langsame Stücke, das nachklingt, Banjo, Mundharmonika (der Ton wird von unten erreicht), Pfeifen, Holzblöcke und Tamburin.
+- **„Nur Western“** in den Einstellungen unter Stil: Saloon-Piano, Ragtime, Galopp und Cowboy-Walzer im Wechsel. Die drei neuen Stile lassen sich dort auch einzeln festlegen.
+- `tools/render-music.js` spielt ein Stück in eine WAV-Datei, zum Anhören oder Ansehen außerhalb der Seite.
+
+### Geändert
+
+- **Mehr Klavier.** Ragtime spielt jetzt meist auf dem Saloon-Klavier, und in der Hälfte der Ragtimes ganz ohne andere Instrumente; auch dort gibt es Vorschläge und Tremolo. In Swing, Lounge, Bossa nova, Tango, Boogie-Woogie und Musette-Walzer führt öfter ein Klavier. Über alle Stile gerechnet führt ein Klavier jetzt in der Hälfte der Stücke (bisher in einem Viertel) und begleitet in sechs von zehn.
+- **Etwas mehr Achtziger.** Melodie und Akkorde laufen durch einen Chorus, wie ihn Keyboards und Klangmodule der Zeit hatten: Der Klang wird breiter und schwebt leicht. Das E-Piano hat den glockigen Anschlag der FM-Pianos. In jedem dritten Lounge-Stück spielt die Begleitung die Akkorde Ton für Ton, wie ein Sequenzer. Die Melodie hat drei feste Lautstärken statt kleiner zufälliger Schwankungen. Die Pulswelle der Heimcomputer, bisher nur im Ragtime zu hören, übernimmt jetzt auch in Tango, Boogie-Woogie und Musette-Walzer hin und wieder einen Teil (in etwa jedem siebten Stück).
+- In einem gemischten Programm sind Saloon- und Western-Stücke jetzt vier von zehn (Saloon-Piano, Ragtime, Galopp, Cowboy-Walzer je eines von zehn).
+- Tango und Musette-Walzer behalten das Akkordeon als häufigste Stimme.
+
+### Behoben
+
+- „Nächstes Stück“ konnte denselben Stil zweimal hintereinander bringen, nämlich dann, wenn gerade eine Runde durch alle Stile zu Ende war. Jetzt kommt nie derselbe Stil zweimal in Folge, und jeder Stil der Auswahl ist einmal dran, bevor einer wiederkommt.
+
+### Geprüft und nicht geprüft
+
+- `node test/music.js`: 3000 Stücke, 300 je Stil, ohne Befund. Jedes Stück ist in sich stimmig (Längen, Lagen, jede Note gegen den Akkord ihres Takts). Neu geprüft: im Saloon-Piano und im Ragtime der Wechselbass in jedem Takt, die Vorschläge (immer einen Halbton unter der Note, die folgt) und das Tremolo; im Galopp die Reitfigur und der Hufschlag in jedem Takt; der Cowboy-Walzer im Dreiertakt und im richtigen Tempo; Pfeifen bleibt in der Lage, in der Menschen pfeifen; die Anteile oben; die Reihenfolge des Programms in 3000 Zügen je Auswahl (gemischt, „Nur Western“, ein Stil).
+- `node test/sound.js`: Alle zehn Stile sind im Browser gespielt und gemessen, je drei Stücke: Lautstärke, keine Übersteuerung, keine Stille. Die Tonhöhe von 38 Einzeltönen stimmt, größte Abweichung 9,5 Cent. Gemessen ist auch, was die neuen Instrumente ausmacht: Die beiden Saiten des Saloon-Klaviers schweben hörbar gegeneinander, ohne sich auszulöschen (der Pegel fällt auf 0,23 bis 0,44, beim bisherigen Klavier auf 0,04), sein Anschlag ist 40 bis 50 % heller; das Klavier für langsame Stücke ist nach 0,4 Sekunden um 10 bis 13 dB gefallen statt um 19 bis 23 dB; das E-Piano ist im Anschlag mehr als doppelt so hell wie danach; Mundharmonika und Pfeifen beginnen rund 25 Cent unter dem Ton und kommen an.
+- Der Chorus macht den Klang breiter: Was bei der Melodie allein nur auf einer Seite liegt, steigt von 7 % auf 26 % des Pegels. Höhen und Tiefen sind verteilt wie bisher (über 4 kHz unter 1 %).
+- Die neuen Stile kosten den Rechner etwas mehr: 30 Sekunden Ragtime oder Galopp sind hier in 4,7 Sekunden berechnet, das bisher aufwendigste Stück in 3,3.
+- Im Browser: Die neuen Stile stehen in den Einstellungen, jeder spielt und wird benannt, „Nur Western“ zieht seine vier Stile reihum, und ein gespeicherter Stil, den es nicht gibt, fällt auf das gemischte Programm zurück (`PARTS=v4 node test/smoke.js`). Danach ist die ganze Prüfung neu gelaufen.
+- **Nicht geprüft: mit den Ohren.** Hier kann niemand zuhören. Ob das Saloon-Klavier so klingt, wie es gemeint ist, ob der Hufschlag gefällt oder stört und ob der Chorus zu viel oder zu wenig ist, zeigt erst das Anhören.
+
 ## 4.1.0 · 18. Dezember 2026
 
 Drei Wünsche: ein kurzer Start mit sichtbarem Austeilen, Begriffe, die sich selbst erklären, und eine Begründung an den Wahrscheinlichkeiten. An den Regeln, am Mischen und an den Gegnern ändert sich nichts.

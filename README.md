@@ -4,7 +4,7 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 
 ![Der Tisch am Flop](docs/img/social.jpg)
 
-**Stand:** Version 4.1.0. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
+**Stand:** Version 4.2.0. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
 
 ## Starten
 
@@ -21,7 +21,7 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 - **Zurück, Vor, diese Hand noch einmal** (mit denselben Karten), ein Joker, und **Neustart**.
 - **Regeln, Rangfolge, eine sortierbare Tabelle der Hände und Chancen, Glossar, Aufgaben.**
 - **Gegner:** Computerspieler mit festen Regeln und drei Spielstärken, keine KI. Ihre Sprüche sind aus, bis man sie einschaltet.
-- **Musik:** aus, bis man sie einschaltet. Sie ist keine Aufnahme: Kleine Synthesizer im Klang der Computerspiele um 1988 spielen Stücke, die jedes Mal neu geschrieben werden (Ragtime, Swing, Lounge, Bossa nova, Tango, Boogie-Woogie, Walzer).
+- **Musik:** aus, bis man sie einschaltet. Sie ist keine Aufnahme: Kleine Synthesizer im Klang der Computerspiele um 1988 spielen Stücke, die jedes Mal neu geschrieben werden. Zehn Stile: Saloon-Piano und Ragtime auf einem verstimmten Klavier, Western-Galopp mit Hufschlag, Cowboy-Walzer mit Mundharmonika, dazu Swing, Lounge, Bossa nova, Tango, Boogie-Woogie und Musette-Walzer. In den Einstellungen lässt sich ein Stil festlegen oder „Nur Western“ wählen.
 
 ## Mischen
 
@@ -71,7 +71,7 @@ Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.j
 ## Gut zu wissen
 
 - Die Seite lädt nichts von fremden Servern, setzt keine Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler liegen nur im Browser des Besuchers (`localStorage`, Eintrag `pokertrainer1`).
-- Die Musik ist nach Messwerten abgestimmt (Lautstärke, Tonhöhe, keine Übersteuerung), nicht nach Gehör.
+- Die Musik ist nach Messwerten abgestimmt (Lautstärke, Tonhöhe, keine Übersteuerung, bei den neuen Instrumenten auch Schwebung, Helligkeit des Anschlags und Ausklingen), nicht nach Gehör. `node tools/render-music.js saloon 11 60 probe.wav` spielt ein Stück in eine WAV-Datei.
 - Die Fragebox „Frag den Coach“ gibt es nur in der Fassung auf claude.ai.
 - Für die Schriften gilt die SIL Open Font License 1.1; die Lizenztexte müssen bei den Schriftdateien bleiben. Für den übrigen Inhalt ist keine Lizenz vergeben.
 
@@ -81,6 +81,6 @@ Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.j
 
 A practice table for poker in the browser: you play against four to seven computer opponents for play money while a coach does the sums. German and English, no server, no sign-up, no real stakes. The repository is private and nothing is published; GitHub Pages is off.
 
-Open `docs/index.html` to play. A new game opens with a short “Here we go” card, and every hand is dealt out visibly (a click or a key ends it; it can be switched off). Key poker terms are underlined in red wherever they stand, and a click shows a short explanation at the word. Beside your cards you always see the rule of thumb (outs × 2 for every card to come) and the exact probability, and below them one sentence that says why: which cards are still missing and how the sum goes; the coach pictures every hand your cards can still become, with the cards already there and the cards still missing. Eight games, step back and forward, replay, restart, rules, a sortable table of hands and odds, a glossary, drills. Remarks from the opponents and the synthesized background music stay off until switched on. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
+Open `docs/index.html` to play. A new game opens with a short “Here we go” card, and every hand is dealt out visibly (a click or a key ends it; it can be switched off). Key poker terms are underlined in red wherever they stand, and a click shows a short explanation at the word. Beside your cards you always see the rule of thumb (outs × 2 for every card to come) and the exact probability, and below them one sentence that says why: which cards are still missing and how the sum goes; the coach pictures every hand your cards can still become, with the cards already there and the cards still missing. Eight games, step back and forward, replay, restart, rules, a sortable table of hands and odds, a glossary, drills. Remarks from the opponents and the synthesized background music stay off until switched on; the music is written afresh for every piece in ten styles, among them a saloon piano, a Western gallop and a cowboy waltz. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
 
 Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium).
