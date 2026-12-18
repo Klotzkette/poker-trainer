@@ -10,7 +10,7 @@ const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,shots,phone,live')
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
-const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'waltz'];
+const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'waltz'];
 
 (async () => {
   const browser = await chromium.launch({ executablePath: require('../tools/chrome.js'), args: ['--no-sandbox'] });
@@ -654,9 +654,9 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     r = await v.evaluate(() => { const rng = $('betRange'); if (!rng) return 'no slider'; rng.value = rng.max; rng.dispatchEvent(new Event('input', { bubbles: true })); const b = $('raiseBtn'); return b.querySelector('.bt').textContent + ' | ' + b.querySelector('small').textContent + ' | ' + !!b.querySelector('kbd'); });
     T('the raise button keeps its two lines while the slider moves', /All-in .* \| alles setzen \| true/.test(r), r);
 
-    // restart
-    r = await v.evaluate(() => { window.__t.playOut(); window.__t.next(); window.__t.playOut(); const before = { hand: G.handNo, hist: HIST.past.length }; $('btnRestart').click(); const open1 = $('dlgRestart').open, focus = document.activeElement.id; document.querySelector('#dlgRestart [data-close]').click(); const kept = !$('dlgRestart').open && G.handNo === before.hand; $('btnRestart').click(); $('rsGo').click(); stopTimer(); const h = G.players[0]; return { before, open1, focus, kept, hand: G.handNo, stacks: G.players.every(p => p.stack + p.total === G.buyin && p.buyins === 1), hist: HIST.past.length, closed: !$('dlgRestart').open, bal: $('sess').textContent }; });
-    T('restart: asks first, then the same game from hand 1 with everybody\'s starting money', r.open1 && r.focus === 'rsGo' && r.kept && r.hand === 1 && r.stacks && r.hist === 0 && r.closed && r.before.hand === 2 && /0,00/.test(r.bal), JSON.stringify(r));
+    // restart (the table plays on by itself between the checks: the hand it has reached is noted, not assumed)
+    r = await v.evaluate(() => { const from = G.handNo; window.__t.playOut(); window.__t.next(); window.__t.playOut(); const before = { from, hand: G.handNo, hist: HIST.past.length }; $('btnRestart').click(); const open1 = $('dlgRestart').open, focus = document.activeElement.id; document.querySelector('#dlgRestart [data-close]').click(); const kept = !$('dlgRestart').open && G.handNo === before.hand; $('btnRestart').click(); $('rsGo').click(); stopTimer(); const h = G.players[0]; return { before, open1, focus, kept, hand: G.handNo, stacks: G.players.every(p => p.stack + p.total === G.buyin && p.buyins === 1), hist: HIST.past.length, closed: !$('dlgRestart').open, bal: $('sess').textContent }; });
+    T('restart: asks first, then the same game from hand 1 with everybody\'s starting money', r.open1 && r.focus === 'rsGo' && r.kept && r.hand === 1 && r.stacks && r.hist === 0 && r.closed && r.before.hand === r.before.from + 1 && r.before.hand >= 2 && /0,00/.test(r.bal), JSON.stringify(r));
     r = await v.evaluate(() => { G.players[0].stack = 0; window.__t.playOut(() => 'fold'); G.players[0].stack = 0; nextHand(); const open = $('dlgBust').open; $('bustNew').click(); stopTimer(); return { open, closed: !$('dlgBust').open, hand: G.handNo, stack: G.players[0].stack + G.players[0].total === G.buyin }; });
     T('out of chips: "start over" does the same', r.open && r.closed && r.hand === 1 && r.stack, JSON.stringify(r));
 
@@ -682,6 +682,18 @@ const MUSICSTYLES = ['rag', 'swing', 'lounge', 'bossa', 'tango', 'boogie', 'walt
     await v.click('#btnNew'); await v.waitForTimeout(200);
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), line1 = $('muNow').textContent; $('setStyle').value = 'tango'; $('setStyle').dispatchEvent(new Event('change', { bubbles: true })); await wait(700); const i2 = MUSIC.info(), line2 = $('muNow').textContent; $('muSkip').click(); await wait(700); const c3 = MUSIC.count, i3 = MUSIC.info(); const vol = $('setVol'); vol.value = 25; vol.dispatchEvent(new Event('input', { bubbles: true })); vol.dispatchEvent(new Event('change', { bubbles: true })); return { line1, style2: i2 && i2.name, line2, c3, style3: i3 && i3.name, vol: SET.musicVol, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set, segOn: document.querySelector('#setMusic [data-music="1"]').getAttribute('aria-pressed') }; });
     T('music: style, next piece and volume in the settings', /Läuft gerade/.test(r.line1) && r.style2 === 'tango' && /Tango/.test(r.line2) && r.c3 === 3 && r.style3 === 'tango' && r.vol === 25 && r.saved.musicVol === 25 && r.saved.musicStyle === 'tango' && r.segOn === 'true', JSON.stringify({ line1: r.line1, line2: r.line2, c3: r.c3, vol: r.vol }));
+    // 4.2: the saloon and Western styles in the list, and the choice "Western only"
+    r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), sel = $('setStyle'), opts = [...sel.options].map(o => o.value), labels = [...sel.options].map(o => o.textContent);
+      const pickStyle = async x => { sel.value = x; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(500); return { name: MUSIC.info() && MUSIC.info().name, line: $('muNow').textContent }; };
+      const sal = await pickStyle('saloon'), gal = await pickStyle('gallop'), pra = await pickStyle('prairie'), west = [];
+      await pickStyle('west'); west.push(MUSIC.info().name); for (let i = 0; i < 7; i++) { $('muSkip').click(); await wait(350); west.push(MUSIC.info().name); }
+      const saved = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, back = await pickStyle('tango');
+      return { opts, labels, sal, gal, pra, west, saved, back: back.name, state: MUSIC.state, note: $('setupBody').innerText.includes('Saloon-Piano und Ragtime auf einem verstimmten Klavier') }; });
+    T('music 4.2: saloon piano, Western gallop and cowboy waltz are in the list, each plays and is named; "Western only" draws its four styles in turn',
+      r.opts.join() === 'auto,west,rag,saloon,gallop,prairie,swing,lounge,bossa,tango,boogie,waltz' && /Saloon-Piano/.test(r.labels[3]) && r.sal.name === 'saloon' && /Saloon-Piano/.test(r.sal.line) && r.gal.name === 'gallop' && /Western-Galopp/.test(r.gal.line) && r.pra.name === 'prairie' && /Cowboy-Walzer/.test(r.pra.line)
+      && r.west.length === 8 && r.west.every(x => ['saloon', 'rag', 'gallop', 'prairie'].includes(x)) && new Set(r.west).size === 4 && r.west.every((x, i) => i === 0 || x !== r.west[i - 1]) && new Set(r.west.slice(0, 4)).size === 4 && new Set(r.west.slice(4)).size === 4 && r.saved === 'west' && r.back === 'tango' && r.state === 'running' && r.note, JSON.stringify(r));
+    r = await v.evaluate(() => { const out = []; for (const odd of ['constructor', '__proto__', 'toString', 'polka']) { SET.musicStyle = odd; cleanSet(); out.push(SET.musicStyle); MUSIC.setStyle(odd); } SET.musicStyle = 'west'; cleanSet(); out.push(SET.musicStyle); SET.musicStyle = 'tango'; cleanSet(); MUSIC.setStyle('tango'); return out.concat(MUSIC.state); });
+    T('music 4.2: a stored style that does not exist falls back to the mixed programme, also one named like something every object has', r.join() === 'auto,auto,auto,auto,west,running', r.join());
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)); document.querySelector('#setMusic [data-music="0"]').click(); await wait(700); const off = { on: MUSIC.on, state: MUSIC.state, line: $('muNow').textContent, pressed: $('btnMusic').getAttribute('aria-pressed'), skip: $('muSkip').disabled }; closeDlg('dlgSetup'); return off; });
     T('music: off again', !r.on && r.state === 'suspended' && /aus/.test(r.line) && r.pressed === 'false' && r.skip, JSON.stringify(r));
     await v.keyboard.press('m'); await v.waitForTimeout(900);
