@@ -34,6 +34,9 @@ GUT ZU WISSEN
     lässt es sich abschalten. Wer im System "weniger Bewegung" gewählt hat, sieht keine fliegenden Karten.
   - Wichtige Begriffe sind rot unterstrichen; ein Klick zeigt eine kurze Erklärung. Die Wörter und
     ihre Formen stehen in js/texts.js unter "terms", die Erklärungen im Glossar darunter.
+  - Ein Klick auf die eigenen Karten öffnet "Was ist möglich?": jede Hand, die daraus noch werden
+    kann, gezeichnet und mit ihrer Chance, dazu das ganze Kartenspiel als Bild mit den Karten, die
+    helfen. Jede Chance steht als Prozentzahl und in Worten da ("1 von 5").
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
