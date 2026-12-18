@@ -582,8 +582,10 @@ dialog::backdrop { background: var(--veil); }
 .dlg-head h2 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.15; text-wrap: balance; min-width: 0; }
 .dlg-head .btn { flex: none; }
 .dlg-head:has(+ .tabs) { border-bottom: 0; padding-bottom: 6px; }
-.tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; }
-.tabs button { border: 0; background: none; padding: 9px 10px 8px; font-weight: 650; font-size: 14px; color: var(--ink-2); border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+/* the line under the tabs is drawn inside the row (an inset shadow), and the mark of the open tab lies on it. Drawn as a border with the tabs
+   pulled 1 px over it, the row overflowed by that pixel, and a browser with classic scrollbars showed a scrollbar beside the tabs. */
+.tabs { display: flex; gap: 2px; padding: 0 10px; box-shadow: inset 0 -1px 0 var(--line); overflow-x: auto; flex: none; }
+.tabs button { border: 0; background: none; padding: 9px 10px 8px; font-weight: 650; font-size: 14px; color: var(--ink-2); border-bottom: 3px solid transparent; white-space: nowrap; }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brass); }
 .tabs button:focus-visible { outline-offset: -2px; }
