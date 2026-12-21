@@ -228,4 +228,41 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   assert(d2.every(c => !G.deck.includes(c)) && new Set(G.players.flatMap(p => p.cards)).size === 30);
   console.log('6 cards that were thrown away stay away ok: equity with the ten in the deck ' + (open * 100).toFixed(1) + ' %, without it ' + (shut * 100).toFixed(0) + ' %');
 }
+// ---- 7. the bouquet: for a hand that is one card away the list says which cards make it, and each of them does
+{
+  const R = rngOf(4404); let rows = 0, listed = 0, most = 0, drawRows = 0;
+  const deal = (deck, n) => { const d = E.freshDeck(deck); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d.slice(0, n); };
+  for (const [variant, nh, dead] of [['holdem', 2, 0], ['shortdeck', 2, 0], ['omaha', 4, 0], ['pineapple', 2, 1], ['irish', 2, 2]]) {
+    const V = E.rulesOf(variant);
+    for (let it = 0; it < (variant === 'omaha' ? 60 : 260); it++) for (const bl of [3, 4]) {
+      const all = deal(V.deck, nh + dead + bl), hole = all.slice(0, nh), gone = all.slice(nh, nh + dead), board = all.slice(nh + dead);
+      const info = E.becomeInfo(variant, hole, board, gone, 2000, R), seen = new Set(all);
+      for (const r of info.rows) {
+        rows++;
+        if (r.miss !== 1) { assert.deepStrictEqual(r.cards, [], `${variant}: only a hand that is one card away lists its cards`); continue; }
+        assert.strictEqual(r.cards.length, r.fit, `${variant}: as many cards as counted`); listed += r.cards.length; most = Math.max(most, r.cards.length);
+        assert(r.cards.every((c, i) => i === 0 || (c >> 2) < (r.cards[i - 1] >> 2) || ((c >> 2) === (r.cards[i - 1] >> 2) && (c & 3) > (r.cards[i - 1] & 3))), 'highest rank first, within a rank spades to clubs, no card twice');
+        for (const c of r.cards) { assert(!seen.has(c) && c >= (V.deck === 36 ? 16 : 0), 'a card you cannot see, and one of this deck');
+          assert.strictEqual(E.catId(variant, E.handScore(variant, hole, board.concat([c]))), r.kind, `${variant}: with this card the hand is exactly that`); }
+      }
+      // and the other way round: every unseen card is listed under what it makes, or under nothing if that kind is not one card away
+      const by = new Map(info.rows.map(r => [r.kind, r]));
+      for (let c = V.deck === 36 ? 16 : 0; c < 52; c++) { if (seen.has(c)) continue; const k = E.catId(variant, E.handScore(variant, hole, board.concat([c]))), r = by.get(k); if (r && r.miss === 1) assert(r.cards.includes(c), `${variant}: ${c} makes kind ${k} and is missing from its list`); }
+    }
+  }
+  // Five Card Draw with one card swapped: the same
+  for (let it = 0; it < 400; it++) {
+    const cards = deal(52, 5), k = Math.floor(R() * 5), keep = cards.filter((_, i) => i !== k), info = E.drawBecome(cards, [k]);
+    for (const r of info.rows) { drawRows++;
+      if (r.miss !== 1) { assert.deepStrictEqual(r.cards, []); continue; }
+      assert.strictEqual(r.cards.length, r.fit); assert(r.cards.every((c, i) => i === 0 || (c >> 2) < (r.cards[i - 1] >> 2) || ((c >> 2) === (r.cards[i - 1] >> 2) && (c & 3) > (r.cards[i - 1] & 3))));
+      for (const c of r.cards) { assert(!cards.includes(c), 'not a card you hold or throw away'); assert.strictEqual(E.evalCards(keep.concat([c])) >> 20, r.kind); } }
+    for (const n of [0, 2, 3]) for (const r of E.drawBecome(cards, [0, 1, 2].slice(0, n)).rows) assert.deepStrictEqual(r.cards, [], 'no list unless exactly one card is swapped');
+  }
+  // the textbook case: four to a flush on the flop
+  const fl = E.becomeInfo('holdem', pc('Ah 9h'), pc('Kh 7h 2c'), null), flush = fl.rows.find(r => r.kind === 5), pair = fl.rows.find(r => r.kind === 1);
+  assert.deepStrictEqual(flush.cards, pc('Qh Jh Th 8h 6h 5h 4h 3h 2h')); assert.strictEqual(pair.cards.length, pair.fit); assert.deepStrictEqual(pair.cards, pc('As Ad Ac Ks Kd Kc 9s 9d 9c 7s 7d 7c 2s 2d'), 'a pair: three aces, kings, nines and sevens and two deuces; the hearts among them make the flush instead');
+  assert.deepStrictEqual(E.becomeInfo('holdem', pc('Ah 9h'), [], null, 3000, R).rows.flatMap(r => r.cards), [], 'before the flop no single card decides: no lists');
+  console.log(`7 the cards that fit ok: ${rows} rows of five games, ${listed} cards listed (at most ${most} for one hand), ${drawRows} rows of Five Card Draw`);
+}
 console.log('ALL OK in', ((Date.now() - t0) / 1000).toFixed(1), 's');
