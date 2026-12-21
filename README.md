@@ -6,6 +6,8 @@ Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Compute
 
 **[Jetzt spielen: klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/)**
 
+**[Herunterladen: poker-trainer-website.zip](https://github.com/Klotzkette/poker-trainer/raw/main/poker-trainer-website.zip)** · entpacken, im Ordner `poker-trainer` die Datei `index.html` öffnen: läuft sofort, auch ohne Internet und auf dem Telefon
+
 ![Der Tisch am Flop](docs/img/social.jpg)
 
 ## Noch nie Poker gespielt? Hier lernst du es.
@@ -25,7 +27,13 @@ Die Seite läuft im Browser, auch auf dem Telefon und ohne Internet. Sie lädt n
 
 ## Starten
 
-Am einfachsten online: [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/). Oder offline: den Ordner `docs/` kopieren und `index.html` im Browser öffnen. Dieselbe Seite liegt als eine einzige Datei in `poker-trainer.html`. `sh build.sh site` packt den Ordner als `poker-trainer-website.zip`. Was sich von Fassung zu Fassung ändert, steht in [`CHANGELOG.md`](CHANGELOG.md).
+Am einfachsten online: [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/).
+
+**Zum Mitnehmen:** [`poker-trainer-website.zip`](https://github.com/Klotzkette/poker-trainer/raw/main/poker-trainer-website.zip) herunterladen und entpacken. Heraus kommt ein Ordner `poker-trainer`; darin `index.html` doppelt anklicken, und die Seite läuft im Browser: ohne Internet, ohne Installation, am Computer wie auf dem Telefon (sie passt sich jeder Bildschirmbreite an).
+
+Kann ein Gerät oder ein HTML-Leseprogramm nur eine einzelne Datei öffnen (auf Telefonen ist das oft so), nimmt man aus demselben Ordner `poker-trainer-single-file.html`: dieselbe Seite in einer einzigen Datei, mit allem darin, auch den Schriften. Sie braucht den Rest des Ordners nicht und lässt sich allein kopieren oder weitergeben.
+
+Derselbe Ordner liegt hier im Repository als `docs/`. Die Datei `poker-trainer.html` im Hauptverzeichnis ist die Fassung für claude.ai. `sh build.sh site` baut Ordner und ZIP neu. Was sich von Fassung zu Fassung ändert, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die Seite kann
 
@@ -40,7 +48,8 @@ Am einfachsten online: [https://klotzkette.github.io/poker-trainer/](https://klo
 - **Zurück, Vor, diese Hand noch einmal** (mit denselben Karten), ein Joker, und **Neustart**.
 - **Regeln, Rangfolge, eine sortierbare Tabelle der Hände und Chancen, Glossar, Aufgaben.** Die Regeln jedes Spiels enden mit dem Spickzettel „Rechnen im Kopf“.
 - **Gegner:** Computerspieler mit festen Regeln und drei Spielstärken, keine KI. Ihre Sprüche sind aus, bis man sie einschaltet.
-- **Musik:** aus, bis man sie einschaltet. Sie ist keine Aufnahme; jedes Stück wird im Browser neu geschrieben. Im Standard spielt **ein Saloon-Klavier allein:** verstimmt (bei jeder Taste sind die Saiten ein wenig auseinandergelaufen) und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, gebrochenen Akkorden, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. In den Einstellungen lässt sich „Alles gemischt, mit Band“ wählen (zehn Stile: dazu Western-Galopp, Swing, Lounge, Bossa nova, Tango und Musette-Walzer, mit Banjo, Mundharmonika, Bläsern und Schlagzeug im Klang der Computerspiele um 1988), „Nur Western“ oder ein einzelner Stil.
+- **Musik:** aus, bis man sie einschaltet. Sie ist keine Aufnahme; jedes Stück wird im Browser neu geschrieben. Im Standard spielt **ein Saloon-Klavier allein:** verstimmt (bei jeder Taste sind die Saiten ein wenig auseinandergelaufen) und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, gebrochenen Akkorden, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. In den Einstellungen lässt sich „Alles gemischt, mit Band“ wählen (zehn Stile: dazu Western-Galopp, Swing, Lounge, Bossa nova, Tango und Musette-Walzer, mit Banjo, Mundharmonika, Bläsern und Schlagzeug im Klang der Computerspiele um 1988), „Nur Western“ oder ein einzelner Stil. **Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie** (im Standard und bei „Alles gemischt“; wer einen einzelnen Stil oder „Nur Western“ gewählt hat, hört den zuerst), danach die übrigen Stile, jeder einmal, bevor wieder ein Boogie drankommt.
+- **Hell und dunkel:** Die Seite richtet sich nach dem Gerät (auf claude.ai auch nach der dort gewählten Darstellung). Der Knopf mit dem Mond oben, die Taste D und „Darstellung“ in den Einstellungen (Automatisch, Hell, Dunkel) schalten um; die Wahl merkt sich der Browser, und beim nächsten Besuch ist sie schon da, bevor die Seite gezeichnet wird. Auf kleinen Telefonen (unter 409 px Breite) hat die Leiste oben keinen Platz für den Knopf; dort steht die Wahl in den Einstellungen.
 
 ## Mischen
 
@@ -67,8 +76,10 @@ Die beiden Zufallsziehungen, die über die ersten zwei Karten entscheiden, 300 M
 | `src/i18n.js` | alle Texte, deutsch und englisch |
 | `src/data.js` | exakt ausgezählte Häufigkeiten für die Tabellen |
 | `src/head.html`, `src/body.html` | Aussehen und Gerüst der Seite |
+| `src/look.js` | hell oder dunkel: stellt die gemerkte Darstellung ein, bevor die Seite gezeichnet wird |
 | `vendor/fonts/` | Bodoni Moda und Instrument Sans mit ihren Lizenztexten (SIL Open Font License 1.1) |
-| `docs/` | die fertige Website, so wie sie im ZIP liegt |
+| `docs/` | die fertige Website, so wie sie im ZIP liegt; darin auch `poker-trainer-single-file.html`, die ganze Seite in einer Datei |
+| `poker-trainer-website.zip` | derselbe Ordner als ZIP zum Herunterladen: Oberordner `poker-trainer`, darin `index.html` |
 | `poker-trainer.html` | dieselbe Seite als eine einzige Datei, für claude.ai |
 | `tools/`, `test/` | Bauen und Prüfen |
 
@@ -83,7 +94,7 @@ npm test             # Spiellogik, Bilder der möglichen Hände, Chancen in Wort
 npm run test:browser # die Seite im Browser: alle acht Spiele, Bedienung, jede Fensterbreite, Ton, Website-Ordner
 ```
 
-Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.js`, `node test/modes.js`), weil nicht jeder Betrachter die Seite im selben Modus zeigt. `PARTS=v45 node test/smoke.js` prüft allein, was mit 4.5 dazukam (die Rechnung für den Kopf: jede Zahl auf jeder Kachel gegen die Engine, in allen acht Spielen und beiden Sprachen; die Rechnung als Rechnung, also ob 14 × 4 − 6 wirklich 50 ist; Lesbarkeit in beiden Farbschemata; jede Fensterbreite), `PARTS=v44 node test/smoke.js`, was mit 4.4 dazukam (der Strauß: Farben und ihr Kontrast in beiden Farbschemata, Fächer, passende Karten, jede Fensterbreite von 320 bis 1440 px; das Schild an den Karten auf dem Telefon), `PARTS=v43 node test/smoke.js`, was mit 4.3 dazukam (die Chance in Worten und die Ansicht „Was ist möglich?“, in allen acht Spielen und beiden Sprachen), `PARTS=v41 node test/smoke.js`, was mit 4.1 dazukam: Startkarte und Austeilen (jede Karte landet auf ihrem Platz, das Spiel wartet so lange), die markierten Begriffe mit ihren Erklärungen und die Warum-Zeile. Alle übrigen Prüfungen schalten das Austeilen ab, weil sie tausende Hände ohne Wartezeit spielen.
+Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.js`, `node test/modes.js`), weil nicht jeder Betrachter die Seite im selben Modus zeigt. `PARTS=v46 node test/smoke.js` prüft allein, was mit 4.6 dazukam (der Schalter für hell und dunkel: alle 18 Kombinationen aus Gerät, claude.ai und eigener Wahl, jede Farbe der Seite auf beiden Wegen gleich, kein Aufblitzen beim Laden, die Leiste oben in jeder Fensterbreite; und dass die Musik nach dem Einschalten mit einem Boogie-Woogie beginnt), `PARTS=v45 node test/smoke.js`, was mit 4.5 dazukam (die Rechnung für den Kopf: jede Zahl auf jeder Kachel gegen die Engine, in allen acht Spielen und beiden Sprachen; die Rechnung als Rechnung, also ob 14 × 4 − 6 wirklich 50 ist; Lesbarkeit in beiden Farbschemata; jede Fensterbreite), `PARTS=v44 node test/smoke.js`, was mit 4.4 dazukam (der Strauß: Farben und ihr Kontrast in beiden Farbschemata, Fächer, passende Karten, jede Fensterbreite von 320 bis 1440 px; das Schild an den Karten auf dem Telefon), `PARTS=v43 node test/smoke.js`, was mit 4.3 dazukam (die Chance in Worten und die Ansicht „Was ist möglich?“, in allen acht Spielen und beiden Sprachen), `PARTS=v41 node test/smoke.js`, was mit 4.1 dazukam: Startkarte und Austeilen (jede Karte landet auf ihrem Platz, das Spiel wartet so lange), die markierten Begriffe mit ihren Erklärungen und die Warum-Zeile. Alle übrigen Prüfungen schalten das Austeilen ab, weil sie tausende Hände ohne Wartezeit spielen.
 
 `node test/widths.js` geht jede Fensterbreite von 320 bis 1400 px durch, in allen acht Spielen, deutsch und englisch: Nichts darf aus dem Fenster ragen, abgeschnitten sein oder etwas anderes verdecken, und die eigenen Karten, die Zahlen daneben, die Warum-Zeile und die Knöpfe müssen zusammen zu sehen sein. `BARS=1` rechnet die 15 px breiten Rollbalken eines Desktop-Browsers ein.
 
@@ -97,7 +108,7 @@ Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.j
 
 Der Poker Trainer steht wahlweise unter der [MIT-Lizenz](LICENSE-MIT) oder der [Apache-Lizenz 2.0](LICENSE-APACHE); du kannst dir eine der beiden aussuchen.
 
-Ausgenommen sind die Schriften Bodoni Moda und Instrument Sans in `vendor/fonts/` und `docs/fonts/`: Für sie gilt die SIL Open Font License 1.1, und die Lizenztexte müssen bei den Schriftdateien bleiben.
+Ausgenommen sind die Schriften Bodoni Moda und Instrument Sans in `vendor/fonts/` und `docs/fonts/` (sie sind auch in `docs/poker-trainer-single-file.html` eingebaut und stecken im ZIP): Für sie gilt die SIL Open Font License 1.1, und die Lizenztexte müssen bei den Schriftdateien bleiben.
 
 Beiträge, die du absichtlich zur Aufnahme einreichst, stehen, sofern du nichts anderes sagst, unter denselben beiden Lizenzen, ohne weitere Bedingungen.
 
@@ -110,6 +121,8 @@ Beiträge, die du absichtlich zur Aufnahme einreichst, stehen, sofern du nichts 
 A practice table for poker in the browser: you play against four to seven computer opponents for play money while a coach does the sums with you. German and English, no server, no sign-up, no real stakes.
 
 **[Play now: klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/)**
+
+**[Download: poker-trainer-website.zip](https://github.com/Klotzkette/poker-trainer/raw/main/poker-trainer-website.zip)** · unzip it and open `index.html` in the folder `poker-trainer`: it runs at once, offline and on a phone too
 
 ### Never played poker? This is where you learn.
 
@@ -128,16 +141,16 @@ The page runs in the browser, on a phone too and without an internet connection.
 
 ### What it does
 
-Eight games: Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha, five-card Omaha and Five Card Draw, for four to eight players, with adjustable blinds and stacks. Every chance comes with its sum for the head: count the outs, × 4 after the flop (less what lies above 8 once you have 9 outs or more), × 2 on the turn (× 3 and × 6 in short deck), and exactly as fitting cards ÷ the cards you cannot see (47 after the flop in Texas Hold'em). Below your cards one sentence says why: which cards are still missing and how the sum goes. Where no such sum exists (before the flop, for the chance to win), the page says so and gives what you do have in your head: the average, 100 ÷ players still in, and the price of a call, 1 ÷ (pot ÷ call + 1). “What is possible?” shows every hand your cards can still become as a tile in its own colour, drawn as a fan of cards, with its chance as a number, in words and as a bar, and under every hand its sum (“9 of the 47 cards fit. Turn: 9 × 2 = 18%, exact 19.1%. By river: 9 × 4 − 1 = 35%, exact 35.0%”). Key terms are underlined in red; a click explains them at the word. Step back and forward, replay, restart, rules with a cheat sheet “Doing the sums in your head”, a sortable table of hands and odds, a glossary, drills. Opponents' remarks and the background music (an out-of-tune saloon piano, written afresh for every piece) stay off until you switch them on. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
+Eight games: Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha, five-card Omaha and Five Card Draw, for four to eight players, with adjustable blinds and stacks. Every chance comes with its sum for the head: count the outs, × 4 after the flop (less what lies above 8 once you have 9 outs or more), × 2 on the turn (× 3 and × 6 in short deck), and exactly as fitting cards ÷ the cards you cannot see (47 after the flop in Texas Hold'em). Below your cards one sentence says why: which cards are still missing and how the sum goes. Where no such sum exists (before the flop, for the chance to win), the page says so and gives what you do have in your head: the average, 100 ÷ players still in, and the price of a call, 1 ÷ (pot ÷ call + 1). “What is possible?” shows every hand your cards can still become as a tile in its own colour, drawn as a fan of cards, with its chance as a number, in words and as a bar, and under every hand its sum (“9 of the 47 cards fit. Turn: 9 × 2 = 18%, exact 19.1%. By river: 9 × 4 − 1 = 35%, exact 35.0%”). Key terms are underlined in red; a click explains them at the word. Step back and forward, replay, restart, rules with a cheat sheet “Doing the sums in your head”, a sortable table of hands and odds, a glossary, drills. Opponents' remarks and the background music (an out-of-tune saloon piano, written afresh for every piece) stay off until you switch them on; switched on, the music always opens with a boogie-woogie. The page follows your device's light or dark setting, and the button with the moon, the D key or “Appearance” in the settings fix it to one of them. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
 
 ### Starting, building, testing
 
-Play online at [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/), or offline: copy the `docs/` folder and open `index.html`. The same page as a single file is `poker-trainer.html`. Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium). Changes from version to version are in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+Play online at [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/), or take it with you: download [`poker-trainer-website.zip`](https://github.com/Klotzkette/poker-trainer/raw/main/poker-trainer-website.zip), unzip it and open `index.html` in the folder `poker-trainer`; it runs in the browser without a network or an installation, on a computer as on a phone. If a device or an HTML reader can open a single file only, take `poker-trainer-single-file.html` from the same folder: the whole page in one file, typefaces included. The same folder is `docs/` in this repository; `poker-trainer.html` at the top is the version for claude.ai. Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium). Changes from version to version are in [`CHANGELOG.md`](CHANGELOG.md) (in German).
 
 ### Licence
 
 Poker Trainer is licensed under either of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option.
 
-The exception is the typefaces Bodoni Moda and Instrument Sans in `vendor/fonts/` and `docs/fonts/`: they are under the SIL Open Font License 1.1, and their licence texts must stay with the font files.
+The exception is the typefaces Bodoni Moda and Instrument Sans in `vendor/fonts/` and `docs/fonts/` (they are also built into `docs/poker-trainer-single-file.html` and are part of the ZIP): they are under the SIL Open Font License 1.1, and their licence texts must stay with the font files.
 
 Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
