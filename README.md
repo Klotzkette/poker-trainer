@@ -1,14 +1,31 @@
 # Poker Trainer
 
-Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Computergegner um Spielgeld in Euro, und ein Coach rechnet mit. Deutsch und Englisch. Kein Server, keine Anmeldung, keine echten Einsätze.
+**Deutsch** · [English](#in-english)
+
+Ein Übungstisch für Poker im Browser: Du spielst gegen vier bis sieben Computergegner um Spielgeld, und ein Coach rechnet mit. Deutsch und Englisch. Kein Server, keine Anmeldung, keine echten Einsätze.
+
+**[Jetzt spielen: klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/)**
 
 ![Der Tisch am Flop](docs/img/social.jpg)
 
-**Stand:** Version 4.5.0. Das Repository ist privat und nicht veröffentlicht; GitHub Pages ist nicht eingeschaltet.
+## Noch nie Poker gespielt? Hier lernst du es.
+
+Die Regeln sind schnell erklärt, und hier stehen sie auch: für acht Spiele, mit Rangfolge der Hände, Glossar und einem Coach, der jeden Zug begleitet. Aber die Regeln sind nicht der Punkt.
+
+**Der Punkt beim Poker sind die Wahrscheinlichkeiten.** Ob sich ein Einsatz lohnt, hängt davon ab, wie oft die Karte noch kommt, die du brauchst, und was du dafür bezahlen musst. Am echten Tisch hast du keinen Taschenrechner, und selbst wenn: So schnell rechnet niemand damit. Im Kopf geht es, mit ein paar einfachen Faustregeln. Dafür musst du aber sehr schnell sehen, welche Möglichkeiten deine Karten noch haben, welche Karten dir helfen und wie viele davon es gibt.
+
+Das hat man nach einer Weile raus. **Hier kannst du es vorher üben:**
+
+- Neben jeder Chance steht, wie du sie im Kopf überschlägst, mit den Zahlen des Augenblicks: Karten zählen, die passen (die Outs), mal 2 für jede Karte, die noch kommt. Daneben steht die exakte Zahl, damit du siehst, wie nah die Faustregel kommt („9 × 4 − 1 = 35 %, exakt 35,0 %“).
+- Ein Klick auf deine Karten zeigt alles, was aus ihnen noch werden kann, als bunten Strauß aus Karten: was schon liegt, was noch fehlt und genau welche Karten passen.
+- Der Coach rechnet die Pot Odds mit dir („Im Pot liegt das 3-Fache deines Einsatzes: Du brauchst 1 von 4“), sagt, wie viele Outs dieser Preis verlangt, und warnt vor klaren Fehlern. Im Abfrage-Modus fragt er dich zuerst.
+- Gespielt wird um Spielgeld gegen Computergegner in drei Spielstärken. Du kannst jeden Zug zurücknehmen und jede Hand mit denselben Karten noch einmal spielen.
+
+Die Seite läuft im Browser, auch auf dem Telefon und ohne Internet. Sie lädt nichts von fremden Servern, setzt keine Cookies und zählt keine Besuche.
 
 ## Starten
 
-`docs/index.html` im Browser öffnen. Die Seite läuft sofort, auch ohne Internet. `sh build.sh site` packt denselben Ordner als `poker-trainer-website.zip`, zum Weitergeben oder als Anhang für ein Release. Was sich von Fassung zu Fassung ändert, steht in `CHANGELOG.md`.
+Am einfachsten online: [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/). Oder offline: den Ordner `docs/` kopieren und `index.html` im Browser öffnen. Dieselbe Seite liegt als eine einzige Datei in `poker-trainer.html`. `sh build.sh site` packt den Ordner als `poker-trainer-website.zip`. Was sich von Fassung zu Fassung ändert, steht in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Was die Seite kann
 
@@ -75,14 +92,52 @@ Die Prüfung im Browser läuft mit und ohne Doctype (`QUIRKS=1 node test/smoke.j
 - Die Seite lädt nichts von fremden Servern, setzt keine Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler liegen nur im Browser des Besuchers (`localStorage`, Eintrag `pokertrainer1`).
 - Die Musik ist nach Messwerten abgestimmt, nicht nach Gehör: Lautstärke, Tonhöhe, keine Übersteuerung; beim Klavier außerdem, dass ein gehaltener Ton des Saloon-Klaviers schwebt und der eines gestimmten Klaviers nicht, dass der Anschlag heller ist als der Nachklang, dass hohe Töne schneller verklingen als tiefe und dass der Hammer zu hören ist. `node tools/render-music.js saloon 11 60 probe.wav - piano` spielt ein Stück für das Klavier allein in eine WAV-Datei (ohne `- piano`: so, wie der Stil einzeln gewählt klingt).
 - Die Fragebox „Frag den Coach“ gibt es nur in der Fassung auf claude.ai.
-- Für die Schriften gilt die SIL Open Font License 1.1; die Lizenztexte müssen bei den Schriftdateien bleiben. Für den übrigen Inhalt ist keine Lizenz vergeben.
+
+## Lizenz
+
+Der Poker Trainer steht wahlweise unter der [MIT-Lizenz](LICENSE-MIT) oder der [Apache-Lizenz 2.0](LICENSE-APACHE); du kannst dir eine der beiden aussuchen.
+
+Ausgenommen sind die Schriften Bodoni Moda und Instrument Sans in `vendor/fonts/` und `docs/fonts/`: Für sie gilt die SIL Open Font License 1.1, und die Lizenztexte müssen bei den Schriftdateien bleiben.
+
+Beiträge, die du absichtlich zur Aufnahme einreichst, stehen, sofern du nichts anderes sagst, unter denselben beiden Lizenzen, ohne weitere Bedingungen.
 
 ---
 
 ## In English
 
-A practice table for poker in the browser: you play against four to seven computer opponents for play money while a coach does the sums. German and English, no server, no sign-up, no real stakes. The repository is private and nothing is published; GitHub Pages is off.
+[Deutsch](#poker-trainer) · **English**
 
-Open `docs/index.html` to play. A new game opens with a short “Here we go” card, and every hand is dealt out visibly (a click or a key ends it; it can be switched off). Key poker terms are underlined in red wherever they stand, and a click shows a short explanation at the word. Because there is no trainer at a real table, every chance comes with the way to work it out in your head, the numbers that go into it and the exact figure: count the cards that fit (your outs), times 2 for every card still to come (× 4 after the flop, less what lies above 8 once you have 9 outs or more; × 3 and × 6 in short deck), and exactly as a rule of three, fitting cards ÷ the cards you cannot see (47 after the flop in Texas Hold'em). Beside your cards you always see that rule written out (“9 × 4 − 1 = 35%”), the exact probability and the same chance in words (“1 in 5”), and below them one sentence that says why: which cards are still missing and how the sum goes. Where no such sum exists (before the flop, for the chance to win) the page says so and gives what you do have in your head: the average, 100 ÷ players, and the price of a call, 1 ÷ (pot ÷ call + 1). A click on your cards opens “What is possible?”: a colourful bouquet in which every hand they can still become is a tile in its own colour, drawn as a fan of cards (your own ringed in gold, the missing ones dashed), with its chance as a number, in words and as a bar, for a hand that is one card away the cards that make it, and under every hand its sum (“9 of the 47 cards fit. Turn: 9 × 2 = 18%, exact 19.1%. By river: 9 × 4 − 1 = 35%, exact 35.0%”); below it a picture of the whole deck with the cards that help next ringed in the same colours. Eight games, step back and forward, replay, restart, rules, a sortable table of hands and odds, a glossary, drills. Remarks from the opponents and the background music stay off until switched on. The music is written afresh for every piece; by default an out-of-tune saloon piano plays on its own (saloon tunes, ragtime, boogie-woogie, a cowboy waltz), and “Everything mixed, with a band” brings back all ten styles with banjo, harmonica, brass and drums. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
+A practice table for poker in the browser: you play against four to seven computer opponents for play money while a coach does the sums with you. German and English, no server, no sign-up, no real stakes.
 
-Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium).
+**[Play now: klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/)**
+
+### Never played poker? This is where you learn.
+
+The rules are quickly explained, and they are all here: for eight games, with the ranking of hands, a glossary and a coach who goes along with every move. But the rules are not the point.
+
+**The point of poker is the odds.** Whether a bet is worth it depends on how often the card you need will still come and what you have to pay for it. At a real table you have no calculator, and even if you had one, nobody could use it that fast. You can do it in your head, with a few simple rules of thumb. For that, though, you have to see very quickly what your cards can still become, which cards help you and how many of them there are.
+
+You get the hang of it after a while. **Here you can practise it first:**
+
+- Next to every chance stands the way to work it out in your head, with the numbers of the moment: count the cards that fit (your outs), times 2 for every card still to come. The exact figure stands beside it, so you see how close the rule of thumb gets (“9 × 4 − 1 = 35%, exact 35.0%”).
+- A click on your cards shows everything they can still become, as a colourful bouquet of cards: what is already there, what is still missing and exactly which cards fit.
+- The coach works out the pot odds with you (“The pot holds 3 times your call: you need 1 in 4”), says how many outs that price asks for and warns you about clear mistakes. In quiz mode he asks you first.
+- You play for play money against computer opponents at three strengths. You can take back any move and replay any hand with the same cards.
+
+The page runs in the browser, on a phone too and without an internet connection. It loads nothing from other servers, sets no cookies and counts no visits.
+
+### What it does
+
+Eight games: Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha, five-card Omaha and Five Card Draw, for four to eight players, with adjustable blinds and stacks. Every chance comes with its sum for the head: count the outs, × 4 after the flop (less what lies above 8 once you have 9 outs or more), × 2 on the turn (× 3 and × 6 in short deck), and exactly as fitting cards ÷ the cards you cannot see (47 after the flop in Texas Hold'em). Below your cards one sentence says why: which cards are still missing and how the sum goes. Where no such sum exists (before the flop, for the chance to win), the page says so and gives what you do have in your head: the average, 100 ÷ players still in, and the price of a call, 1 ÷ (pot ÷ call + 1). “What is possible?” shows every hand your cards can still become as a tile in its own colour, drawn as a fan of cards, with its chance as a number, in words and as a bar, and under every hand its sum (“9 of the 47 cards fit. Turn: 9 × 2 = 18%, exact 19.1%. By river: 9 × 4 − 1 = 35%, exact 35.0%”). Key terms are underlined in red; a click explains them at the word. Step back and forward, replay, restart, rules with a cheat sheet “Doing the sums in your head”, a sortable table of hands and odds, a glossary, drills. Opponents' remarks and the background music (an out-of-tune saloon piano, written afresh for every piece) stay off until you switch them on. The deck is shuffled afresh for every hand with the browser's secure random numbers; `npm run shuffle` checks the deal against a fair deck.
+
+### Starting, building, testing
+
+Play online at [https://klotzkette.github.io/poker-trainer/](https://klotzkette.github.io/poker-trainer/), or offline: copy the `docs/` folder and open `index.html`. The same page as a single file is `poker-trainer.html`. Build with `sh build.sh site`, test with `npm test` and `npm run test:browser` (Node.js 22, Playwright with Chrome or Chromium). Changes from version to version are in [`CHANGELOG.md`](CHANGELOG.md) (in German).
+
+### Licence
+
+Poker Trainer is licensed under either of the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at your option.
+
+The exception is the typefaces Bodoni Moda and Instrument Sans in `vendor/fonts/` and `docs/fonts/`: they are under the SIL Open Font License 1.1, and their licence texts must stay with the font files.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
