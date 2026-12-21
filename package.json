@@ -1,6 +1,6 @@
 {
   "name": "poker-trainer",
-  "version": "4.6.0",
+  "version": "4.7.0",
   "private": true,
   "license": "MIT OR Apache-2.0",
   "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4, exact odds and the same in words; a click on your cards shows, as a bouquet of fanned cards in ten colours, what they can still become. Optional saloon piano. Light and dark. German and English.",
