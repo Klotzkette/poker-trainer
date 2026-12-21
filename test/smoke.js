@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -296,7 +296,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       out.push('four bets, then no more raising: ' + capped);
       SET.variant = 'short'; cleanSet(); newGame(); stopTimer(); T.toHero(() => G.board.length === 3 && G.phase === 'betting' && analyzeOuts(G.variant, G.players[0].cards, G.board).total >= 4);
       const an = analyzeOuts('short', G.players[0].cards, G.board); renderCoach();
-      out.push('short deck: cards ' + (G.deck.length + G.board.length + G.players.reduce((s, q) => s + q.cards.length, 0)) + ' lowest ' + Math.min(...G.deck) + ' unseen ' + an.unseen + ' coach says × 3 ' + /× 3 =/.test($('coachBody').textContent) + ' and × 6 ' + /× 6 =/.test($('coachBody').textContent));
+      out.push('short deck: cards ' + (G.deck.length + G.board.length + G.players.reduce((s, q) => s + q.cards.length, 0)) + ' lowest ' + Math.min(...G.deck) + ' unseen ' + an.unseen + ' coach says × 3 ' + /× 3 =/.test($('coachBody').textContent) + ' and × 6 ' + /× 6 (− \d+ )?=/.test($('coachBody').textContent));      // with 8 outs or more something is taken off: "8 × 6 − 2 ="
       for (const v of ['pineapple', 'irish']) {
         SET.variant = v; cleanSet(); newGame(); stopTimer(); const need = rulesOf(v).toss;
         T.toHero(() => G.street === 0); const pre = $('coachBody').textContent.includes(tr.tossPre(G.players[0].cards.length));
@@ -560,33 +560,39 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 7 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 8 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 7 && r.hint && r.saved.banter === 0 && r.saved.seen === 7, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 8 && r.hint && r.saved.banter === 0 && r.saved.seen === 8, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 7));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 8));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 7 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 8 && r.hint && /unterstrichene Begriffe/.test(r.text) && /wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
     // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
-    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 7 && r.hint && /^Neu: Ein Klick auf deine Karten/.test(r.text), JSON.stringify(r));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 8 && r.hint && /^Neu: Neben jeder Chance steht jetzt, wie du sie am Tisch im Kopf ausrechnest/.test(r.text), JSON.stringify(r));
     // and a visitor of version 4.3: the same once more, for the bouquet and the saloon piano
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 6, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }));
-    T('a visitor of version 4.3: the remarks stay as they were, the note names the bouquet and the saloon piano, and the music is still off', r.banter === 1 && r.seen === 7 && r.hint && /bunten Strauß/.test(r.text) && /Saloon-Klavier, verstimmt und klimperig/.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
+    T('a visitor of version 4.3: the remarks stay as they were, the note names the sums for your head and the bouquet, and the music is still off', r.banter === 1 && r.seen === 8 && r.hint && /bunten Strauß/.test(r.text) && /die Faustregel mit ihren Zahlen, daneben die exakte Zahl und worauf sich beides bezieht/.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
+    // and a visitor of version 4.4, who knows the bouquet: the note comes once more, for the sums that now stand beside every chance; after "Verstanden" it stays away
+    await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 7, hint: false, name: 'Tom', n: 6, musicStyle: 'mix' }, lang: 'de', stats: {} })); });
+    await v2.reload(); await v2.waitForTimeout(300);
+    r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
+    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 8 && r.hint && /^Neu: Neben jeder Chance steht jetzt, wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
+    await v2.evaluate(() => { SET.hint = true; $('hint').hidden = false; });
     await v2.evaluate(() => { setLang('en'); }); r = await v2.evaluate(() => $('hint').textContent); await v2.evaluate(() => { setLang('de'); });
-    T('the note in English', /^New: a click on your cards now shows a colourful bouquet\./.test(r) && /saloon piano, out of tune and tinkling/.test(r), r);
+    T('the note in English', /^New: beside every chance you now see how to work it out in your head at the table: the rule of thumb with its numbers/.test(r) && /colourful bouquet/.test(r), r);
     await ctx2.close();
 
     // the numbers beside the cards
@@ -610,7 +616,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await tryDeal('8s 8d'); t = await dockText();
     T('pocket pair: three of a kind on the flop, 2 × 6 = 12 %, exact 11,8 %', /88/.test(t) && /Pocket Pair/.test(t) && /Drilling am Flop 2 × 6 = 12\s%\s*11,8\s%/.test(t), t);
     await tryDeal('Ah 7h', 'Kh 9c 2h'); t = await dockText();
-    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 = 36 % / 35,0 %', /9 Herz machen den Flush \(9 Outs\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 = 36\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt: \d+\s%/.test(t), t);
+    T('flop, flush draw: 9 × 2 = 18 % / 19,1 % and 9 × 4 − 1 = 35 % / 35,0 %', /9 Herz machen den Flush \(9 Outs\)/.test(t) && /Nächste Karte.*9 × 2 = 18\s%\s*19,1\s%/.test(t) && /Bis zum River.*9 × 4 − 1 = 35\s%\s*35,0\s%/.test(t) && /Gewinnchance (\d+\s%|…).*Schnitt: 100 ÷ \d = \d+\s%/.test(t), t);
     await v.waitForTimeout(400); t = await dockText();
     T('the chance to win follows a moment later', /Gewinnchance \d+\s%/.test(t), t);
     r = await v.evaluate(() => { const an = analyzeOuts(G.variant, G.players[0].cards, G.board); return { o: an.total, ex1: hitProb(an.total, an.unseen, 1), ex2: hitProb(an.total, an.unseen, 2), coach: $('coachBody').innerText.replace(/\s+/g, ' ') }; });
@@ -624,7 +630,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     r = await v.evaluate(() => { SET.coach = 'off'; applyStatic(); render(); const a = $('dockInfo').innerHTML; SET.coach = 'quiz'; QUIZ = null; applyStatic(); render(); const b = $('dockInfo').innerHTML, shown = getComputedStyle($('dockInfo')).display; window.__t.answerQuiz('#coachQuiz', true); if (!QUIZ.done) grade(QUIZ, false); render(); const c = $('dockInfo').innerText; SET.coach = 'show'; applyStatic(); render(); return { off: a, quiz: b, shown, after: c.replace(/\s+/g, ' ') }; });
     T('coach off or a question open: nothing given away at the cards', r.off === '' && r.quiz === '' && r.shown === 'none' && /Full House/.test(r.after), JSON.stringify({ off: r.off.length, quiz: r.quiz.length, shown: r.shown }));
     await v.evaluate(() => { SET.variant = 'short'; cleanSet(); }); await tryDeal('Ah 7h', 'Kh 9c 8h'); t = await dockText();
-    T('short deck: × 3 and × 6, and the ace below the six counts for the straight', /5 Herz machen den Flush, 3 Sechsen die Straße \(8 Outs\)/.test(t) && /1 von 31 unbekannten Karten ≈ 3\s%/.test(t) && /8 × 3 = 24\s%/.test(t) && /8 × 6 = 48\s%/.test(t), t);
+    T('short deck: × 3 and × 6, and the ace below the six counts for the straight', /5 Herz machen den Flush, 3 Sechsen die Straße \(8 Outs\)/.test(t) && /1 von 31 unbekannten Karten ≈ 3\s%/.test(t) && /8 × 3 = 24\s%\s*25,8\s%/.test(t) && /8 × 6 − 2 = 46\s%\s*45,6\s%/.test(t), t);
     await v.evaluate(() => { SET.variant = 'holdem'; cleanSet(); });
 
     // what the cards can become
@@ -731,8 +737,8 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await v.evaluate(helpers);
     await v.evaluate(() => { setLang('en'); SET.variant = 'holdem'; SET.coach = 'show'; SET.hint = false; cleanSet(); applyStatic(); });
     await tryDeal('Ah 7h', 'Kh 9c 2h'); t = await dockText();
-    r = await v.evaluate(() => ({ bc: document.querySelector('.become').innerText.replace(/\s+/g, ' ').slice(0, 260), fold: (document.querySelector('#actions [data-act="fold"] small') || document.querySelector('#actions [data-act="check"] small')).textContent, btn: $('btnMusic').title, restart: $('btnRestart').textContent.trim() }));
-    T('English: the same at the cards and in the coach', /9 hearts make the flush \(9 outs\)/.test(t) && /Next card.*9 × 2 = 18%\s*19\.1%/.test(t) && /By the river.*9 × 4 = 36%\s*35\.0%/.test(t) && /What can this become\?/i.test(r.bc) && /1 card missing, 9 cards fit/.test(r.bc) && /give up the hand|pass without betting/.test(r.fold) && /Switch the music on/.test(r.btn) && r.restart === 'Restart', t + ' | ' + r.bc.slice(0, 120));
+    r = await v.evaluate(() => ({ bc: document.querySelector('.become').innerText.replace(/\s+/g, ' ').slice(0, 440), fold: (document.querySelector('#actions [data-act="fold"] small') || document.querySelector('#actions [data-act="check"] small')).textContent, btn: $('btnMusic').title, restart: $('btnRestart').textContent.trim() }));
+    T('English: the same at the cards and in the coach', /9 hearts make the flush \(9 outs\)/.test(t) && /Next card.*9 × 2 = 18%\s*19\.1%/.test(t) && /By the river.*9 × 4 − 1 = 35%\s*35\.0%/.test(t) && /What can this become\?/i.test(r.bc) && /1 card missing, 9 cards fit/.test(r.bc) && /give up the hand|pass without betting/.test(r.fold) && /Switch the music on/.test(r.btn) && r.restart === 'Restart', t + ' | ' + r.bc.slice(0, 120));
     await v.evaluate(() => setLang('de'));
 
     // narrow and phone
@@ -996,7 +1002,8 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('explanations whose numbers hold for 52 cards or for Texas Hold\'em say so and give the numbers of Short Deck (5 outs for a flush draw, × 3 and × 6), in full and in both languages; the rules under every game do the same',
       r.deFull && r.enFull && /Beispiel mit 52 Karten: .* 9 Outs .* In Short Deck gibt es nur 9 Herz, dort bleiben 5\.$/.test(r.de[0]) && /In Short Deck mit nur 36 Karten sind es × 3 und × 6\.$/.test(r.de[1]) && /bei Texas Hold'em nach dem Turn also durch 46\./.test(r.de[2]) && /Das sind 9 Outs, in Short Deck 5\.$/.test(r.de[3]) && /und 52 Karten in etwa 4 von 100/.test(r.de[4])
       && /Example with 52 cards: .* Short deck has only 9 hearts, so 5 remain there\.$/.test(r.en[0]) && /In short deck, with only 36 cards, it is × 3 and × 6\.$/.test(r.en[1]) && /so by 46 after the turn in Texas Hold'em\./.test(r.en[2]) && /That is 9 outs, or 5 in short deck\.$/.test(r.en[3]) && /and 52 cards about 4 times in 100/.test(r.en[4])
-      && /bei Texas Hold'em zwei Asse im Schnitt einmal in 221 Händen/.test(r.deRules) && /Outs × 4 für zwei Karten nach dem Flop\. In Short Deck sind es × 3 und × 6\./.test(r.deRules) && /in Texas Hold'em two aces about once in 221 hands/.test(r.enRules) && /In short deck it is × 3 and × 6\./.test(r.enRules)
+      && /bei Texas Hold'em zwei Asse im Schnitt einmal in 221 Händen/.test(r.deRules) && /also Outs × 2\. Heraus kommt die Trefferchance in Prozent\. In Short Deck sind es × 3 und × 6\./.test(r.deRules) && /Mit 52 Karten schätzt × 4 ab 9 Outs zu hoch\..* In Short Deck zieh ab 8 Outs das Doppelte dessen ab, was über 7 liegt\./.test(r.deRules) && /In Texas Hold'em siehst du nach dem Flop 5 von 52 Karten, 47 kennst du nicht.* In Short Deck sind es 31 Karten und gut 3 %\./.test(r.deRules)
+      && /in Texas Hold'em two aces about once in 221 hands/.test(r.enRules) && /In short deck it is × 3 and × 6\./.test(r.enRules) && /with 52 cards × 4 runs high from 9 outs on\..* In short deck, from 8 outs on take off twice what lies above 7\./.test(r.enRules) && /In short deck it is 31 cards and a good 3%\./.test(r.enRules)
       && r.shortFlushOuts === 5 && r.shortUnseen === 31 && r.holdemTurn === 46, JSON.stringify([r.de, r.en, r.shortFlushOuts, r.shortUnseen, r.holdemTurn]));
     // the tab row of the rules dialog does not overflow its box (it did by one pixel, and a browser with classic scrollbars showed a scrollbar beside the tabs)
     r = await k.evaluate(async () => { const out = []; for (const l of ['de', 'en']) { setLang(l); openRef('rules'); await new Promise(q => setTimeout(q, 0)); const t = $('refTabs'), sel = t.querySelector('[aria-selected="true"]').getBoundingClientRect(), box = t.getBoundingClientRect(); out.push([l, t.scrollHeight - t.clientHeight, t.scrollWidth - t.clientWidth, Math.round((box.bottom - sel.bottom) * 100) / 100].join(' ')); closeDlg('dlgRef'); await new Promise(q => setTimeout(q, 60)); } setLang('de'); return out; });
@@ -1046,7 +1053,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       ['de', 'holdem', 'Jc Td', '9h 8s 2c 2d', [/4 Damen und 4 Siebenen machen die Straße, 3 Buben und 3 Zehnen zwei Paare \(14 Outs\)/, /Exakt: 14 ÷ 46\./]],
       ['en', 'holdem', '9h 8h', '7h 6c 2h', [/9 hearts make the flush, 3 tens and 3 fives the straight \(15 outs\)/]],
       ['de', 'holdem', '8c 8d', '8h Ks 2c', [/1 Acht macht den Vierling, 3 Könige und 3 Zweien das Full House \(7 Outs\)/]],
-      ['de', 'holdem', 'Ac Kd', '7h 2s 9c 4d 3h', [/^Warum\? Die Gewinnchance ist simuliert: tausende Male gegen zufällige Karten von \d Gegnern?\.$/]],
+      ['de', 'holdem', 'Ac Kd', '7h 2s 9c 4d 3h', [/^Warum\? Die Gewinnchance ist simuliert: viele Male gegen zufällige Karten von \d Gegnern?\. Im Kopf hast du den Schnitt: 100 ÷ \d Spieler\.$/]],
       ['de', 'short', 'Ah Kh', 'Qh 9h 7c', [/5 Herz machen den Flush \(5 Outs\)/, /1 von 31 unbekannten Karten ≈ 3\s%, bei 2 Karten × 6/]],
       ['de', 'omaha', 'Ah Kh 7d 2c', '', [/Die Gewinnchance ist simuliert/]],
       ['de', 'omaha', 'Ah Kh 7d 2c', 'Qh 3h 9c', [/9 Herz machen den Flush \(9 Outs\)/, /1 von 45 unbekannten Karten/]],
@@ -1105,9 +1112,10 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       return { head: [...t.tHead.rows[0].cells].map(c => c.innerText.trim().toUpperCase()), r1: [0, 1, 2, 3].map(j => cell(0, j)), r2: [0, 1, 2, 3].map(j => cell(1, j)), shown: getComputedStyle(t.querySelector('td.o-f')).display !== 'none',
         win: document.querySelector('#dockInfo .o-w').innerText.replace(/\s+/g, ' '), wf: (document.querySelector('#dockInfo .o-wf') || {}).innerText, eq: oddsData(false).eq, cls: $('dock').className, wide: $('dockInfo').scrollWidth - $('dockInfo').clientWidth,
         terms: [...t.tHead.querySelectorAll('dfn.term')].map(x => x.dataset.k).join() }; });
-    T('beside your cards: "9 Outs" heads the table, and each chance is also said in words ("1 von 5", "1 von 3")', r.head.join('|') === '9 OUTS|FAUSTREGEL|EXAKT|ALSO ETWA' && r.r1.join('|') === 'Nächste Karte|9 × 2 = 18 %|19,1 %|1 von 5' && r.r2.join('|') === 'Bis zum River|9 × 4 = 36 %|35,0 %|1 von 3' && r.cls === 'dock'
+    T('beside your cards: "9 Outs" heads the table, and each chance is also said in words ("1 von 5", "1 von 3")', r.head.join('|') === '9 OUTS|FAUSTREGEL|EXAKT|ALSO ETWA' && r.r1.join('|') === 'Nächste Karte|9 × 2 = 18 %|19,1 %|1 von 5' && r.r2.join('|') === 'Bis zum River|9 × 4 − 1 = 35 %|35,0 %|1 von 3' && r.cls === 'dock'
       && r.shown && r.wide <= 1 && r.terms === 'g:outs,g:rule24,g:exact,g:freq', JSON.stringify(r));
-    T('the chance to win is said in words too, next to the average', /^Gewinnchance \d+ % etwa \d+ von \d+ Schnitt: \d+ %$/.test(r.win) && r.wf.startsWith('etwa '), JSON.stringify([r.win, r.wf, r.eq]));
+    { const m = r.win.match(/^Gewinnchance \d+ % etwa \d+ von \d+ Schnitt: 100 ÷ (\d) = (\d+) %$/);      // however many players are still in: the average is 100 divided by them
+      T('the chance to win is said in words too, next to the average, which is written as the sum it is (100 ÷ players still in)', !!m && +m[2] === Math.round(100 / +m[1]) && +m[1] >= 2 && r.wf.startsWith('etwa '), JSON.stringify([r.win, r.wf, r.eq])); }
     r = await k.evaluate(() => { const d = document.querySelector('#dockInfo dfn.term[data-k="g:freq"]'); d.click(); const o = { open: TIP.open, t: TIP.el.querySelector('#gtipT').textContent, d: TIP.el.querySelector('.gtip-d').textContent }; tipClose(); return o; });
     T('"also etwa" is explained on the spot', r.open && /1 von 5/.test(r.t) && /im Schnitt einmal/.test(r.d), JSON.stringify(r));
     // ---- the words are the nearest simple fraction of the very number shown, in every game
@@ -1314,7 +1322,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     r = await k.evaluate(() => { const t = document.querySelector('#dockInfo .o-t'), o = { head: [...t.tHead.rows[0].cells].map(c => c.innerText.trim().toUpperCase()).join('|'), w: [...t.querySelectorAll('td.o-f')].map(x => x.textContent).join(), pill: document.querySelector('#dock .hposs').innerText.trim() };
       openPoss(); const b = $('possBody'); o.title = $('dlgPossT').textContent; o.h = [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()).join('|'); o.row = b.querySelector('.bq-grid li').innerText.replace(/\s+/g, ' '); o.sum = b.querySelector('.po-sum').innerText; o.de = /Karten|helfen|etwa|von 4/.test(b.innerText); closeDlg('dlgPoss'); setLang('de'); return o; });
     T('in English: "9 OUTS … ROUGHLY", "1 in 5", "What\'s possible?", and the sheet in English throughout', r.head === '9 OUTS|RULE OF THUMB|EXACT|ROUGHLY' && r.w === '1 in 5,1 in 3' && r.pill === "What's possible?" && r.title === 'What is possible?' && r.h === 'What it can become|The cards that help you next|How big the chance is|And will you win with it?'
-      && /^Flush 35\.0% 1 card missing about 1 in 3 A 9 K 7 These 9 fit: Q J 10 8 6 5 4 3 2$/.test(r.row) && /^9 of the 47 cards you cannot see help you\.$/.test(r.sum) && !r.de, JSON.stringify(r));
+      && /^Flush 35\.0% 1 card missing about 1 in 3 A 9 K 7 These 9 fit: Q J 10 8 6 5 4 3 2 In your head · 9 of the 47 cards fit Turn 9 × 2 = 18% exact 19\.1% by river 9 × 4 − 1 = 35% exact 35\.0%$/i.test(r.row) && /^9 of the 47 cards you cannot see help you\.$/.test(r.sum) && !r.de, JSON.stringify(r));
     await k.context().close();
     // ---- the start card and the deal: nothing opens, the sign is hidden; afterwards it is there
     const dl = await open(1280, 800, 'light', { deal: true });
@@ -1378,7 +1386,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         intro: sp(b.querySelector('.po-bq .c-what').textContent), legend: sp(b.querySelector('.po-bq .bc-leg').textContent), order: [...b.children].map(e => e.className.split(' ')[0] + (e.classList.contains('po-bq') ? '.po-bq' : '')).join(), deckIntro: sp(b.querySelector('.po-cols .po-col .c-what').textContent) }; });
     T('a click on your cards: the sheet opens with a bouquet across its width, one tile for every hand that is still possible, strongest first, each in the colour of its kind; below it the picture of the deck beside the numbers',
       r.rows.map(x => x.name + ':' + x.cls).join() === 'Flush:kc5,Drilling:kc3,Zwei Paare:kc2,Ein Paar:kc1,High Card:kc0' && new Set(r.rows.map(x => x.top)).size === 5 && r.rows.every(x => x.top === x.bar) && r.rows[0].top === r.k5 && r.rows[3].top === r.k1
-      && r.order === 'po-top,po-sec.po-bq,po-cols,c-small' && /Jede Hand hat ihre Farbe/.test(r.intro) && /^deine Karte ?liegt in der Mitte ?fehlt noch$/.test(r.legend) && r.rows.slice(0, 4).every(x => x.y === r.rows[0].y && x.w === r.rows[0].w) && r.rows[4].y > r.rows[0].y && r.rows[4].x === r.rows[0].x, JSON.stringify([r.rows.map(x => [x.name, x.cls, x.top, x.x, x.y, x.w]), r.order, r.intro]));
+      && r.order === 'po-top,po-sec.po-bq,po-cols,c-small' && /Jede Hand hat ihre Farbe/.test(r.intro) && /^deine Karte ?liegt in der Mitte ?fehlt noch$/.test(r.legend) && r.rows.slice(0, 3).every(x => x.y === r.rows[0].y && x.w === r.rows[0].w) && r.rows[3].y > r.rows[0].y && r.rows[3].x === r.rows[0].x && r.rows[4].y === r.rows[3].y && r.rows[0].w >= 250, JSON.stringify([r.rows.map(x => [x.name, x.cls, x.top, x.x, x.y, x.w]), r.order, r.intro]));
     T('each tile draws its hand as a fan of cards: your own ringed in gold, the cards on the table plain, the missing ones dashed; the fan leans left to right, the cards overlap and stay inside their tile',
       r.rows.map(x => x.cards).join() === 'mmtt?,m??,m?m?,mm?,mm' && r.rows[0].ghosts === 'Fehlt: Herz, Rang egal' && r.rows[3].ghosts === 'Fehlt: Ass, Farbe egal' && r.rows[3].alts === 'Fehlt: Neun, Farbe egal' && r.rows.every(x => x.inside)
       && r.rows.every(x => x.rot.every((a, i) => i === 0 || a > x.rot[i - 1]) && Math.abs(x.rot.reduce((p, q) => p + q, 0)) < 0.01 && x.xs.every((v, i) => i === 0 || (v > x.xs[i - 1] && v < x.xs[i - 1] + 46))) && r.rows[1].eg && r.rows[2].eg && !r.rows[0].eg, JSON.stringify(r.rows.map(x => [x.cards, x.ghosts, x.alts, x.rot, x.xs, x.inside, x.eg])));
@@ -1389,7 +1397,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       && r.rows.every(x => x.contrast >= 4.5 && x.small >= 4.5), JSON.stringify(r.rows.map(x => [x.now, x.mark, +x.contrast.toFixed(2), +x.small.toFixed(2)])));
     T('one colour, one hand: the hearts in the picture of the deck are ringed in the colour of the flush tile, the aces in the colour of the pair tile, and the coach\'s short list uses the same colours',
       r.ringFlush === r.k5 && r.ringPair === r.k1 && r.keyFlush === r.k5 && r.sideOutline === r.k1 && r.coach.length === 5 && r.coach.every((c, i) => c[0] === r.rows[i].name && c[1] === r.rows[i].top) && /in der Farbe der Hand, die sie machen/.test(r.deckIntro), JSON.stringify([r.ringFlush, r.ringPair, r.keyFlush, r.sideOutline, r.coach]));
-    T('the tiles of a row share their lines: fans at one height, bars at one height (where the browser can do that)', !r.sub || (new Set(r.rows.slice(0, 4).map(x => x.fanTop)).size === 1 && new Set(r.rows.slice(0, 4).map(x => x.barBottom)).size === 1), JSON.stringify([r.sub, r.rows.map(x => [x.fanTop, x.barBottom])]));
+    T('the tiles of a row share their lines: fans at one height, bars at one height (where the browser can do that)', !r.sub || (new Set(r.rows.slice(0, 3).map(x => x.fanTop)).size === 1 && new Set(r.rows.slice(0, 3).map(x => x.barBottom)).size === 1 && r.rows[3].fanTop === r.rows[4].fanTop && r.rows[3].barBottom === r.rows[4].barBottom), JSON.stringify([r.sub, r.rows.map(x => [x.fanTop, x.barBottom])]));
     await k.evaluate(() => closeDlg('dlgPoss'));
     // ---- all ten colours, in both themes: each differs from the others, the name can be read on its tile and the number on its badge
     for (const scheme of ['light', 'dark']) {
@@ -1411,7 +1419,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       pct: t.map(x => x.querySelector('.bq-h em').textContent.trim()), sf: [...t[0].querySelectorAll('.bq-fan .card')].map(c => c.getAttribute('aria-label').replace('Fehlt: ', '')).join(), note: b.querySelector('.po-bq').innerText.includes('geschätzt aus 40.000'), top: Math.round(b.querySelector('.bq-grid').getBoundingClientRect().top - b.getBoundingClientRect().top) }; return o; });
     await shot(k, 'v44-3-bouquet-preflop', false); await k.evaluate(() => closeDlg('dlgPoss'));
     T('before the flop: nine tiles from straight flush to high card, each with its fan (your queen and jack ringed in gold in every one), the numbers marked as estimates, and no list of fitting cards because no single card decides yet',
-      r.names === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card' && r.cls === 'kc8,kc7,kc6,kc5,kc4,kc3,kc2,kc1,kc0' && r.fans === '5,4,5,5,5,3,4,3,2' && r.mine === '2,1,2,2,2,1,2,2,2' && r.fits === 0 && r.eg >= 5 && r.pct.every(x => /^(≈|<) /.test(x)) && r.sf === 'Zehn Pik,Bube Pik,Dame Pik,König Pik,Ass Pik' && r.note && r.top < 330, JSON.stringify(r));
+      r.names === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card' && r.cls === 'kc8,kc7,kc6,kc5,kc4,kc3,kc2,kc1,kc0' && r.fans === '5,4,5,5,5,3,4,3,2' && r.mine === '2,1,2,2,2,1,2,2,2' && r.fits === 0 && r.eg >= 5 && r.pct.every(x => /^(≈|<) /.test(x)) && r.sf === 'Zehn Pik,Bube Pik,Dame Pik,König Pik,Ass Pik' && r.note && r.top < 440, JSON.stringify(r));
     // ---- Five Card Draw, four to a royal flush: the tile is gold and names the one card
     await scene(k, { variant: 'draw', hero: '2c Ah Kh Qh Jh', board: '', anyPhase: true }); await k.waitForTimeout(200);
     r = await k.evaluate(() => { window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('2c Ah Kh Qh Jh'); UI.discard = [0]; render(); document.querySelector('#dock .hposs').click(); const b = $('possBody'), t = [...b.querySelectorAll('.bq')], C = window.__c;
@@ -1453,8 +1461,8 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       await sw.context().close();
       T('five situations, both languages, every 16 px from 320 to 1440: the bouquet stays inside its sheet, every card inside its tile, no fan runs into the words above it, name and number never overlap; one, two, three or four tiles to a row', bad.length === 0 && looked === 2 * 5 * 71 && [1, 2, 3, 4].every(n => cols.has(n)), JSON.stringify({ looked, cols: [...cols].sort(), bad }));
     }
-    // ---- on a phone: the sign on the cards says what a tap does, and the bouquet stands two tiles to a row
-    for (const [w, h, lang, variant, hero, board, label, per] of [[390, 844, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 2], [360, 740, 'en', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Possible?', 2], [390, 844, 'de', 'omaha', 'Ah Kh Qd Jc', 'Th 9h 2c', 'Was ist möglich?', 2], [320, 640, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 1], [414, 896, 'en', 'draw', 'Ah Kh Qh Jh 3c', '', "What's possible?", 2]]) {
+    // ---- on a phone: the sign on the cards says what a tap does; the bouquet stands one tile to a row where the tiles carry their sums, and two to a row before the flop
+    for (const [w, h, lang, variant, hero, board, label, per] of [[390, 844, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 1], [360, 740, 'en', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Possible?', 1], [390, 844, 'de', 'omaha', 'Ah Kh Qd Jc', 'Th 9h 2c', 'Was ist möglich?', 1], [320, 640, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 1], [414, 896, 'en', 'draw', 'Ah Kh Qh Jh 3c', '', "What's possible?", 1], [390, 844, 'de', 'holdem', 'Qs Js', '', 'Was geht?', 2], [320, 640, 'en', 'holdem', 'Qs Js', '', 'Possible?', 1]]) {
       const ph = await open44(w, h); await scene(ph, { variant, hero, board, lang, anyPhase: variant === 'draw' }); await ph.waitForTimeout(300);
       r = await ph.evaluate(() => { const hand = document.querySelector('#dock .hand'), b = hand.querySelector('.hposs'), q = b.getBoundingClientRect(), hq = hand.getBoundingClientRect(), cards = [...hand.querySelectorAll('.card')].map(c => c.getBoundingClientRect()), C = window.__c, cs = getComputedStyle(b);
         const vis = [...b.querySelectorAll('span')].filter(s => getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().width > 2).map(s => s.textContent);
@@ -1469,6 +1477,410 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         && s2.open && s2.tiles >= 4 && s2.first === per && s2.out === 0 && s2.over <= 0 && s2.fw >= 30, JSON.stringify([r, s2]));
       if (w === 390 && variant === 'holdem') { await shot(ph, 'v44-4-phone-bouquet', false); await ph.evaluate(() => closeDlg('dlgPoss')); await shot(ph, 'v44-5-phone-sign', false); }
       await ph.context().close();
+    }
+  }
+  if (on('v45')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v45 ' + name + (detail ? ': ' + detail : '')); };
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    /* in the page: colours and their contrast, and the sheet's sums as they are written, each beside what the engine says about that hand */
+    const tools = `window.__c = (() => { const rgbOf = c => { const m = c.match(/-?[\\d.]+(?:e-?\\d+)?/g).map(Number); return /^color\\(/.test(c) ? m.slice(0, 3).map(x => x * 255) : m.slice(0, 3); };
+      const wl = c => { const [r, g, b] = rgbOf(c).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return { wc: (x, y) => { const a = wl(x), b = wl(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); } }; })();
+      window.__m = { sp: x => x.replace(/\\s+/g, ' ').trim(),
+        info() { const V = rulesOf(G.variant), D = oddsData(true); return V.board ? becomeData().info : drawBecome(G.players[0].cards, D.sel, D.od); },
+        sheet() {
+          const b = $('possBody'), sp = this.sp, V = rulesOf(G.variant), grid = b.querySelector('.bq-grid'), mk = b.querySelector('.mk'); if (!grid) return { tiles: [], none: true, text: sp(b.innerText) };
+          const info = this.info();
+          const tiles = [...grid.children].map((t, i) => { const mc = t.querySelector('.mc'), row = info.rows[i], tq = t.getBoundingClientRect();
+            return { name: t.querySelector('.bq-h b').textContent, pct: sp(t.querySelector('.bq-h em').textContent), p: row.p, now: row.now, m: headMath(info, row, V.deck),
+              head: mc ? sp(mc.querySelector('.mc-t').textContent) : null, term: mc && mc.querySelector('.mc-t dfn.term') ? mc.querySelector('.mc-t dfn.term').dataset.k : null, terms: mc ? mc.querySelectorAll('dfn.term').length : 0, both: !!mc && mc.classList.contains('both'),
+              rows: mc ? [...mc.querySelectorAll('.mc-r')].map(r => [...r.children].map(c => sp(c.textContent))) : [], notes: mc ? [...mc.querySelectorAll('.mc-n')].map(n => sp(n.textContent)) : [],
+              inside: !mc || [mc, ...mc.querySelectorAll('*')].every(e => { const q = e.getBoundingClientRect(); return q.left >= tq.left - 0.5 && q.right <= tq.right + 0.5 && q.bottom <= tq.bottom + 0.5; }),
+              lines: mc ? [...mc.querySelectorAll('.mc-r')].map(r => new Set([...r.children].map(c => Math.round(c.getBoundingClientRect().top))).size) : [],
+              sumLines: mc ? [...mc.querySelectorAll('.mc-f')].map(f => Math.round(f.getBoundingClientRect().height / parseFloat(getComputedStyle(f).lineHeight))) : [],
+              mcTop: mc ? Math.round(mc.getBoundingClientRect().top) : 0, x: Math.round(tq.left), y: Math.round(tq.top), w: Math.round(tq.width) }; });
+          const h = G.players[0];
+          return { tiles, calc: grid.classList.contains('calc'), unseen: info.unseen, up: info.up, toCome: info.toCome, deck: V.deck, own: h.cards.length, board: G.board.length, gone: (h.gone || []).length, over: b.scrollWidth - b.clientWidth,
+            key: mk ? { title: mk.querySelector('h4').childNodes[0].textContent, items: [...mk.querySelectorAll('li')].map(l => sp(l.textContent)), q: mk.querySelector('h4 .qm') ? mk.querySelector('h4 .qm').dataset.term : '', above: mk.getBoundingClientRect().bottom <= grid.getBoundingClientRect().top + 1,
+              terms: [...mk.querySelectorAll('dfn.term')].map(d => d.dataset.k + ':' + d.textContent).join(), inside: [mk, ...mk.querySelectorAll('*')].every(e => e.getBoundingClientRect().right <= b.getBoundingClientRect().left + b.clientWidth + 0.5) } : null };
+        } };`;
+    const open45 = async (w, h, scheme) => { const pg = await open(w, h, scheme); await pg.addScriptTag({ content: tools }); return pg; };
+    const sheet = async pg => { await pg.evaluate(async () => { closeDlg('dlgPoss'); openPoss(); for (let i = 0; i < 120 && !$('possBody').querySelector('.bq-grid, .po-lad, .c-off'); i++) await new Promise(q => setTimeout(q, 50)); }); return pg.evaluate(() => window.__m.sheet()); };
+    /* numbers as they are printed: "19,1 %" and "19.1%"; and the parts of a sum: "14 × 4 − 6 = 50 %" is { a: 14, f: 4, cut: 6, v: 50 } */
+    const N = s => parseFloat(String(s).replace(/[^\d.,]/g, '').replace(',', '.'));
+    const calc = s => { const m = String(s).match(/^([\d.,]+) × (\d+)(?: − (\d+))? [=≈] ([\d.,]+)\s?%$/); return m ? { a: N(m[1]), f: +m[2], cut: m[3] ? +m[3] : 0, v: N(m[4]) } : null; };
+    const near = (x, y, tol) => Math.abs(x - y) <= tol;
+    /* One tile against the engine. The numbers inside its sum are the counted ones, the sum is right as arithmetic, the exact figure beside it is
+       the exact one, and the note under it says what the difference to the tile's own number is. Returns what is wrong. */
+    const judge = (t, deck) => {
+      const bad = [], m = t.m, per = deck === 36 ? 3 : 2, ex = s => N(String(s).replace(/^\D+/, '')), pTol = t.p >= 0.00995 ? 0.051 : 0.0051;
+      if (!m) return t.head !== null ? ['a sum where the engine has none'] : bad;
+      if (t.head === null) return ['no sum'];
+      if (t.term !== 'g:head' || t.terms !== 1) bad.push('the heading alone points to the glossary: ' + t.term + ' ' + t.terms);
+      if (!t.inside) bad.push('the sum leaves its tile');
+      if (t.sumLines.some(n => n > 1)) bad.push('a sum breaks into two lines');
+      if (m.type === 'both') {
+        const c1 = t.rows[0] && calc(t.rows[0][1]), c2 = t.rows[1] && calc(t.rows[1][1]), z = t.rows[2] && t.rows[2][1].match(/^([\d.,]+)\s?% (?:von|of) ([\d.,]+)\s?% ≈ ([\d.,]+)\s?%$/);
+        if (!t.both || t.rows.length !== 3 || !c1 || !c2 || !z) return bad.concat('both cards, rows: ' + JSON.stringify(t.rows));
+        if (c1.a !== m.n1 || c1.f !== per || c1.cut || c1.v !== m.n1 * per || !new RegExp('(^|\\D)' + m.n1 + ' (von|of) ' + m.u + '$').test(t.rows[0][0])) bad.push('first step: ' + t.rows[0]);
+        if (!near(c2.a, m.n2r, 1e-9) || c2.f !== per || c2.cut || !near(c2.v, m.n2r * per, 1e-9) || Math.abs(m.n2r - m.n2) > 0.5001 || !new RegExp(' (von|of) ' + (m.u - 1) + '$').test(t.rows[1][0])) bad.push('second step: ' + t.rows[1]);
+        const pz = N(z[1]) * N(z[2]) / 100; if (N(z[1]) !== c1.v || N(z[2]) !== c2.v || !near(N(z[3]), pz, pz < 0.95 ? 0.0051 : 0.051)) bad.push('one chance of the other: ' + t.rows[2][1]);
+        if (!t.rows[2][2].endsWith(t.pct) || (!/</.test(t.pct) && !near(ex(t.rows[2][2]), m.exact * 100, pTol))) bad.push('exact: ' + t.rows[2][2] + ' against ' + t.pct);
+        if (t.notes.length) bad.push('a note where none belongs: ' + t.notes);
+        return bad;
+      }
+      const two = !!m.river, stay = m.type === 'stay', c1 = t.rows[0] && calc(t.rows[0][1]);
+      if (stay && m.n === 0) {                                      // no single card makes more of it; two that fit together still may, and then the tile has to say so
+        const pair = two && m.river.exact > 5e-7, z = (t.notes[t.notes.length - 1] || '').match(/100 − ([\d.,]+) = ([\d.,]+)\s?%/);
+        if (t.rows.length || t.notes.length !== (pair ? 2 : 1)) bad.push('no single card makes it more: ' + JSON.stringify([t.rows, t.notes]));
+        else if (pair && (!z || !near(N(z[1]) + N(z[2]), 100, 0.0011) || !near(N(z[1]), m.river.exact * 100, pTol) || N(z[2]) !== N(t.pct) || !t.notes[0].includes(z[1]))) bad.push('two cards together still make it more: ' + JSON.stringify([t.notes, t.pct, m.river.exact]));
+        else if (!pair && (z || !near(t.p, 1, 1e-9) || N(t.pct) !== 100)) bad.push('it stays for sure: ' + JSON.stringify([t.notes, t.pct, t.p]));
+        return bad;
+      }
+      if (t.both || t.rows.length !== (two ? 2 : 1) || !c1) return bad.concat('rows: ' + JSON.stringify(t.rows));
+      if (c1.a !== m.n || c1.f !== per || c1.cut || c1.v !== m.n * per) bad.push('next card: ' + t.rows[0][1]);
+      if (!near(ex(t.rows[0][2]), (stay && !two ? 1 - t.p : m.next.exact) * 100, 0.051)) bad.push('exact, next card: ' + t.rows[0][2]);
+      if (!new RegExp('(^|\\D)' + m.n + ' (von|of the) ' + m.u + '(\\D|$)').test(t.head)) bad.push('heading: ' + t.head);
+      if (two) {
+        const c2 = calc(t.rows[1][1]);
+        if (m.river.ok ? (!c2 || c2.a !== m.n || c2.f !== per * 2 || c2.cut !== m.river.cut || c2.v !== m.river.est || c2.v !== c2.a * c2.f - c2.cut || c2.v > 100) : (!!c2 || /\d/.test(t.rows[1][1]))) bad.push('both cards: ' + t.rows[1][1]);
+        if (!near(ex(t.rows[1][2]), m.river.exact * 100, 0.051)) bad.push('exact, by the river: ' + t.rows[1][2]);
+      }
+      if (stay) {
+        const z = (t.notes[t.notes.length - 1] || '').match(/100 − ([\d.,]+) = ([\d.,]+)\s?%/);
+        if (!z || !near(N(z[1]) + N(z[2]), 100, 0.0011) || !near(N(z[2]), t.p * 100, pTol) || N(z[2]) !== N(t.pct) || !near(ex(t.rows[t.rows.length - 1][2]), N(z[1]), 1e-9) || t.notes.length > 2) bad.push('what stays: ' + JSON.stringify([t.notes, t.rows, t.pct]));
+        const gap = two && m.river.ok ? m.river.exact * 100 - m.river.est : 0; if ((Math.abs(gap) >= 3) !== (t.notes.length === 2)) bad.push('the rule is ' + gap.toFixed(1) + ' points off, notes: ' + t.notes.length);
+      } else if (two) {
+        const less = m.end < m.river.exact - 0.015, more = m.end > m.river.exact + 0.015;
+        if (t.notes.length !== (less || more ? 1 : 0) || ((less || more) && !t.notes[0].includes(t.pct))) bad.push('note: ' + JSON.stringify(t.notes) + ' for ' + m.end + ' against ' + m.river.exact);
+      } else if (t.notes.length) bad.push('a note where none belongs: ' + t.notes);
+      return bad;
+    };
+    const all = (r, deck) => r.tiles.flatMap(t => judge(t, deck || 52).map(x => t.name + ': ' + x));
+    const tile = (r, name) => r.tiles.find(t => t.name === name) || { rows: [], notes: [], head: '' };
+    const J = x => JSON.stringify(x);
+    console.log('V4.5 the sum for your head, beside every chance');
+
+    // ---- the textbook case on the flop: four to a flush
+    let k = await open45(1440, 900), r, r2;
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(300);
+    r = await sheet(k); await shot(k, 'v45-1-sums-flop', false);
+    T('flop, four to a flush: above the bouquet a box says how the sums go, with the numbers of this moment: count the cards, × 2 for every card still to come (two, so × 4, less what lies above 8), and exactly: cards ÷ 47, because 52 − your 2 − 3 on the table',
+      r.key && r.key.title === 'So rechnest du das im Kopf' && r.key.q === 'head' && r.key.above && r.key.inside && r.key.terms === 'g:outs:Outs' && r.calc && r.unseen === 47 && r.toCome === 2
+      && J(r.key.items) === J(['Karten zählen: Wie viele Karten machen eine Hand fertig? Unter jedem Bild steht, welche. Bringen sie dich nach vorn, heißen sie Outs.',
+        '× 2 für jede Karte, die noch kommt: Jetzt kommen noch 2 (Turn und River), also × 4. Für den Turn allein × 2. Ab 9 Karten schätzt × 4 zu hoch: Zieh ab, was über 8 liegt.',
+        'Exakt (Dreisatz): passende Karten ÷ 47. So viele Karten siehst du nicht: 52 − deine 2 − 3 auf dem Tisch. 1 Karte ist also 1 von 47, gut 2 %: daher die × 2.']), J(r.key));
+    T('the flush tile: nine cards fit; the turn alone 9 × 2 = 18 % (exact 19,1 %), by the river 9 × 4 − 1 = 35 % (exact 35,0 %); no note, because a flush stays a flush',
+      tile(r, 'Flush').head === 'Im Kopf · 9 von 47 Karten passen' && J(tile(r, 'Flush').rows) === J([['Turn', '9 × 2 = 18 %', 'exakt 19,1 %'], ['bis River', '9 × 4 − 1 = 35 %', 'exakt 35,0 %']]) && tile(r, 'Flush').notes.length === 0 && tile(r, 'Flush').pct === '35,0 %', J(tile(r, 'Flush')));
+    T('the pair tile: fourteen cards fit, 14 × 4 − 6 = 50 % (exact 51,2 %), and the note says why the tile itself shows 33,3 %: often it becomes more',
+      tile(r, 'Ein Paar').head === 'Im Kopf · 14 von 47 Karten passen' && J(tile(r, 'Ein Paar').rows) === J([['Turn', '14 × 2 = 28 %', 'exakt 29,8 %'], ['bis River', '14 × 4 − 6 = 50 %', 'exakt 51,2 %']])
+      && J(tile(r, 'Ein Paar').notes) === J(['Oben steht 33,3 %: So oft bleibt es am Ende genau dabei. Oft wird noch mehr daraus.']), J(tile(r, 'Ein Paar')));
+    T('the hand you hold: 23 cards make more of it, 23 × 4 − 15 = 77 % (exact 76,7 %), so it stays as it is in 100 − 76,7 = 23,3 %, which is the tile\'s own number',
+      tile(r, 'High Card').head === 'Im Kopf · 23 von 47 Karten machen mehr daraus' && J(tile(r, 'High Card').rows) === J([['Turn', '23 × 2 = 46 %', 'exakt 48,9 %'], ['bis River', '23 × 4 − 15 = 77 %', 'exakt 76,7 %']])
+      && J(tile(r, 'High Card').notes) === J(['Es bleibt dabei: 100 − 76,7 = 23,3 %.']) && tile(r, 'High Card').pct === '23,3 %' && r.up === 23, J(tile(r, 'High Card')));
+    T('hands that need both cards: first 14 cards fit (28 %), then about 2 (4 %) or about 11 (22 %), and one chance of the other: 28 % of 4 % ≈ 1,1 % (exact 1,2 %), 28 % of 22 % ≈ 6,2 % (exact 7,2 %)',
+      tile(r, 'Drilling').head === 'Im Kopf · beide Karten müssen passen' && J(tile(r, 'Drilling').rows) === J([['erst 14 von 47', '14 × 2 = 28 %'], ['dann etwa 2 von 46', '2 × 2 = 4 %'], ['beide', '28 % von 4 % ≈ 1,1 %', 'exakt 1,2 %']])
+      && J(tile(r, 'Zwei Paare').rows) === J([['erst 14 von 47', '14 × 2 = 28 %'], ['dann etwa 11 von 46', '11 × 2 = 22 %'], ['beide', '28 % von 22 % ≈ 6,2 %', 'exakt 7,2 %']]), J([tile(r, 'Drilling'), tile(r, 'Zwei Paare')]));
+    T('every tile carries its sum, the numbers in it are the engine\'s, each sum is right as arithmetic and stands on one line inside its tile; label, sum and exact figure share a line here; the sums of a row start at one height',
+      r.tiles.length === 5 && all(r).length === 0 && r.over <= 0 && r.tiles.every(t => t.lines.every(n => n === 1)) && r.tiles.slice(0, 3).every(t => t.mcTop === r.tiles[0].mcTop && t.y === r.tiles[0].y) && r.tiles[3].mcTop === r.tiles[4].mcTop, J([all(r), r.tiles.map(t => [t.name, t.lines, t.mcTop, t.y])]));
+    // the heading is a key term: a click explains it, and "more" leads to the glossary; the question mark in the box does the same
+    await k.click('#possBody .bq .mc-t dfn.term >> nth=0'); await k.waitForTimeout(250);
+    r2 = await k.evaluate(() => { const t = document.getElementById('gtip'), o = { open: !!t && !t.hidden, title: t ? t.querySelector('#gtipT').textContent : '', d: t ? t.querySelector('.gtip-d').textContent : '' }; if (t) t.querySelector('.gtip-more').click(); return o; });
+    await k.waitForTimeout(250);
+    Object.assign(r2, await k.evaluate(() => { const e = document.getElementById('g-head'), o = { ref: $('dlgRef').open, tab: UI.refTab, hit: !!e && e.classList.contains('hit'), dt: e ? e.querySelector('dt').textContent : '', len: e ? e.querySelector('dd').textContent.length : 0 }; closeDlg('dlgRef'); return o; }));
+    await k.evaluate(() => { closeDlg('dlgPoss'); openPoss(); }); await k.waitForTimeout(150); await k.click('#possBody .mk h4 .qm'); await k.waitForTimeout(250);
+    r2.q = await k.evaluate(() => { const t = document.getElementById('gtip'), ok = !!t && !t.hidden && t.querySelector('#gtipT').textContent === 'Im Kopf rechnen'; tipClose(); return ok; });
+    T('"Im Kopf" is a key term: a click on it shows what it means in three sentences (your outs, the cards still to come, the cards you cannot see; × 2 a card; the rule of three), "more" opens the glossary at that entry; the question mark in the box shows the same explanation',
+      r2.open && r2.title === 'Im Kopf rechnen' && /^Drei Zahlen brauchst du: deine Outs, die Karten, die noch kommen, und die Karten, die du nicht siehst\. Faustregel: Outs × 2 für jede Karte, die noch kommt, in Short Deck × 3\. Exakt \(Dreisatz\): Outs ÷ unbekannte Karten\.$/.test(r2.d)
+      && r2.ref && r2.tab === 'gloss' && r2.hit && r2.dt === 'Im Kopf rechnen' && r2.len > 700 && r2.q, J(r2));
+
+    // ---- the coach beside the table: one line a hand, the table with the rule written out, the chance to win with your yardstick
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(600);
+    r = await k.evaluate(() => { const sp = window.__m.sp, c = $('coachBody'), rows = [...c.querySelectorAll('.bc > li')].map(li => [li.querySelector('.bc-h b').textContent, li.querySelector('.bc-m') ? sp(li.querySelector('.bc-m').textContent) : null]);
+      const hit = [...c.querySelectorAll('table.odds tr')].map(x => sp(x.innerText)), sec = [...c.querySelectorAll('.c-sec')], eqS = sec.find(x => x.querySelector('.eq')), hitS = sec.find(x => x.querySelector('table.odds'));
+      const nOpp = heroOpp(), eq = heroNumbers(true).eq, dock = document.querySelector('#dockInfo .o-w small'), t = document.querySelector('#dockInfo .o-t');
+      return { rows, hit, hitNote: hitS ? sp(hitS.querySelector('.c-small').textContent) : '', intro: sp(c.querySelector('.become .c-what').textContent), eq: eqS ? sp(eqS.querySelector('.mc-p').textContent) : '', eqSmall: eqS ? sp(eqS.querySelector('.mc-p + .c-small').textContent) : '', eqTerm: eqS && eqS.querySelector('.mc-p dfn.term') ? eqS.querySelector('.mc-p dfn.term').dataset.k : '',
+        players: nOpp + 1, fair: Math.round(100 / (nOpp + 1)), eqPct: Math.round(eq * 100), times: num(eq / (1 / (nOpp + 1)), 1), rel: eq >= (1 / (nOpp + 1)) * 1.15 ? 1 : eq <= (1 / (nOpp + 1)) * 0.85 ? -1 : 0, dock: dock ? sp(dock.textContent) : '', dockRows: [...t.tBodies[0].rows].map(x => [...x.cells].map(y => sp(y.innerText))),
+        why: sp($('dockWhy').textContent), over: document.documentElement.scrollWidth - innerWidth }; });
+    T('the coach\'s list: under every hand one line with the same sum (by the river, since two cards come), the exact figure, and in a word why the tile\'s number differs',
+      J(r.rows) === J([['Flush', 'Im Kopf 9 × 4 − 1 ≈ 35 % (exakt 35,0 %)'], ['Drilling', 'Im Kopf 28 % von 4 % ≈ 1,1 % (exakt 1,2 %)'], ['Zwei Paare', 'Im Kopf 28 % von 22 % ≈ 6,2 % (exakt 7,2 %)'], ['Ein Paar', 'Im Kopf 14 × 4 − 6 ≈ 50 % (exakt 51,2 %; oft wird mehr daraus)'], ['High Card', 'Im Kopf mehr daraus: 23 × 4 − 15 ≈ 77 % (exakt 76,7 %)']])
+      && /darunter, wie du es im Kopf rechnest\./.test(r.intro), J([r.rows, r.intro]));
+    T('the coach\'s table of the chance to hit and the plate beside your cards write the rule the same way: 9 × 2 = 18 %, and for both cards 9 × 4 − 1 = 35 %; the coach says where the 1 comes from (9 − 8)',
+      r.hit.some(x => /^Nächste Karte \(Turn, die 4\. offene\) 9 × 2 = 18 % 19,1 % 9 ÷ 47$/.test(x)) && r.hit.some(x => /^Bis zum River, mit beiden Karten 9 × 4 − 1 = 35 % 35,0 % 1 − 38\/47 × 37\/46$/.test(x))
+      && /^Ab 9 Outs schätzt × 4 zu hoch\. Zieh ab, was über 8 liegt: hier 9 − 8 = 1\. × 4 gilt nur, wenn du beide Karten ohne weiteren Einsatz siehst\./.test(r.hitNote)
+      && J(r.dockRows.filter(x => x.length === 4)) === J([['Nächste Karte', '9 × 2 = 18 %', '19,1 %', '1 von 5'], ['Bis zum River', '9 × 4 − 1 = 35 %', '35,0 %', '1 von 3']]) && /1 Out = 1 von 47 unbekannten Karten ≈ 2 %, bei 2 Karten × 4\. Exakt je Karte: 9 ÷ 47\.$/.test(r.why) && r.over <= 0, J([r.hit, r.hitNote, r.dockRows, r.why]));
+    const eqWant = o => `Im Kopf Noch ${o.players} Spieler sind dabei: 100 ÷ ${o.players} = ${o.fair} %. So oft gewinnt jeder, wenn alle gleich gute Karten haben. Du liegst bei ${o.eqPct} %${o.rel > 0 ? `, das ist das ${o.times}-Fache` : o.rel < 0 ? ', das ist weniger' : ', also etwa im Schnitt'}.`;
+    T('the chance to win: no sum exists for it, and the coach says so; what you do have in your head stands there with its numbers: 100 ÷ players still in, where you stand against that, and the part you can reckon yourself, your chance to hit',
+      r.eq === eqWant(r) + ' Selbst rechnen kannst du deine Trefferchance: 9 × 4 − 1 = 35 % bis zum River, exakt 35,0 %.' && /^Die Gewinnchance selbst rechnet am Tisch niemand aus: Sie hängt von den Karten der anderen ab\. Der Trainer spielt die Hand dafür viele Male gegen zufällige Gegnerkarten durch\./.test(r.eqSmall)
+      && r.eqTerm === 'g:head' && (r.dock === '' || r.dock === `Schnitt: 100 ÷ ${r.players} = ${r.fair} %`), J([r.eq, eqWant(r), r.eqSmall, r.dock]));
+    // the same block in the sheet
+    r2 = await sheet(k); r2 = await k.evaluate(() => { const s = [...$('possBody').querySelectorAll('.po-sec')].find(x => x.querySelector('.eq')); return s ? window.__m.sp(s.querySelector('.mc-p').textContent) : ''; });
+    T('the sheet says the same under "Und gewinnst du damit?"', r2 === r.eq, r2);
+    await k.evaluate(() => closeDlg('dlgPoss'));
+
+    // ---- the price of a call, in your head
+    let found = false; for (let i = 0; i < 80 && !found; i++) { await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); found = await k.evaluate(() => G.phase === 'betting' && legal(G, 0).toCall > 0); }
+    await k.waitForTimeout(500);
+    r = await k.evaluate(() => { const sp = window.__m.sp, s = [...$('coachBody').querySelectorAll('.c-sec')].find(x => x.querySelector('.need')), pot = potTotal(G), call = legal(G, 0).toCall, need = Math.round(call / (pot + call) * 100), q = pot / call;
+      const rs = num(q, Math.abs(q - Math.round(q)) < 0.05 ? 0 : 1), n1 = x => num(x, x % 1 ? 1 : 0);
+      return { found: !!s, text: s ? sp(s.querySelector('.mc-p').textContent) : '', need: s ? sp(s.querySelector('.need').textContent) : '', pot, call, exact: call / (pot + call),
+        want: sp(`Im Kopf Im Pot liegt das ${rs}-Fache deines Einsatzes (${eur(pot)} ÷ ${eur(call)}). 1 ÷ (${rs} + 1) ≈ ${need} %. So viele Outs brauchst du dafür: ${need} ÷ 2 ≈ ${n1(need / 2)} für die nächste Karte` + (need <= 32 ? `, ${need} ÷ 4 ≈ ${n1(need / 4)} für beide Karten, wenn du am Turn nicht noch einmal zahlen musst.` : '.')),
+        rsNum: q, lines: [...s.querySelectorAll('.mc-p .nw')].every(e => new Set([...e.getClientRects()].map(x => Math.round(x.top))).size === 1) }; });
+    T('pot odds: beside the exact price stands the sum for your head (the pot holds so many times your call, so 1 ÷ (that + 1)), and how many outs that price asks for: the price ÷ 2 for the next card, ÷ 4 for both; no sum is torn apart by a line break',
+      found && r.found && r.text === r.want && near(1 / (r.rsNum + 1), r.exact, 1e-9) && r.lines, J(r));
+    // a made hand has no outs to count: the price is still reckoned, the outs are not asked for
+    found = false; for (let i = 0; i < 80 && !found; i++) { await scene(k, { variant: 'holdem', hero: '7s 7d', board: '7h 7c Ks 2d' }); found = await k.evaluate(() => G.phase === 'betting' && legal(G, 0).toCall > 0); }
+    await k.waitForTimeout(400);
+    r = await k.evaluate(() => { const s = [...$('coachBody').querySelectorAll('.c-sec')].find(x => x.querySelector('.need')), e = [...$('coachBody').querySelectorAll('.c-sec')].find(x => x.querySelector('.eq')); return { pot: s ? window.__m.sp(s.querySelector('.mc-p').textContent) : '', eq: e ? window.__m.sp(e.querySelector('.mc-p').textContent) : '', outs: analyzeOuts('holdem', G.players[0].cards, G.board).total }; });
+    T('four of a kind on the turn: nothing to hit, so neither the price nor the chance to win talks about outs; both keep their sums (1 ÷ (r + 1), and 100 ÷ players)',
+      found && r.outs === 0 && /^Im Kopf Im Pot liegt das [\d,]+-Fache deines Einsatzes \(.+ ÷ .+\)\. 1 ÷ \([\d,]+ \+ 1\) ≈ \d+ %\.$/.test(r.pot) && /^Im Kopf Noch \d Spieler sind dabei: 100 ÷ \d = \d+ %\..*Du liegst bei \d+ %[^.]*\.$/.test(r.eq) && !/Outs|Trefferchance/.test(r.pot + r.eq), J(r));
+
+    // ---- the turn: one card to come, so × 2, and 46 unknown cards
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c 3d' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('turn: the box says one card is still to come, so × 2, and divides by 46 (52 − your 2 − 4 on the table); every tile has one row, for the river; nothing is taken off and no note explains a difference, because with one card the sum is the tile\'s own number',
+      r.unseen === 46 && r.toCome === 1 && r.key.items[1] === '× 2 für jede Karte, die noch kommt: Jetzt kommt noch 1 (der River), also × 2.' && r.key.items[2] === 'Exakt (Dreisatz): passende Karten ÷ 46. So viele Karten siehst du nicht: 52 − deine 2 − 4 auf dem Tisch. 1 Karte ist also 1 von 46, gut 2 %: daher die × 2.'
+      && J(tile(r, 'Flush').rows) === J([['River', '9 × 2 = 18 %', 'exakt 19,6 %']]) && tile(r, 'Flush').pct === '19,6 %' && J(tile(r, 'Ein Paar').rows) === J([['River', '16 × 2 = 32 %', 'exakt 34,8 %']]) && tile(r, 'Ein Paar').notes.length === 0
+      && tile(r, 'High Card').head === 'Im Kopf · 25 von 46 Karten machen mehr daraus' && J(tile(r, 'High Card').rows) === J([['River', '25 × 2 = 50 %', 'exakt 54,3 %']]) && J(tile(r, 'High Card').notes) === J(['Es bleibt dabei: 100 − 54,3 = 45,7 %.']) && all(r).length === 0, J([r.key.items, r.tiles.map(t => [t.name, t.rows, t.notes]), all(r)]));
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(500);
+    r = await k.evaluate(() => [...$('coachBody').querySelectorAll('.bc > li')].map(li => window.__m.sp(li.querySelector('.bc-m').textContent)));
+    T('turn, the coach\'s list: the sum for the last card', J(r) === J(['Im Kopf 9 × 2 ≈ 18 % (exakt 19,6 %)', 'Im Kopf 16 × 2 ≈ 32 % (exakt 34,8 %)', 'Im Kopf mehr daraus: 25 × 2 ≈ 50 % (exakt 54,3 %)']), J(r));
+
+    // ---- top pair: ways over two cards add to what the rule counts, and the tiles say so
+    await scene(k, { variant: 'holdem', hero: 'Ks Qd', board: 'Kh 9c 4s' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('top pair on the flop: 11 cards make more at once (11 × 4 − 3 = 41 %), but it becomes more in 48,2 %, and the tile says why: ways that need both cards; two pair is reached by 9 cards (35 %), ends as two pair in 37,5 %, and that note points the other way',
+      tile(r, 'Ein Paar').head === 'Im Kopf · 11 von 47 Karten machen mehr daraus' && J(tile(r, 'Ein Paar').rows) === J([['Turn', '11 × 2 = 22 %', 'exakt 23,4 %'], ['bis River', '11 × 4 − 3 = 41 %', 'exakt 48,2 %']])
+      && J(tile(r, 'Ein Paar').notes) === J(['Mehr als die Regel sagt: Dazu kommen Wege, für die beide Karten passen müssen.', 'Es bleibt dabei: 100 − 48,2 = 51,8 %.'])
+      && J(tile(r, 'Zwei Paare').notes) === J(['Oben steht 37,5 %: Es geht auch mit zwei Karten, die erst zusammen passen.']) && J(tile(r, 'Drilling').rows) === J([['Turn', '2 × 2 = 4 %', 'exakt 4,3 %'], ['bis River', '2 × 4 = 8 %', 'exakt 8,4 %']])
+      && tile(r, 'Drilling').head === 'Im Kopf · 2 von 47 Karten passen' && J(tile(r, 'Vierling').rows) === J([['erst 2 von 47', '2 × 2 = 4 %'], ['dann 1 von 46', '1 × 2 = 2 %'], ['beide', '4 % von 2 % ≈ 0,08 %', 'exakt 0,09 %']]) && all(r).length === 0, J([r.tiles.map(t => [t.name, t.head, t.rows, t.notes]), all(r)]));
+    await k.evaluate(() => closeDlg('dlgPoss'));
+
+    // ---- a made straight with three spades: no single card makes more of it, but two spades together do, and the page must not say "it stays"
+    await scene(k, { variant: 'holdem', hero: 'As Ks', board: 'Qs Jh Td' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(500);
+    r2 = await k.evaluate(() => [...$('coachBody').querySelectorAll('.bc > li')].map(li => [li.querySelector('.bc-h b').textContent, window.__m.sp(li.querySelector('.bc-m').textContent)]));
+    T('a straight on the flop with three spades: no single card makes more of it, yet it stays a straight only in 95,8 %, because two spades together make a flush; the tile says exactly that (4,2 %, and 100 − 4,2 = 95,8 %) and points to the hands before it for the sum; the coach\'s line does too',
+      tile(r, 'Straße').head === 'Im Kopf · keine einzelne Karte macht mehr daraus' && tile(r, 'Straße').rows.length === 0 && tile(r, 'Straße').pct === '95,8 %'
+      && J(tile(r, 'Straße').notes) === J(['Mehr wird es nur, wenn Turn und River beide passen: exakt 4,2 %. Die Rechnung dafür steht bei den Händen davor.', 'Es bleibt dabei: 100 − 4,2 = 95,8 %.'])
+      && J(tile(r, 'Flush').rows) === J([['erst 10 von 47', '10 × 2 = 20 %'], ['dann etwa 9 von 46', '9 × 2 = 18 %'], ['beide', '20 % von 18 % ≈ 3,6 %', 'exakt 4,1 %']]) && all(r).length === 0      // "etwa 9": one pair of spades, jack and ten, makes the royal flush instead
+      && J(r2[r2.length - 1]) === J(['Straße', 'Im Kopf mehr nur, wenn beide Karten passen (exakt 4,2 %)']), J([r.tiles.map(t => [t.name, t.pct, t.head, t.rows, t.notes]), all(r), r2]));
+    await scene(k, { variant: 'holdem', hero: 'As Ks', board: 'Qs Jh Td 2c' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(400);
+    r2 = await k.evaluate(() => [...$('coachBody').querySelectorAll('.bc > li')].map(li => [li.querySelector('.bc-h b').textContent, window.__m.sp(li.querySelector('.bc-m').textContent)]));
+    T('the same hand on the turn: one spade is no longer enough, nothing can make more of it, and only now the page says that it stays',
+      r.tiles.length === 1 && tile(r, 'Straße').head === 'Im Kopf · keine Karte macht mehr daraus' && tile(r, 'Straße').rows.length === 0 && J(tile(r, 'Straße').notes) === J(['Es bleibt dabei.']) && tile(r, 'Straße').pct === '100,0 %' && all(r).length === 0
+      && J(r2) === J([['Straße', 'Im Kopf Es bleibt dabei.']]), J([r.tiles.map(t => [t.name, t.pct, t.head, t.rows, t.notes]), all(r), r2]));
+    // ---- before the flop: nothing to count yet, and the box says what can be reckoned already
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: '' }); await k.waitForTimeout(300);
+    r = await sheet(k); await shot(k, 'v45-2-sums-preflop', false);
+    T('before the flop: no tile carries a sum and the box says why (five cards to come, the numbers are played out, not reckoned); it gives the one sum that exists already, a pair on the flop: 6 cards (3 aces and 3 nines), three cards × 2 = × 6, 36 % against exact 32,4 %',
+      !r.calc && r.tiles.length === 9 && r.tiles.every(t => t.head === null && t.m === null) && r.key && r.key.above && J(r.key.items) === J(['Vor dem Flop gibt es noch nichts zu zählen. Fünf Karten kommen noch: Das sind zu viele Wege für eine Faustregel. Die Zahlen hier stammen aus vielen durchgespielten Boards, nicht aus einer Rechnung.',
+        'Was du jetzt schon rechnen kannst: Triffst du am Flop ein Paar? 6 Karten passen (3 Asse und 3 Neunen). Der Flop bringt 3 Karten, also 3 × 2 = × 6: 6 × 6 = 36 %, exakt 32,4 %.', 'Ab dem Flop steht unter jeder Hand, wie du sie im Kopf rechnest.']), J([r.calc, r.key, r.tiles.map(t => t.head)]));
+    await scene(k, { variant: 'holdem', hero: '8s 8d', board: '' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('a pair in your hand before the flop: the sum is for three of a kind on the flop, 2 cards (2 eights), 2 × 6 = 12 % against exact 11,8 %', r.key.items[1] === 'Was du jetzt schon rechnen kannst: Wird dein Paar am Flop zum Drilling? 2 Karten passen (2 Achten). Der Flop bringt 3 Karten, also 3 × 2 = × 6: 2 × 6 = 12 %, exakt 11,8 %.' && !r.calc, J(r.key.items));
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(400);
+    r = await k.evaluate(() => ({ lines: $('coachBody').querySelectorAll('.bc-m').length, rows: $('coachBody').querySelectorAll('.bc > li').length }));
+    T('before the flop the coach\'s list has no such lines either', r.rows >= 8 && r.lines === 0, J(r));
+
+    // ---- English
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', lang: 'en' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('English: the box, the tiles and their notes',
+      r.key.title === 'How to work it out in your head' && r.key.terms === 'g:outs:outs' && J(r.key.items) === J(['Count the cards: how many cards complete a hand? Under every picture you see which. If they put you ahead, they are called outs.',
+        '× 2 for every card still to come: 2 are still to come (turn and river), so × 4. For the turn alone × 2. From 9 cards on × 4 runs high: take off what lies above 8.', 'Exact (rule of three): fitting cards ÷ 47. That is how many cards you cannot see: 52 − your 2 − 3 on the table. So 1 card is 1 in 47, a good 2%: hence the × 2.'])
+      && tile(r, 'Flush').head === 'In your head · 9 of the 47 cards fit' && J(tile(r, 'Flush').rows) === J([['Turn', '9 × 2 = 18%', 'exact 19.1%'], ['by river', '9 × 4 − 1 = 35%', 'exact 35.0%']])
+      && J(tile(r, 'One pair').notes) === J(['The 33.3% above is how often it ends as exactly this. Often it becomes more.']) && tile(r, 'High card').head === 'In your head · 23 of the 47 cards make it more' && J(tile(r, 'High card').notes) === J(['It stays as it is: 100 − 76.7 = 23.3%.'])
+      && J(tile(r, 'Three of a kind').rows) === J([['first 14 of 47', '14 × 2 = 28%'], ['then about 2 of 46', '2 × 2 = 4%'], ['both', '28% of 4% ≈ 1.1%', 'exact 1.2%']]) && all(r).length === 0, J([r.key, r.tiles.map(t => [t.name, t.head, t.rows, t.notes]), all(r)]));
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(500);
+    r = await k.evaluate(() => { const sp = window.__m.sp, c = $('coachBody'), e = [...c.querySelectorAll('.c-sec')].find(x => x.querySelector('.eq')); return { rows: [...c.querySelectorAll('.bc > li')].map(li => sp(li.querySelector('.bc-m').textContent)), eq: sp(e.querySelector('.mc-p').textContent), small: sp(e.querySelector('.mc-p + .c-small').textContent), dock: [...document.querySelector('#dockInfo .o-t').tBodies[0].rows].map(x => sp(x.innerText)) }; });
+    T('English: the coach\'s lines, the plate and the chance to win',
+      J(r.rows) === J(['In your head 9 × 4 − 1 ≈ 35% (exact 35.0%)', 'In your head 28% of 4% ≈ 1.1% (exact 1.2%)', 'In your head 28% of 22% ≈ 6.2% (exact 7.2%)', 'In your head 14 × 4 − 6 ≈ 50% (exact 51.2%; often it becomes more)', 'In your head more: 23 × 4 − 15 ≈ 77% (exact 76.7%)'])
+      && /^In your head \d players are still in: 100 ÷ \d = \d+%\. That is how often each of them wins when all hold equally good cards\. You are at \d+%(, [\d.]+ times that|, which is less|, about average)\. What you can reckon yourself is your chance to hit: 9 × 4 − 1 = 35% by the river, exact 35\.0%\.$/.test(r.eq)
+      && /^Nobody works out the chance to win itself at the table/.test(r.small) && r.dock.some(x => /^By the river 9 × 4 − 1 = 35% 35\.0% 1 in 3$/.test(x)), J(r));
+    await k.evaluate(() => setLang('de'));
+
+    // ---- short deck: every out is worth 3 %, and with 36 cards the rule for both cards is corrected differently
+    await scene(k, { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('short deck on the flop: × 3 a card and × 6 for both, 31 unknown cards (36 − 2 − 3); from 8 cards on twice what lies above 7 is taken off (14 × 6 − 14 = 70 %, exact 70,8 %); with 22 cards the rule for both cards is no use, and the tile says so instead of writing a number over 100',
+      r.unseen === 31 && r.key.items[1] === '× 3 für jede Karte, die noch kommt: Jetzt kommen noch 2 (Turn und River), also × 6. Für den Turn allein × 3. Ab 8 Karten schätzt × 6 zu hoch: Zieh das Doppelte dessen ab, was über 7 liegt.'
+      && r.key.items[2] === 'Exakt (Dreisatz): passende Karten ÷ 31. So viele Karten siehst du nicht: 36 − deine 2 − 3 auf dem Tisch. 1 Karte ist also 1 von 31, gut 3 %: daher die × 3.'
+      && J(tile(r, 'Flush').rows) === J([['Turn', '5 × 3 = 15 %', 'exakt 16,1 %'], ['bis River', '5 × 6 = 30 %', 'exakt 30,1 %']]) && J(tile(r, 'Ein Paar').rows) === J([['Turn', '14 × 3 = 42 %', 'exakt 45,2 %'], ['bis River', '14 × 6 − 14 = 70 %', 'exakt 70,8 %']])
+      && J(tile(r, 'High Card').rows) === J([['Turn', '22 × 3 = 66 %', 'exakt 71,0 %'], ['bis River', 'zu viele Karten für die Regel', 'exakt 96,1 %']]) && J(tile(r, 'High Card').notes) === J(['Es bleibt dabei: 100 − 96,1 = 3,9 %.'])
+      && J(tile(r, 'Straight Flush').rows) === J([['erst 2 von 31', '2 × 3 = 6 %'], ['dann 1 von 30', '1 × 3 = 3 %'], ['beide', '6 % von 3 % ≈ 0,18 %', 'exakt 0,22 %']]) && all(r, 36).length === 0, J([r.key.items, r.tiles.map(t => [t.name, t.rows, t.notes]), all(r, 36)]));
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(500);
+    r = await k.evaluate(() => { const sp = window.__m.sp, c = $('coachBody'), h = [...c.querySelectorAll('.c-sec')].find(x => x.querySelector('table.odds')); return { hit: [...h.querySelectorAll('table.odds tr')].map(x => sp(x.innerText)), note: sp(h.querySelector('.c-small').textContent), last: sp([...c.querySelectorAll('.bc > li')].pop().querySelector('.bc-m').textContent), dock: [...document.querySelector('#dockInfo .o-t').tBodies[0].rows].map(x => sp(x.innerText)) }; });
+    T('short deck, the coach and the plate: 8 outs (five hearts, three sixes), 8 × 3 = 24 %, and for both cards 8 × 6 − 2 = 46 % against exact 45,6 %; the coach says where the 2 comes from; the hand you hold shows the next card only, since the rule for both is no use',
+      r.hit.some(x => /8 × 3 = 24 % 25,8 %/.test(x)) && r.hit.some(x => /8 × 6 − 2 = 46 % 45,6 %/.test(x)) && /^Ab 8 Outs schätzt × 6 zu hoch\. Zieh das Doppelte dessen ab, was über 7 liegt: hier 2 × \(8 − 7\) = 2\./.test(r.note)
+      && r.last === 'Im Kopf Turn, mehr daraus: 22 × 3 ≈ 66 % (exakt 71,0 %)' && r.dock.some(x => /^Bis zum River 8 × 6 − 2 = 46 % 45,6 %/.test(x)), J(r));
+
+    // ---- other games: the cards you cannot see are counted as they are
+    await scene(k, { variant: 'omaha', hero: 'Ah Kh Qd Jc', board: 'Th 9h 2c' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('Omaha on the flop: 45 unknown cards (52 − your 4 − 3 on the table), and every sum is the engine\'s', r.unseen === 45 && /passende Karten ÷ 45\. So viele Karten siehst du nicht: 52 − deine 4 − 3 auf dem Tisch\. 1 Karte ist also 1 von 45, gut 2 %: daher die × 2\./.test(r.key.items[2]) && r.calc && r.tiles.length >= 5 && all(r).length === 0, J([r.key.items[2], all(r), r.tiles.map(t => [t.name, t.rows])]));
+    await k.evaluate(() => closeDlg('dlgPoss'));
+    await k.evaluate(() => { setLang('de'); SET.variant = 'pineapple'; SET.n = 6; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 3 && G.phase === 'betting' && G.players[0].cards.length === 3); heroNumbers(true); });
+    r = await sheet(k);
+    r2 = await k.evaluate(() => { closeDlg('dlgPoss'); window.__t.toHero(() => G.board.length === 4 && G.phase === 'betting' && (G.players[0].gone || []).length === 1); return null; }); r2 = await sheet(k);
+    T('Crazy Pineapple: before the discard you see your 3 cards and the flop (52 − 3 − 3 = 46); after it the card you threw away is still a card you know (52 − your 2 − 4 on the table − 1 thrown away = 45)',
+      r.unseen === 46 && r.own === 3 && /÷ 46\. So viele Karten siehst du nicht: 52 − deine 3 − 3 auf dem Tisch\./.test(r.key.items[2]) && all(r).length === 0
+      && r2.unseen === 45 && r2.own === 2 && r2.gone === 1 && /÷ 45\. So viele Karten siehst du nicht: 52 − deine 2 − 4 auf dem Tisch − 1 weggeworfene\./.test(r2.key.items[2]) && all(r2).length === 0, J([r.key.items[2], r2.key.items[2], all(r), all(r2)]));
+    await k.evaluate(() => closeDlg('dlgPoss'));
+
+    // ---- Five Card Draw: a sum for one new card, none for several, and both are said
+    await scene(k, { variant: 'draw', hero: 'Ah 9h Kh 7h 2c', board: '', anyPhase: true, n: 5 }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    T('Five Card Draw, one card swapped: × 2 for the one new card, 47 unknown cards (52 − your 5); the rows are labelled "neue Karte"; flush 9 × 2 = 18 % (exact 19,1 %), and the hand you keep stays in 100 − 44,7 = 55,3 %',
+      r.calc && r.unseen === 47 && J(r.key.items) === J(['Karten zählen: Wie viele Karten machen eine Hand fertig? Unter jedem Bild steht, welche. Bringen sie dich nach vorn, heißen sie Outs.', '× 2 für die eine neue Karte: Du tauschst 1 Karte, also passende Karten × 2.', 'Exakt (Dreisatz): passende Karten ÷ 47. So viele Karten siehst du nicht: 52 − deine 5. 1 Karte ist also 1 von 47, gut 2 %: daher die × 2.'])
+      && J(tile(r, 'Flush').rows) === J([['neue Karte', '9 × 2 = 18 %', 'exakt 19,1 %']]) && J(tile(r, 'Ein Paar').rows) === J([['neue Karte', '12 × 2 = 24 %', 'exakt 25,5 %']]) && tile(r, 'High Card').head === 'Im Kopf · 21 von 47 Karten machen mehr daraus'
+      && J(tile(r, 'High Card').rows) === J([['neue Karte', '21 × 2 = 42 %', 'exakt 44,7 %']]) && J(tile(r, 'High Card').notes) === J(['Es bleibt dabei: 100 − 44,7 = 55,3 %.']) && all(r).length === 0, J([r.key, r.tiles.map(t => [t.name, t.rows, t.notes]), all(r)]));
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(400);
+    r = await k.evaluate(() => { const sp = window.__m.sp, c = $('coachBody'), t = c.querySelector('table.dist'), e = [...c.querySelectorAll('.c-sec')].find(x => x.querySelector('.eq')); return { rows: [...t.rows].map(x => [...x.cells].map(y => sp(y.textContent))), note: sp(t.parentElement.querySelector('.c-note').textContent), eq: e ? sp(e.querySelector('.mc-p').textContent) : '', wide: t.scrollWidth > t.parentElement.clientWidth }; });
+    T('Five Card Draw, the coach: beside the exact chance of every hand stands the sum for your head (9 × 2 ≈ 18 %; for what you keep 100 − 21 × 2 ≈ 58 %), the note says where the 47 comes from, and the chance to win names the part you can reckon',
+      J(r.rows) === J([['', 'Exakt', 'Im Kopf'], ['Flush', '19,1 %', '9 × 2 ≈ 18 %'], ['Paar', '25,5 %', '12 × 2 ≈ 24 %'], ['High Card', '55,3 %', '100 − 21 × 2 ≈ 58 %'], ['Verbesserung insgesamt', '44,7 %', '21 × 2 ≈ 42 %']])
+      && r.note === 'Faustregel bei 1 Karte: 21 Outs × 2 = 42 %. Exakt: 44,7 % (21 ÷ 47, denn 47 Karten siehst du nicht: 52 − deine 5).' && /Selbst rechnen kannst du deine Trefferchance: 21 × 2 = 42 %, exakt 44,7 %\.$/.test(r.eq) && !r.wide, J(r));
+    await scene(k, { variant: 'draw', hero: 'Kh Kd 9s 7h 2c', board: '', anyPhase: true, n: 5 }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(300);
+    r2 = await k.evaluate(() => { const c = $('coachBody'), t = c.querySelector('table.dist'); return { cols: t ? Math.max(...[...t.rows].map(x => x.cells.length)) : 0, note: window.__m.sp(c.innerText).includes('Für 3 neue Karten gibt es keine Faustregel: Die Zahlen sind ausgezählt. Im Kopf geht nur 1 neue Karte, mit Outs × 2.'), eq: window.__m.sp(([...c.querySelectorAll('.c-sec')].find(x => x.querySelector('.eq')) || c).querySelector('.mc-p').textContent) }; });
+    T('Five Card Draw, three cards swapped: no tile carries a sum, the box and the coach both say that no rule of thumb exists for several new cards, and the table keeps its two columns; the chance to win still has its yardstick',
+      !r.calc && r.tiles.length >= 4 && r.tiles.every(t => t.head === null && t.m === null) && J(r.key.items) === J(['Für 3 neue Karten gibt es keine Faustregel: Es sind zu viele Wege. Die Zahlen sind ausgezählt. Mit 1 neuen Karte rechnest du passende Karten × 2.'])
+      && r2.cols === 2 && r2.note && /^Im Kopf Noch \d Spieler sind dabei: 100 ÷ \d = \d+ %\./.test(r2.eq) && !/Trefferchance/.test(r2.eq), J([r.key, r2]));
+
+    // ---- the quiz, the drills, the pause sheet and the catalogue write the rule the same way
+    r = await k.evaluate(() => {
+      setLang('de'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer();
+      const sp = window.__m.sp, strip = h => sp(h.replace(/<[^>]+>/g, ' ')), an = analyzeOuts('holdem', parseCards('Jh Th'), parseCards('9h 8h 2c')), q = probQ(an), an1 = analyzeOuts('holdem', parseCards('Jh Th'), parseCards('9h 8h 2c 3s')), q1 = probQ(an1);
+      const an8 = analyzeOuts('holdem', parseCards('9s 8s'), parseCards('7d 6h Kc')), q8 = probQ(an8), row = id => strip(comboDetail(comboRows().find(x => x.id === id)));
+      UI.drillType = 'pot'; newDrill(); const sol = DRILL.items[0].sol;
+      return { outs: an.total, ok: [53, 54, 60, 51, 47, 64].map(v => q.ok(v)), sol: strip(q.sol), hint: q.hint, sol1: strip(q1.sol), hint1: q1.hint, ok1: [30, 32.6, 34, 26, 37].map(v => q1.ok(v)), outs8: an8.total, sol8: strip(q8.sol), ok8: [32, 31.5, 36].map(v => q8.ok(v)),
+        fd: row('flushdraw'), combo: row('combo'), drill: strip(sol), hintShort: tr.qProbHint2(6, 36) };
+    });
+    T('the quiz: with 15 outs on the flop the answer is right near the rule (15 × 4 − 7 = 53), near the exact 54,1 % and still near the plain × 4 (60), wrong at 47 or 64; hint and solution name what is taken off; on the turn it is 15 × 2 = 30 % with nothing taken off; with 8 outs nothing is taken off either',
+      r.outs === 15 && J(r.ok) === J([true, true, true, true, false, false]) && r.sol === 'Faustregel: 15 × 4 − 7 = 53 %. Exakt: 54,1 %, gerechnet 1 − 32/47 × 31/46.' && r.hint === 'Faustregel nach dem Flop: Outs × 4. Ab 9 Outs zieh ab, was über 8 liegt.'
+      && r.sol1 === 'Faustregel: 15 × 2 = 30 %. Exakt: 32,6 %, gerechnet 15 ÷ 46.' && r.hint1 === 'Faustregel nach dem Turn: Outs × 2.' && J(r.ok1) === J([true, true, true, false, false]) && r.outs8 === 8 && r.sol8 === 'Faustregel: 8 × 4 = 32 %. Exakt: 31,5 %, gerechnet 1 − 39/47 × 38/46.' && J(r.ok8) === J([true, true, false])
+      && r.hintShort === 'Faustregel nach dem Flop: Outs × 6. Ab 8 Outs zieh das Doppelte dessen ab, was über 7 liegt.', J(r));
+    T('the catalogue of hands and the pot drill: the flush draw is 9 × 2 = 18 % and 9 × 4 − 1 = 35 % (exact 19,1 % and 35,0 %, 9 ÷ 47), the combo draw 15 × 4 − 7 = 53 % (exact 54,1 %); the drill\'s solution reckons the hit and the price in your head',
+      /9 Outs\. Nächste Karte: 9 × 2 = 18 %, exakt 19,1 % \(9 ÷ 47\)\. Vom Flop bis zum River: 9 × 4 − 1 = 35 %, exakt 35,0 %\./.test(r.fd) && /15 Outs\. Nächste Karte: 15 × 2 = 30 %, exakt 31,9 % \(15 ÷ 47\)\. Vom Flop bis zum River: 15 × 4 − 7 = 53 %, exakt 54,1 %\./.test(r.combo)
+      && /^\d+ Outs bei einer Karte: (\d+) × 2 = \d+ %, exakt [\d,]+ %\. Pot Odds: .+ ÷ .+ = [\d,]+ %\. Im Kopf: Im Pot liegt das ([\d,]+)-Fache deines Einsatzes, also 1 ÷ \(\2 \+ 1\)\. Die Trefferchance ist (größer|kleiner) als der Preis: (Call|Fold)\.$/.test(r.drill), J([r.fd, r.combo, r.drill]));
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { const sp = window.__m.sp; openExplain(); const ex = sp($('explainBody').innerText); closeDlg('dlgExplain'); openRef('rules'); const sec = [...$('refBody').querySelectorAll('.rsec')].find(x => x.querySelector('h3').textContent === 'Rechnen im Kopf'), li = sec ? [...sec.querySelectorAll('li')] : [];
+      const o = { ex: /Du hast 9 Outs\. Faustregel: 9 × 4 − 1 = 35 %\. Exakt: 35,0 % bis zum River\./.test(ex), n: li.length, leads: li.map(x => (x.querySelector('b') || { textContent: '' }).textContent).join('|'), over: $('refBody').scrollWidth - $('refBody').clientWidth, gl: tr.gloss.some(g => g.k === 'head') };
+      setLang('en'); openRef('rules'); const s2 = [...$('refBody').querySelectorAll('.rsec')].find(x => x.querySelector('h3').textContent === 'The sums in your head'); o.en = s2 ? [...s2.querySelectorAll('li')].map(x => (x.querySelector('b') || { textContent: '' }).textContent).join('|') : ''; setLang('de'); closeDlg('dlgRef'); return o; });
+    T('the pause sheet writes the rule the same way; the rules of every game end with "Rechnen im Kopf", a crib sheet of ten lines, each starting with what it is about, in both languages; the glossary has the entry',
+      r.ex && r.n === 10 && r.leads === 'Outs:|Faustregel:|Viele Outs:|Exakt:|Beide Karten:|Bleibt es so:|Pot Odds:|Nötige Outs:|Gewinnchance:|' && r.en === 'Outs:|Rule:|Many outs:|Exact:|Both cards:|Staying put:|Pot odds:|Outs needed:|Winning:|' && r.over <= 0 && r.gl, J(r));
+
+    // ---- the label and the sums can be read, in both themes
+    await k.context().close();
+    for (const scheme of ['light', 'dark']) {
+      const pg = await open45(1280, 900, scheme); await scene(pg, { variant: 'holdem', hero: 'Ks Qd', board: 'Kh 9c 4s' }); await pg.waitForTimeout(500);
+      await sheet(pg);
+      r = await pg.evaluate(() => { const C = window.__c, b = $('possBody'), out = [], bgOf = e => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+        const look = (root, sel, what) => { for (const e of root.querySelectorAll(sel)) { if (!e.textContent.trim()) continue; out.push([what + ' ' + sel, +C.wc(getComputedStyle(e).color, bgOf(e)).toFixed(2)]); } };
+        look(b, '.mc .mc-t', 'tile'); look(b, '.mc .mc-t dfn', 'tile'); look(b, '.mc-l', 'tile'); look(b, '.mc-f', 'tile'); look(b, '.mc-f b', 'tile'); look(b, '.mc-x', 'tile'); look(b, '.mc-n', 'tile'); look(b, '.mk h4', 'box'); look(b, '.mk li', 'box'); look(b, '.mk li b', 'box'); look(b, '.mc-p', 'sheet'); look(b, '.mc-p .mc-t', 'sheet');
+        closeDlg('dlgPoss'); const c = $('coachBody'); look(c, '.bc-m', 'coach'); look(c, '.bc-m .mc-t', 'coach'); look(c, '.bc-m span', 'coach'); look(c, '.mc-p', 'coach'); look(c, '.mc-p .mc-t', 'coach');
+        const worst = {}; for (const [k, v] of out) worst[k] = Math.min(worst[k] === undefined ? 99 : worst[k], v); return { n: out.length, worst }; });
+      T(`${scheme}: the label "Im Kopf", the sums, the exact figures, the notes, the box above the tiles and the coach's lines all stand out from what they stand on (4.5 or more)`, r.n >= 60 && Object.values(r.worst).every(v => v >= 4.5), J(r));
+      if (scheme === 'dark') { await pg.evaluate(() => openPoss()); await pg.waitForTimeout(250); await shot(pg, 'v45-3-sums-dark', false); }
+      await pg.context().close();
+    }
+
+    // ---- every game, every stage, both languages: every sum on the sheet is the engine's, and the box counts the unknown cards as they are
+    k = await open45(1440, 900);
+    r = await k.evaluate(async () => {
+      const states = [], seen = { states: 0, wait: 0 };
+      for (const variant of VARIANT_KEYS) for (const lang of ['de', 'en']) {
+        setLang(lang); SET.variant = variant; SET.coach = 'show'; SET.n = 6; cleanSet(); applyStatic(); newGame(); stopTimer(); const V = rulesOf(variant);
+        for (let i = 0; i < 26; i++) {
+          if (!window.__t.toHero()) break;
+          if (V.use === 'two' && G.board.length < 5) { becomeData(); await new Promise(q => setTimeout(q, 0)); for (let w = 0; w < 80 && !becomeData().info; w++) { seen.wait++; await new Promise(q => setTimeout(q, 40)); } }
+          if (tossPending()) heroNumbers(true);
+          closeDlg('dlgPoss'); openPoss(); seen.states++;
+          const s = window.__m.sheet();
+          if (s.none) { closeDlg('dlgPoss'); if (G.phase === 'betting') heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true); else { UI.discard = G.phase === 'toss' ? [0, 1].slice(0, V.toss) : [0, 1]; heroDraw(); } stopTimer(); continue; }
+          s.variant = variant; s.lang = lang; s.stage = stageKey(); s.coachLines = $('coachBody').querySelectorAll('.bc-m').length; s.coachRows = $('coachBody').querySelectorAll('.bc > li').length; s.text = /undefined|NaN|null|\[object/.test($('possBody').innerText);
+          for (const t of s.tiles) { delete t.x; delete t.y; delete t.w; delete t.mcTop; }
+          states.push(s); closeDlg('dlgPoss');
+          if (G.phase === 'betting') heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true); else { UI.discard = G.phase === 'toss' ? [0, 1].slice(0, V.toss) : [0, 1]; heroDraw(); } stopTimer();
+        }
+      }
+      setLang('de'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return { states, seen };
+    });
+    {
+      const bad = [], cnt = { hit: 0, stay: 0, both: 0, none: 0, keys: 0, calc: 0, off: 0 }, per = {};
+      for (const s of r.states) {
+        const at = `${s.variant}/${s.lang} ${s.stage}`, note = m => { if (bad.length < 10) bad.push(at + ': ' + m); }; per[s.variant] = (per[s.variant] || 0) + 1;
+        if (s.text) note('a broken text'); if (s.over > 0) note('wider than the sheet by ' + s.over);
+        for (const t of s.tiles) { for (const x of judge(t, s.deck)) note(t.name + ': ' + x); cnt[t.m ? t.m.type : 'none']++; if (t.m && t.m.river && !t.m.river.ok) cnt.off++; }
+        const sums = s.tiles.filter(t => t.head !== null).length;
+        if (s.calc !== (sums > 0) || (sums > 0 && sums !== s.tiles.length)) note('some tiles carry a sum and some do not: ' + sums + ' of ' + s.tiles.length);
+        if (s.toCome >= 1) { cnt.keys++; if (!s.key || !s.key.above || !s.key.inside || s.key.q !== 'head') note('the box is missing or out of place'); }
+        else if (s.key) note('a box although nothing more comes');
+        if (s.calc) { cnt.calc++; const u = s.deck - s.own - s.board - s.gone, last = s.key ? s.key.items[s.key.items.length - 1] : '';
+          if (u !== s.unseen) note(`unknown cards: ${s.unseen} counted, ${u} by the cards on show`);
+          if (!new RegExp(`÷ ${s.unseen}\\. .*: ${s.deck} − \\D+ ${s.own}${s.board ? ` − ${s.board} \\D+?` : ''}${s.gone ? ` − ${s.gone} \\D+` : ''}\\. .* 1 (von|in) ${s.unseen}, `).test(last)) note('the box does not count the unknown cards as they are: ' + last);
+          if (s.tiles.reduce((a, t) => a + (t.m.type === 'both' ? 0 : t.m.type === 'stay' ? s.unseen - s.up : t.m.n), 0) !== s.unseen) note('the cards of all tiles do not add up to the unknown cards'); }
+        if (s.coachRows && s.variant !== 'draw' && (s.coachLines > 0) !== s.calc) note('the coach\'s list and the sheet disagree about the sums');
+      }
+      T('all eight games, every stage, both languages: every sum on every tile is checked against the engine (the cards counted, the arithmetic, the exact figure, the note), tiles carry sums from the flop on and with one new card and never before, the box counts the unknown cards as they are, and the coach\'s list follows the sheet',
+        bad.length === 0 && r.states.length >= 150 && cnt.hit >= 250 && cnt.stay >= 100 && cnt.both >= 150 && cnt.none >= 250 && cnt.keys >= 140 && cnt.calc >= 90 && Object.keys(per).length === 8, J({ states: r.states.length, cnt, per, seen: r.seen, bad }));
+    }
+    await k.context().close();
+
+    // ---- on a phone and across all widths: from the flop on one tile a row with each sum on one line; before the flop two a row
+    {
+      const ph = await open45(390, 844); await scene(ph, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await ph.waitForTimeout(300);
+      r = await sheet(ph); await shot(ph, 'v45-4-phone-sums', false);
+      await scene(ph, { variant: 'holdem', hero: 'Ah 9h', board: '' }); await ph.waitForTimeout(300); r2 = await sheet(ph);
+      T('390×844: from the flop on the tiles stand one to a row, each as wide as the sheet, and label, sum and exact figure share a line in the tiles that are one card away; before the flop, without sums, two tiles stand in a row',
+        r.calc && new Set(r.tiles.map(t => t.x)).size === 1 && r.tiles.every(t => t.w >= 320) && tile(r, 'Flush').lines.every(n => n === 1) && tile(r, 'Ein Paar').lines.every(n => n === 1) && all(r).length === 0 && r.over <= 0
+        && !r2.calc && new Set(r2.tiles.map(t => t.x)).size === 2 && r2.over <= 0 && r2.key.inside, J([r.tiles.map(t => [t.name, t.x, t.w, t.lines]), all(r), r2.tiles.map(t => t.x)]));
+      await ph.context().close();
+      const sw = await open45(1440, 900), bad = []; let looked = 0, oneLine = 0;
+      for (const lang of ['de', 'en']) for (const [id, o] of [['flop', { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }], ['pair', { variant: 'holdem', hero: 'Ks Qd', board: 'Kh 9c 4s' }], ['turn', { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c 3d' }], ['pre', { variant: 'holdem', hero: 'Ah 9h', board: '' }], ['omaha', { variant: 'omaha', hero: 'Ah Kh Qd Jc', board: 'Th 9h 2c' }], ['short', { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }], ['draw', { variant: 'draw', hero: 'Ah 9h Kh 7h 2c', board: '', anyPhase: true, n: 5 }]]) {
+        await sw.setViewportSize({ width: 1440, height: 900 }); await scene(sw, Object.assign({ lang }, o)); await sw.waitForTimeout(150);
+        await sw.evaluate(async () => { closeDlg('dlgPoss'); openPoss(); for (let w = 0; w < 100 && !$('possBody').querySelector('.bq-grid'); w++) await new Promise(q => setTimeout(q, 50)); });
+        for (let w = 320; w <= 1440; w += 20) {
+          await sw.setViewportSize({ width: w, height: 900 });
+          const m = await sw.evaluate(() => { const b = $('possBody'), right = b.getBoundingClientRect().left + b.clientWidth, out = [], inRight = (e, lim, what) => { const q = e.getBoundingClientRect(); if (q.width && q.right > lim + 0.5) out.push(what + ' sticks out by ' + Math.round(q.right - lim)); };
+            if (b.scrollWidth > b.clientWidth) out.push('sheet wider by ' + (b.scrollWidth - b.clientWidth));
+            for (const mc of b.querySelectorAll('.bq .mc')) { const t = mc.closest('.bq').getBoundingClientRect(), q = mc.getBoundingClientRect(); if (q.left < t.left - 0.5 || q.right > t.right + 0.5 || q.bottom > t.bottom + 0.5) out.push('a sum leaves its tile');
+              for (const e of mc.querySelectorAll('.mc-t, .mc-l, .mc-f, .mc-x, .mc-n')) { const r = e.getBoundingClientRect(); if (r.left < q.left - 0.5 || r.right > q.right + 0.5) { out.push(e.className + ' leaves its box: ' + e.textContent.trim().slice(0, 30)); break; } }
+              for (const f of mc.querySelectorAll('.mc-f')) if (!f.querySelector('i') && f.getBoundingClientRect().height > parseFloat(getComputedStyle(f).lineHeight) * 1.5) { out.push('a sum breaks: ' + f.textContent); break; } }
+            const mk = b.querySelector('.mk'); if (mk) for (const e of [mk, ...mk.querySelectorAll('h4, li')]) inRight(e, right, 'the box');
+            for (const e of b.querySelectorAll('.mc-p, .po-t')) inRight(e, right, e.className);
+            for (const e of b.querySelectorAll('.mc-p .nw, .po-t .nw')) if (new Set([...e.getClientRects()].map(x => Math.round(x.top))).size > 1) out.push('a sum in a sentence is torn apart: ' + e.textContent);
+            const rows = [...b.querySelectorAll('.bq .mc:not(.both) .mc-r')]; return { out, n: b.querySelectorAll('.bq').length, sums: b.querySelectorAll('.bq .mc').length, one: rows.length > 0 && rows.every(r => new Set([...r.children].map(c => Math.round(c.getBoundingClientRect().top))).size === 1) }; });
+          looked++; if (m.one) oneLine++; if (m.n < 3) bad.push(`${id} ${lang} ${w}: sheet closed or empty`); if ((id === 'pre') !== (m.sums === 0)) bad.push(`${id} ${lang} ${w}: ${m.sums} sums`); for (const x of m.out) if (bad.length < 12) bad.push(`${id} ${lang} ${w}: ${x}`);
+        }
+        await sw.evaluate(() => closeDlg('dlgPoss'));
+      }
+      await sw.context().close();
+      T('seven situations, both languages, every 20 px from 320 to 1440: no sum leaves its tile or breaks in two, nothing in a sum\'s box sticks out, the box above the tiles and the table of chances stay inside the sheet, and no sum inside a sentence is torn apart; in most widths label, sum and exact figure share one line',
+        bad.length === 0 && looked === 2 * 7 * 57 && oneLine >= looked * 0.6, J({ looked, oneLine, bad }));
+    }
+    // ---- the coach's panel at the widths where it stands beside the table and below it: its lines and boxes stay inside
+    {
+      const cw = await open45(1440, 900), bad = []; let looked = 0;
+      for (const lang of ['de', 'en']) for (const [id, o] of [['flop', { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }], ['short', { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }], ['draw', { variant: 'draw', hero: 'Ah 9h Kh 7h 2c', board: '', anyPhase: true, n: 5 }]]) {
+        await cw.setViewportSize({ width: 1440, height: 900 }); await scene(cw, Object.assign({ lang }, o)); await cw.waitForTimeout(450);
+        for (let w = 320; w <= 1440; w += 40) {
+          await cw.setViewportSize({ width: w, height: 900 }); await cw.waitForTimeout(30);
+          const m = await cw.evaluate(() => { const c = $('coachBody'), q = c.getBoundingClientRect(), out = [];
+            for (const e of c.querySelectorAll('.bc-m, .mc-p, table.dist, table.odds, .bc-m .nw, .mc-p .nw, td.mc-c')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > q.right + 0.5 || r.left < q.left - 0.5)) { out.push((e.className || e.tagName) + ' leaves the coach: ' + e.textContent.trim().slice(0, 30)); break; } }
+            for (const e of c.querySelectorAll('.mc-p .nw, .bc-m .nw')) if (new Set([...e.getClientRects()].map(x => Math.round(x.top))).size > 1) { out.push('a sum is torn apart: ' + e.textContent); break; }
+            if (document.documentElement.scrollWidth > innerWidth) out.push('the page is wider than its window by ' + (document.documentElement.scrollWidth - innerWidth));
+            return { out, lines: c.querySelectorAll('.bc-m').length, boxes: c.querySelectorAll('.mc-p').length }; });
+          looked++; if (m.boxes < 1 || (id !== 'draw' && m.lines < 3)) bad.push(`${id} ${lang} ${w}: ${m.lines} lines, ${m.boxes} boxes`); for (const x of m.out) if (bad.length < 10) bad.push(`${id} ${lang} ${w}: ${x}`);
+        }
+      }
+      await cw.context().close();
+      T('the coach, three situations, both languages, every 40 px from 320 to 1440: the lines under the hands, the boxes at the chance to win and at the price, and the tables stay inside the coach; no sum is torn apart; the page never grows wider than its window', bad.length === 0 && looked === 2 * 3 * 29, J({ looked, bad }));
     }
   }
   if (p) await p.context().close();

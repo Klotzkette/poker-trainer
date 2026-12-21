@@ -1,5 +1,46 @@
 # Änderungen
 
+## 4.5.0 · 21. Dezember 2026
+
+Ein Wunsch: Wo immer eine Chance in Prozent steht, soll dabeistehen, wie man sie am Tisch im Kopf überschlägt, welche Zahlen man dafür einsetzt und worauf sie sich beziehen, und daneben die richtige Zahl. Denn am Tisch gibt es den Trainer nicht. An den Regeln, am Mischen, an den Gegnern und an der Musik ändert sich nichts.
+
+### Neu
+
+- **„Im Kopf“ unter jeder Hand des Straußes.** In der Ansicht „Was ist möglich?“ (Klick auf die eigenen Karten) trägt jede Kachel jetzt ihre Rechnung als kleine Tabelle: was gezählt wird, die Faustregel ausgeschrieben, daneben die exakte Zahl.
+  - **Fehlt eine Karte:** „9 von 47 Karten passen. Turn: 9 × 2 = 18 %, exakt 19,1 %. Bis River: 9 × 4 − 1 = 35 %, exakt 35,0 %.“ Die 9 sind die Karten, die direkt darüber stehen, die 47 die Karten, die man nicht sieht.
+  - **Müssen beide Karten passen,** sind es zwei Schritte: „erst 14 von 47: 14 × 2 = 28 %. Dann etwa 2 von 46: 2 × 2 = 4 %. Beide: 28 % von 4 % ≈ 1,1 %, exakt 1,2 %.“
+  - **Die Hand, die man schon hält:** „23 von 47 Karten machen mehr daraus: 23 × 4 − 15 = 77 %, exakt 76,7 %. Es bleibt dabei: 100 − 76,7 = 23,3 %.“ Das ist die Zahl der Kachel. Macht keine einzelne Karte mehr daraus, wohl aber zwei zusammen (eine fertige Straße mit drei Karten einer Farbe), steht auch das da, mit der exakten Zahl; „Es bleibt dabei“ ohne Zahl steht nur, wo wirklich nichts mehr kommen kann.
+  - **Wo die Zahl der Kachel von der Trefferchance abweicht, sagt ein Satz, warum.** Die Kachel zeigt, wie oft es am Ende genau bei dieser Hand bleibt. Ein Paar trifft man mit 14 Karten in 51 %, es bleibt aber nur in 33 % beim Paar, weil oft noch mehr daraus wird; umgekehrt kommen bei manchen Händen Wege über zwei Karten dazu, die erst zusammen passen.
+- **Ein Kasten über dem Strauß: „So rechnest du das im Kopf“.** Er nennt die drei Zahlen jeder Rechnung mit den Werten des Augenblicks: Karten zählen, die passen (bringen sie einen nach vorn, heißen sie Outs); mal 2 für jede Karte, die noch kommt (nach dem Flop also × 4, am Turn × 2); und exakt als Dreisatz: passende Karten ÷ 47, „so viele Karten siehst du nicht: 52 − deine 2 − 3 auf dem Tisch“. In Short Deck steht dort × 3 und ÷ 31, in Omaha ÷ 45, nach einem Abwurf zählt die abgeworfene Karte mit.
+- **Die feinere Faustregel für viele Outs.** Ab 9 Outs schätzt × 4 zu hoch (15 Outs: 60 % statt 54,1 %). Überall steht jetzt die Korrektur in der Rechnung: abziehen, was über 8 liegt, also 15 × 4 − 7 = 53 %. In Short Deck ist es ab 8 Outs das Doppelte dessen, was über 7 liegt (14 × 6 − 14 = 70 %, exakt 70,8 %). Wo auch das nicht mehr taugt (mehr als 24 Karten, in Short Deck mehr als 18), steht „zu viele Karten für die Regel“ statt einer Zahl über 100.
+- **Beim Coach** steht unter jeder Zeile von „Was kann daraus werden?“ dieselbe Rechnung in einer Zeile („Im Kopf: 9 × 4 − 1 ≈ 35 % (exakt 35,0 %)“), und unter der Tabelle der Trefferchance, woher der Abzug kommt („hier 9 − 8 = 1“).
+- **Die Gewinnchance.** Für sie gibt es keine Rechnung im Kopf, weil sie von den Karten der anderen abhängt, und das steht jetzt da. Dazu, was man stattdessen im Kopf hat: der Maßstab als Rechnung („Noch 3 Spieler sind dabei: 100 ÷ 3 = 33 %“), wo man dagegen steht („das 1,7-Fache“), und der Teil, den man selbst rechnen kann, die Trefferchance. An den eigenen Karten steht der Schnitt jetzt als „100 ÷ 3 = 33 %“.
+- **Pot Odds im Kopf.** Neben dem exakten Preis steht die Rechnung („Im Pot liegt das 3-Fache deines Einsatzes: 1 ÷ (3 + 1) ≈ 25 %“) und wie viele Outs dieser Preis verlangt: Preis ÷ 2 für die nächste Karte, Preis ÷ 4 für beide, solange die einfache Regel so weit trägt.
+- **Five Card Draw.** Bei einer neuen Karte dieselbe Rechnung (× 2, geteilt durch 47 = 52 − deine 5), beim Coach als eigene Spalte „Im Kopf“. Bei mehreren neuen Karten steht da, dass es keine Faustregel gibt.
+- **Vor dem Flop** sagt der Kasten, dass es noch nichts zu zählen gibt, und nennt die eine Rechnung, die schon geht: ein Paar am Flop, 6 Karten × 6 = 36 %, exakt 32,4 %.
+- **Spickzettel.** Die Regeln jedes Spiels enden mit „Rechnen im Kopf“ (zehn Zeilen, mit den Zahlen für 52 Karten und daneben denen für Short Deck). Im Glossar steht „Im Kopf rechnen“. Das Wort „Im Kopf“ ist überall ein Begriff zum Antippen.
+
+### Geändert
+
+- Die Faustregel ist überall ausgeschrieben und, wo nötig, mit dem Abzug: an den eigenen Karten, beim Coach, in der Abfrage, in den Aufgaben, im Pause-Dialog und bei „Hände & Chancen“. Die Abfrage lässt weiterhin auch die einfache Rechnung × 4 gelten.
+- Kacheln mit Rechnung sind breiter: auf einem großen Bildschirm stehen drei statt vier in einer Reihe, auf dem Telefon ab dem Flop eine pro Reihe. Vor dem Flop, ohne Rechnungen, bleibt es bei vier und bei zwei.
+- Die Zeile „Warum?“ nennt bei einer simulierten Gewinnchance jetzt auch den Schnitt als Rechnung. „Tausende Male“ heißt dort „viele Male“, weil es in Omaha Hunderte sind.
+- Unter der Rangfolge und unter „Hände & Chancen“ steht, dass diese Häufigkeiten ausgezählt sind und es für sie keine Faustregel gibt.
+- Der Hinweis für Besucher, die die Seite schon kennen, erscheint einmal neu.
+
+### Behoben
+
+- Auf den schmalsten Telefonen (320 px) war die Liste „Was kann daraus werden?“ beim Coach 18 px breiter als der Coach; die Prozentzahlen standen über seinen Rand hinaus. Das war schon in 4.4.0 so und ist beim Durchmessen aller Breiten aufgefallen.
+- Eine Prüfung der Engine sollte Short Deck abdecken, nannte das Spiel aber mit einem Namen, den es nicht gibt, und prüfte deshalb Texas Hold'em zweimal. Jetzt prüft sie Short Deck; sie besteht.
+
+### Geprüft
+
+- **Die Zahlen jeder Rechnung sind die gezählten.** Die Engine liefert zu jeder möglichen Hand, was in die Rechnung gehört. Geprüft an 6.340 Zeilen in sechs Spielen und 706 in Five Card Draw, jede von Hand nachgezählt: wie viele einzelne Karten eine Hand machen, wie viele Kartenpaare, wie viele Karten mehr aus der gehaltenen Hand machen. Die exakte Zahl daneben ist die exakte.
+- **Wie nah die Faustregel kommt.** Die Regel für zwei Karten mit Abzug liegt in Texas Hold'em nie mehr als 3,4 Punkte neben der exakten Trefferchance (bei den geprüften Händen höchstens 1,2), in Omaha mit fünf Karten höchstens 4,1, in Short Deck höchstens 2,8. Ohne Abzug wären es bis zu 19 Punkte. Die Rechnung für zwei Karten nacheinander schätzt eher zu knapp: Sie ergibt das 0,68- bis 0,97-Fache der exakten Zahl.
+- **Im Browser, in allen acht Spielen, jeder Phase und beiden Sprachen:** Jede Rechnung auf jeder Kachel wird aus dem Text gelesen und geprüft, in jedem Lauf rund 800 Rechnungen in rund 320 Lagen: Die Zahlen darin sind die der Engine, die Rechnung stimmt als Rechnung (14 × 4 − 6 ist wirklich 50), die exakte Zahl stimmt, und bei der gehaltenen Hand ergeben „wird mehr“ und „bleibt“ zusammen 100. Der Kasten zählt die unbekannten Karten so, wie sie sind.
+- **Lesbar in beiden Farbschemata:** die Aufschrift „Im Kopf“, die Rechnungen, die exakten Zahlen, die Sätze darunter und der Kasten, alle mit einem Kontrast von mindestens 4,5.
+- **Jede Fensterbreite:** sieben Lagen, deutsch und englisch, von 320 bis 1440 px in Schritten von 20 px. Keine Rechnung ragt aus ihrer Kachel oder bricht in zwei Zeilen, nichts ragt aus der Ansicht. Dasselbe für den Coach in Schritten von 40 px.
+
 ## 4.4.0 · 21. Dezember 2026
 
 Zwei Wünsche: Ein Klick auf die eigenen Karten soll alle Möglichkeiten in Karten zeigen, als bunter Strauß mit den Karten, die schon liegen, und denen, die noch nicht liegen. Und die Musik soll mehr nach Klavier klingen, klimperiger, und wirklich nach Saloon. An den Regeln, am Mischen, an den Zahlen und an den Gegnern ändert sich nichts.

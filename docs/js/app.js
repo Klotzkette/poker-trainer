@@ -34,6 +34,15 @@ function seur(c) { return (c > 0 ? '+' : c < 0 ? '\u2212' : '') + eur(Math.abs(c
 function num(x, d) { return x.toLocaleString(tr.locale, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
 function pct(x, d) { return num(x * 100, d === undefined ? 1 : d) + tr.pctSign; }
 function fpct(x) { return (x * 100).toLocaleString(tr.locale, { minimumSignificantDigits: 2, maximumSignificantDigits: 3 }) + tr.pctSign; }   // large and tiny shares alike
+/* The rule of thumb written out, for n outs and 1, 2 or 3 cards to come: "9 × 2", and for two cards with many outs what is taken off
+   (headCut): "15 × 4 − 7". v: what it comes to in percent. ok: false where the rule for two cards is no use any more (too many cards). */
+function ruleCalc(n, cards, deck) {
+  const per = deck === 36 ? 3 : 2, cut = cards === 2 ? headCut(n, deck) : 0;
+  return { v: n * per * cards - cut, cut, per, lhs: `${n} × ${per * cards}${cut ? ` − ${cut}` : ''}`, ok: cards !== 2 || n <= HEAD_MAX[deck === 36 ? 36 : 52] };
+}
+/* what a rule comes to, as it is said: whole numbers as they are (35 %), small ones with the decimals they need (3,6 %, 0,08 %) */
+function rulePct(v) { return num(v, v % 1 === 0 ? 0 : v < 0.95 ? 2 : 1) + tr.pctSign; }
+function nb(x) { return `<span class="nw">${x}</span>`; }            // a sum stays on one line
 /* a chance in words: "1 von 5". fqAbout says "etwa" before it, as every such fraction is rounded. */
 function fq(p) { if (!(p > 0)) return tr.fqZero; const f = freqOf(p); return f.a === 0 ? tr.fqNever : f.a >= f.b ? (p >= 0.99995 ? tr.fqSure : tr.fqAlways) : tr.fq(num(f.a), num(f.b)); }
 function fqAbout(p) { const f = freqOf(p); return f.a === 0 || f.a >= f.b ? fq(p) : tr.fqAbout(fq(p)); }
@@ -600,6 +609,7 @@ function oddsData(any) {
         const left = r => (fo.pair ? 2 : 3) - two.dead.filter(c => (c >> 2) === r).length;      // how many of that rank you cannot see
         const rs = [...new Set(two.hole.map(c => c >> 2))].sort((a, b) => b - a).filter(r => left(r) > 0);
         const cards = tr.whyList(rs.map(r => tr.whyRank(left(r), tr.rank1[r], tr.rankN[r])));
+        D.foCards = cards; D.foRule = rf; D.foExact = pf;
         D.why = { a: fo.pair ? tr.whyPrePair(cards, fo.outs) : tr.whyPre(cards, fo.outs), b: tr.whyPreRule(P1, f1 * 3, fo.unseen) };
       }
     }
@@ -613,9 +623,10 @@ function oddsData(any) {
       const o = an.total, u = an.unseen; D.outs = o;
       D.why = { a: tr.whyOuts(an.groups.map((g, i) => tr.whyGroup(whyCards(g.cards), g.cards.length, tr.whyMake[g.cat], i > 0)).join(', '), o), b: tr.whyRule(u, P1, an.toCome === 2 ? f1 * 2 : 0, o) };
       const lab = (long, short) => `<span class="l-long">${long}</span><span class="l-short">${short}</span>`;
-      const p1 = hitProb(o, u, 1), r1 = ruleOfThumb(o, 1, an.deck);
-      rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), `${o} × ${f1} = ${B(num(r1) + tr.pctSign)}`, B(pct(p1)), '', p1, r1 / 100]);
-      if (an.toCome === 2) { const p2 = hitProb(o, u, 2), r2 = ruleOfThumb(o, 2, an.deck); rows.push([lab(tr.odRiver, tr.odRiverShort), `${o} × ${f1 * 2} = ${B(num(r2) + tr.pctSign)}`, B(pct(p2)), '', p2, r2 / 100]); }
+      const p1 = hitProb(o, u, 1), c1 = ruleCalc(o, 1, an.deck);
+      const sum = c => `${nb(c.lhs)} ${nb('= ' + B(rulePct(c.v)))}`;      // in two parts: on the narrowest sheet the sum may break before its result
+      rows.push([lab(tr.odNext, tr.boardLab[an.toCome === 2 ? 1 : 2]), sum(c1), B(pct(p1)), '', p1, c1.v / 100]);
+      if (an.toCome === 2) { const p2 = hitProb(o, u, 2), c2 = ruleCalc(o, 2, an.deck); rows.push([lab(tr.odRiver, tr.odRiverShort), c2.ok ? sum(c2) : '', B(pct(p2)), '', p2, c2.ok ? c2.v / 100 : null]); }
     }
   }
   return D;
@@ -632,7 +643,7 @@ function oddsBox() {
   if (!D.on) return { head: '', body: '', win: '', why: null };
   const nOpp = D.nOpp, eq = D.eq, t = oddsTable(D, 'o-t'); let why = D.why;
   const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0), fair = pct(1 / (nOpp + 1), 0);
-  const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}. ${tr.odWinNote(nOpp, fair)}"><span>${tr.odWin}</span> <b>${win}</b>${eq == null || !(eq > 0.00001 && eq < 0.993) ? '' : ` <i class="o-wf">${fqAbout(eq)}</i>`} <small>${tr.odWinAvg(fair)}</small></p>` : '';
+  const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}. ${tr.odWinNote(nOpp, fair)}"><span>${tr.odWin}</span> <b>${win}</b>${eq == null || !(eq > 0.00001 && eq < 0.993) ? '' : ` <i class="o-wf">${fqAbout(eq)}</i>`} <small>${tr.odWinAvg(fair, nOpp + 1)}</small></p>` : '';
   if (!why && win) why = { a: tr.whySim(nOpp), b: '' };            // no rule of thumb to explain: then at least where the chance to win comes from
   return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why };
 }
@@ -833,16 +844,32 @@ function heroNumbers(sync) {
   }
   return { h, nOpp, an, eq, two };
 }
-function eqHTML(eq, nOpp, nowLabel) {
+function eqHTML(eq, nOpp, nowLabel, an) {
   if (nOpp < 1) return '';
   const title = nowLabel ? tr.cEqNow(nOpp) : tr.cEq(nOpp);
   if (eq == null) return sec(title, `<p class="c-note">${tr.calc}</p>`, 'equity', tr.what.eq);
-  return sec(title, eqBlock(eq, nOpp), 'equity', tr.what.eq);
+  return sec(title, eqBlock(eq, nOpp, an), 'equity', tr.what.eq);
 }
-/* the chance to win as a number, as a bar with the mark of the average, and in words */
-function eqBlock(eq, nOpp) {
+/* the chance to win as a number, as a bar with the mark of the average, and in words. Under it what you have in your head at the table:
+   the average as a sum (100 ÷ players), and, with outs (`an`: { total, unseen, toCome, deck }), your chance to hit by the rule of thumb. */
+function eqBlock(eq, nOpp, an) {
   const fair = 1 / (nOpp + 1), rel = eq >= fair * 1.15 ? 1 : eq <= fair * 0.85 ? -1 : 0, fa = freqOf(eq);
-  return `<div class="eq"><b class="big">${pct(eq, 0)}</b><div class="eq-r"><div class="meter"><i style="width:${(eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div><p class="c-note">${fa.a === 0 ? tr.eqNever : fa.a >= fa.b ? tr.eqAlways : tr.eqFreq(`<b>${fqAbout(eq)}</b>`)} ${tr.eqNote(pct(fair, 0), rel)}</p></div></div><p class="c-small">${tr.eqSmall}</p>`;
+  let hit = '';
+  if (an && an.toCome > 0 && an.total > 0) { const c = ruleCalc(an.total, an.toCome, an.deck); if (c.ok) hit = ' ' + tr.eqHeadHit(nb(`${c.lhs} = ${rulePct(c.v)}`), pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2); }
+  return `<div class="eq"><b class="big">${pct(eq, 0)}</b><div class="eq-r"><div class="meter"><i style="width:${(eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div><p class="c-note">${fa.a === 0 ? tr.eqNever : fa.a >= fa.b ? tr.eqAlways : tr.eqFreq(`<b>${fqAbout(eq)}</b>`)}</p></div></div>`
+    + `<p class="mc-p"><b class="mc-t">${tm('g:head', tr.mcLab)}</b> ${tr.eqHeadAvg(nOpp + 1, pct(fair, 0), pct(eq, 0), rel, num(eq / fair, 1))}${hit}</p><p class="c-small">${tr.eqHeadSim}</p>`;
+}
+/* The price of a call, reckoned in your head: the pot holds r times your call, so you need 1 in r + 1. With cards still to come (`an`)
+   also how many outs that asks for: the price in percent divided by what one out is worth. */
+function priceHead(pot, call, an) {
+  const r = pot / call, rs = num(r, Math.abs(r - Math.round(r)) < 0.05 ? 0 : 1), x = call / (pot + call) * 100, need = x >= 1 ? Math.round(x) : Math.round(x * 10) / 10;      // a price below one percent keeps a decimal
+  let outs = '';
+  // both cards: only up to the price that the plain rule reaches without taking anything off (8 outs: 32 %, or 7 outs with the short deck: 42 %)
+  if (an && an.toCome > 0 && an.total > 0) {
+    const per = an.deck === 36 ? 3 : 2, n1 = x => num(x, x % 1 ? 1 : 0), both = an.toCome === 2 && need <= (an.deck === 36 ? 42 : 32);
+    outs = ' ' + tr.poHeadOuts(nb(`${n1(need)} ÷ ${per} ≈ ${n1(need / per)}`), both ? nb(`${n1(need)} ÷ ${per * 2} ≈ ${n1(need / (per * 2))}`) : '');
+  }
+  return `<p class="mc-p"><b class="mc-t">${tm('g:head', tr.mcLab)}</b> ${tr.poHead(rs, nb(`${eur(pot)} ÷ ${eur(call)}`), nb(`1 ÷ (${rs} + 1) ≈ ${rulePct(need)}`))}${outs}</p>`;
 }
 function poSec(an, eq) {
   if (peek() !== 'hero' || G.phase !== 'betting') return '';
@@ -850,7 +877,7 @@ function poSec(an, eq) {
   const pot = potTotal(G), need = L.toCall / (pot + L.toCall); let v = '';
   if (an && an.toCome > 0 && an.total > 0) { const have = hitProb(an.total, an.unseen, 1); v += `<p class="verdict${have >= need ? ' ok' : ''}">${tr.poOuts(pct(have), pct(need), have >= need)}</p>`; }
   if (eq != null) { const st = eq >= need + 0.12 ? 1 : eq >= need ? 0 : -1; v += `<p class="verdict${st > 0 ? ' ok' : st === 0 ? ' mid' : ''}">${tr.poEq(pct(eq, 0), pct(need), st)}</p>`; }
-  return sec(tr.cPotOdds, `<p class="c-note">${tr.poLine(eur(L.toCall), eur(pot), eur(pot + L.toCall))}</p><p class="need">${tr.poNeed} <b class="num">${pct(need)}</b><small>${eur(L.toCall)} ÷ ${eur(pot + L.toCall)}</small></p>${v}`, 'potodds', tr.what.potodds);
+  return sec(tr.cPotOdds, `<p class="c-note">${tr.poLine(eur(L.toCall), eur(pot), eur(pot + L.toCall))}</p><p class="need">${tr.poNeed} <b class="num">${pct(need)}</b><small>${eur(L.toCall)} ÷ ${eur(pot + L.toCall)}</small></p>${priceHead(pot, L.toCall, an)}${v}`, 'potodds', tr.what.potodds);
 }
 /* What the coach would do right now: { move, why }. null while the numbers are still being worked out. */
 function advice(h, an, eq, nOpp) {
@@ -970,7 +997,7 @@ function becomeSec() {
   if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
   const info = d.info, mine = new Set(G.players[0].cards);
   const row = r => `<li class="kc${r.royal ? 9 : r.kind}${r.now ? ' now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
-    + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
+    + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div>${mcLine(info, r, V.deck)}<i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
   return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro} <button type="button" class="link bc-more" data-act="poss" title="${tr.poBtnTip}">${tr.poBig}</button></p>`
     + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
     + (d.two.picked ? `<p class="c-small">${tr.bestTwo(cts(d.two.hole))}</p>` : '')
@@ -1006,14 +1033,75 @@ function bqFan(r, mine) {
   const n = r.pic.length, step = n >= 5 ? 7 : n === 4 ? 8 : 9, mid = (n - 1) / 2;
   return `<div class="bq-fan">` + r.pic.map((x, i) => `<span class="bq-c" style="--a:${((i - mid) * step).toFixed(1)}deg;--y:${((i - mid) * (i - mid) * 1.6).toFixed(1)}px">${x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x)}</span>`).join('') + `</div>`;
 }
-function bqTile(info, r, mine) {
+function bqTile(info, r, mine, deck, draw) {
   const k = r.royal ? 9 : r.kind, f = bcFq(info, r.p);
   const st = r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : '';
   return `<li class="bq kc${k}${r.now ? ' now' : ''}"><div class="bq-h"><b>${tr.cat[k]}</b><em>${bcPct(info, r.p)}</em><span class="bq-st">${st}</span>${f ? `<span class="bq-f">${f}</span>` : ''}</div>`
     + (r.pic ? `<div class="bq-pic">${r.eg ? `<span class="bq-eg">${tr.bcEg}</span>` : ''}${bqFan(r, mine)}</div>` : '')
     + (r.alts.length ? `<p class="bq-alt"><span>${tr.bcOr}</span>${r.alts.map(ghost).join('')}</p>` : '')
     + (r.cards && r.cards.length ? `<p class="bq-fit"><span>${tr.bqFits(r.cards.length)}</span>${cts(r.cards)}</p>` : '')
+    + mcTile(info, r, deck, draw)
     + `<i class="bq-bar"><i style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></i></li>`;
+}
+/* ---------- the sum for your head ----------
+   Beside every chance stands how you would reckon it at the table: the rule of thumb written out with the numbers that go into it, the exact
+   figure, and where the two differ, why. headMath (engine) gives the numbers for one hand of the bouquet. Three kinds of sum:
+   one card is missing (outs × 2 for every card still to come), both cards have to fit (one chance of the other), and the hand you hold
+   (100 minus the chance that it becomes more). */
+function mcRows(info, r, deck, draw) {
+  const m = headMath(info, r, deck); if (!m) return null;
+  const rows = [], notes = [], own = () => bcPct(info, r.p);
+  if (m.type === 'both') {
+    const n2 = (Math.abs(m.n2r - m.n2) > 0.02 ? tr.mcAbout + ' ' : '') + num(m.n2r, m.n2r % 1 ? 1 : 0), est = `${tr.mcOf(rulePct(m.r1), rulePct(m.r2))} ≈ <b>${rulePct(m.rule)}</b>`;
+    rows.push([tr.mcFirst(m.n1, m.u), `${m.n1} × ${m.per} = <b>${rulePct(m.r1)}</b>`, ''], [tr.mcThen(n2, m.u - 1), `${num(m.n2r, m.n2r % 1 ? 1 : 0)} × ${m.per} = <b>${rulePct(m.r2)}</b>`, ''], [tr.mcStep.both, est, own()]);
+    return { m, head: tr.mcBoth, rows, notes, short: est, exact: own() };
+  }
+  const two = !!m.river, c1 = ruleCalc(m.n, 1, deck), c2 = two ? ruleCalc(m.n, 2, deck) : null, stay = m.type === 'stay';
+  // the hand you hold: what becomes more and what stays add up to 100, also as they are printed
+  const d = r.p >= 0.00995 ? 1 : 2, more = x => (stay ? num(100 - +(r.p * 100).toFixed(d), d) + tr.pctSign : pct(x));
+  if (stay && m.n === 0) {
+    // No single card makes more of the hand. With two cards to come that is not the end of it: two cards that fit together still can
+    // (three of a suit become a flush). Then the tile says so, with the exact chance, and points to the hands before it for the sum.
+    if (!two || m.river.exact < 5e-7) return { m, head: tr.mcStay(0, m.u, false), rows, notes: [tr.mcStaysSure], short: '', exact: '' };
+    return { m, head: tr.mcStay(0, m.u, true), rows, notes: [tr.mcOnlyBoth(more(0)), tr.mcStays(more(0).replace(tr.pctSign, ''), own())], short: tr.mcOnlyBothShort, plain: true, exact: more(0) };
+  }
+  const f1 = `${c1.lhs} = <b>${rulePct(c1.v)}</b>`, f2 = c2 ? (c2.ok ? `${c2.lhs} = <b>${rulePct(c2.v)}</b>` : `<i>${tr.mcTooMany}</i>`) : '';
+  rows.push([draw ? tr.mcStep.draw : tr.boardLab[two ? 1 : 2], f1, two ? pct(m.next.exact) : more(m.next.exact)]);
+  if (two) rows.push([tr.odRiverShort, f2, more(m.river.exact)]);
+  let why = '';
+  if (stay) {
+    if (two && c2.ok && m.river.exact * 100 - c2.v >= 3) notes.push(tr.mcStayMore); else if (two && c2.ok && c2.v - m.river.exact * 100 >= 3) notes.push(tr.mcHigh);
+    notes.push(tr.mcStays(more(0).replace(tr.pctSign, ''), own()));
+  } else if (two) {
+    if (m.end < m.river.exact - 0.015) { notes.push(tr.mcEndLess(own())); why = tr.mcLess; } else if (m.end > m.river.exact + 0.015) { notes.push(tr.mcEndMore(own())); why = tr.mcPlus; }
+  }
+  const last = two && c2.ok ? c2 : c1, lab = two && !c2.ok ? tr.boardLab[1] : '';      // where the rule for both cards is no use, the short line gives the next card alone and says so
+  return { m, head: stay ? tr.mcStay(m.n, m.u) : tr.mcHit(m.n, m.u), rows, notes, short: `${lab ? lab + (stay ? ', ' : ': ') : ''}${stay ? tr.mcMore + ' ' : ''}${last.lhs} ≈ <b>${rulePct(last.v)}</b>`, exact: two && c2.ok ? more(m.river.exact) : two ? pct(m.next.exact) : more(m.next.exact), why };
+}
+/* under a hand of the bouquet: a small table, label · rule · exact */
+function mcTile(info, r, deck, draw) {
+  const x = mcRows(info, r, deck, draw); if (!x) return '';
+  return `<div class="mc${x.m.type === 'both' ? ' both' : ''}"><b class="mc-t">${tm('g:head', tr.mcLab)} · ${x.head}</b>`
+    + x.rows.map(w => `<p class="mc-r"><span class="mc-l">${w[0]}</span><span class="mc-f">${w[1]}</span>${w[2] ? `<span class="mc-x">${tr.mcExact} ${w[2]}</span>` : ''}</p>`).join('')
+    + x.notes.map(n => `<p class="mc-n">${n}</p>`).join('') + `</div>`;
+}
+/* in the coach's list: the same sum on one line */
+function mcLine(info, r, deck) {
+  const x = mcRows(info, r, deck, false); if (!x) return '';
+  return `<p class="bc-m"><b class="mc-t">${tr.mcLab}</b> ${x.short ? (x.plain ? x.short : nb(x.short)) : x.notes[0]}${x.exact ? ` <span>(${nb(tr.mcExact + ' ' + x.exact)}${x.why ? '; ' + x.why : ''})</span>` : ''}</p>`;
+}
+/* above the bouquet: the numbers every sum under it is made of, with their values right now */
+function mcKey(info, V, D) {
+  const h = G.players[0], deck = V.deck, per = deck === 36 ? 3 : 2, tc = info.toCome, li = [];
+  if (!V.board) {
+    if (tc < 1) return '';
+    if (tc === 1) li.push(tr.mcKeyCount(tm('g:outs', tr.mcOutsWord)), tr.mcKeyDraw1, tr.mcKeyExact(info.unseen, tr.mcSeen(52, h.cards.length, 0, 0), 2)); else li.push(tr.mcKeyDrawN(tc));
+  } else if (G.board.length < 3) {
+    li.push(tr.mcKeyPre);
+    if (D && D.fo && D.fo.outs > 0 && D.foCards) li.push(tr.mcKeyPreFlop(D.fo.pair, D.fo.outs, D.foCards, per, rulePct(D.foRule), pct(D.foExact)));
+    li.push(tr.mcKeyPreAfter);
+  } else li.push(tr.mcKeyCount(tm('g:outs', tr.mcOutsWord)), tr.mcKeyPer(per, tc) + (tc === 2 ? ' ' + tr.mcKeyCut(deck) : ''), tr.mcKeyExact(info.unseen, tr.mcSeen(deck, h.cards.length, G.board.length, (h.gone || []).length), per));
+  return `<div class="mk"><h4>${tr.mcKeyTitle}${qm('head')}</h4><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 /* where a finished hand stands in the ranking: all kinds from the top, yours marked and drawn */
 function possLadder(variant, score, five) {
@@ -1062,7 +1150,8 @@ function possHTML() {
     if (wait) bouquet = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`, '', 'po-bq');
     else if (info) bouquet = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
       + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span>${V.board ? `<span><i></i>${tr.bcLegend.board}</span>` : ''}<span><i class="g"></i>${tr.bcLegend.need}</span></p>`
-      + `<ol class="bq-grid">${info.rows.map(r => bqTile(info, r, mine)).join('')}</ol>`
+      + mcKey(info, V, D)
+      + `<ol class="bq-grid${info.rows.some(r => r.one !== undefined) ? ' calc' : ''}">${info.rows.map(r => bqTile(info, r, mine, V.deck, !V.board)).join('')}</ol>`
       + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
       + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`, '', 'po-bq');
     /* the cards that help next, in the picture of the whole deck: ringed in the colour of the hand they make */
@@ -1093,7 +1182,8 @@ function possHTML() {
     else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
   }
   if (final && (!V.board || bl >= 3)) left = S(tr.poLadder, `<p class="c-what">${tr.poLadderIntro}</p>` + possLadder(G.variant, final.score, final.five), '');
-  if (D && D.on && D.nOpp >= 1) right += S(tr.poWin, D.eq == null ? `<p class="c-note">${tr.calc}</p>` : eqBlock(D.eq, D.nOpp), 'equity');
+  const hitAn = !D ? null : D.an ? D.an : D.od && D.sel && D.sel.length === 1 && D.od.outs > 0 ? { total: D.od.outs, unseen: 52 - h.cards.length, toCome: 1, deck: 52 } : null;      // what you can reckon yourself: the outs, with shared cards or with one new card
+  if (D && D.on && D.nOpp >= 1) right += S(tr.poWin, D.eq == null ? `<p class="c-note">${tr.calc}</p>` : eqBlock(D.eq, D.nOpp, hitAn), 'equity');
   s += bouquet;
   if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
   return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
@@ -1119,15 +1209,15 @@ function coachPost(h, nOpp) {
     if (an.groups.length > 1) rows += `<tr class="sum"><td>${tr.together}</td><td class="n">${an.total}</td><td></td></tr>`;
     for (const g of an.side) rows += `<tr class="side"><td>${tr.catShort[g.cat]}<small>${tr.sideLab}</small></td><td class="n">${g.cards.length}</td><td class="cs">${cts(g.cards)}</td></tr>`;
     s += sec(tr.cOuts, `<table class="outs">${rows}</table><p class="c-small">${an.side.length ? tr.sideNote + ' ' : ''}${tr.outsNote(an.unseen, an.deck)}</p>`, 'outs', tr.what.outs);
-    const o = an.total, u = an.unseen, two = an.toCome === 2, r2 = ruleOfThumb(o, 2, an.deck), e2 = hitProb(o, u, 2);
+    const o = an.total, u = an.unseen, two = an.toCome === 2, c1 = ruleCalc(o, 1, an.deck), c2 = ruleCalc(o, 2, an.deck), e2 = hitProb(o, u, 2);
     let t = `<table class="odds"><tr><th></th><th>${tr.thRule}</th><th>${tr.thExact}</th></tr>`
-      + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${o} × ${f1} = <b class="num">${num(ruleOfThumb(o, 1, an.deck))}${tr.pctSign}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
-    if (two) t += `<tr><td>${tr.byRiver}</td><td>${o} × ${f2} = <b class="num">${num(r2)}${tr.pctSign}</b></td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
+      + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${c1.lhs} = <b class="num">${rulePct(c1.v)}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
+    if (two) t += `<tr><td>${tr.byRiver}</td><td>${c2.ok ? `${c2.lhs} = <b class="num">${rulePct(c2.v)}</b>` : `<small>${tr.mcTooMany}</small>`}</td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
     s += sec(tr.cHit, t + '</table>' + `<p class="c-note c-fq">${tr.hitFreq(`<b>${fqAbout(hitProb(o, u, 1))}</b>`, two ? `<b>${fqAbout(e2)}</b>` : '')}${qm('freq')}</p>`
-      + (two ? `<p class="c-small">${r2 - e2 * 100 >= 3 ? tr.rule4High(f2) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
+      + (two ? `<p class="c-small">${c2.cut ? tr.rule4Cut(f2, an.deck, o, c2.cut) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
   }
   const eq = pre ? plan.options[0].eq : eqNow(h, nOpp);
-  return s + eqHTML(eq, nOpp) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
+  return s + eqHTML(eq, nOpp, false, an) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
 }
 function coachDraw(h, nOpp) {
   let s = sec(tr.cHand, `<p class="c-hand">${describe(evalCards(h.cards))}</p>`);
@@ -1135,16 +1225,22 @@ function coachDraw(h, nOpp) {
     const plan = drawPlan(h.cards), mine = G.phase === 'draw' && G.drawIdx === 0;
     const sel = (mine ? UI.discard.slice() : plan.discard.slice()).sort((a, b) => a - b), key = h.cards.join('.') + '|' + sel.join('.');
     if (!(key in ODDS)) ODDS[key] = drawOdds(h.cards, sel);
-    const od = ODDS[key]; let rows = '';
-    for (let c = 8; c >= 0; c--) if (od.byCat[c] > 0.00005) rows += `<tr><td>${tr.catShort[c]}</td><td>${pct(od.byCat[c], od.byCat[c] < 0.01 ? 2 : 1)}</td></tr>`;
-    rows += `<tr class="sum"><td>${tr.improve}</td><td>${pct(od.improve)}</td></tr>`;
+    const od = ODDS[key], db = sel.length === 1 ? drawBecome(h.cards, sel, od) : null, sums = new Map(); let rows = '';
+    if (db) for (const r of db.rows) { const m = headMath(db, r, 52); if (m) sums.set(r.kind, m); }
+    const two = (lhs, v) => `${nb(lhs)} ${nb('≈ ' + rulePct(v))}`;      // in two parts: in a narrow coach the sum may break before its result
+    const head = c => { const m = sums.get(c); return !db ? '' : `<td class="mc-c">${!m ? '' : m.type === 'stay' ? two(`100 − ${m.n} × 2`, Math.max(0, 100 - m.n * 2)) : two(`${m.n} × 2`, m.n * 2)}</td>`; };
+    if (db) rows += `<tr class="hd"><th></th><th>${tr.thExact}</th><th>${tr.mcLab}</th></tr>`;
+    for (let c = 8; c >= 0; c--) if (od.byCat[c] > 0.00005) rows += `<tr><td>${tr.catShort[c]}</td><td>${pct(od.byCat[c], od.byCat[c] < 0.01 ? 2 : 1)}</td>${head(c)}</tr>`;
+    rows += `<tr class="sum"><td>${tr.improve}</td><td>${pct(od.improve)}</td>${db ? `<td class="mc-c">${od.outs > 0 ? two(`${od.outs} × 2`, od.outs * 2) : ''}</td>` : ''}</tr>`;
     s += sec(tr.cPlan, `<p>${tr.planKinds[plan.kind]}</p>` + (plan.discard.length ? `<p class="c-note">${cts(plan.discard.map(k => h.cards[k]))} ${tr.swapMark}</p>` : ''));
     s += sec(tr.cDrawOdds(sel.length), `<table class="dist">${rows}</table>`
       + (sel.length === 1 && od.outs > 0 ? `<p class="c-note">${tr.drawRule(od.outs, num(od.outs * 2) + tr.pctSign, pct(od.outs / 47))}</p>` : '')
+      + (sel.length > 1 ? `<p class="c-small">${tr.drawNoRule(sel.length)}</p>` : '')
       + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
   }
-  const eq = eqNow(h, nOpp);
-  return s + eqHTML(eq, nOpp, drawAhead()) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
+  const eq = eqNow(h, nOpp), ahead = drawAhead(), plan = ahead ? drawPlan(h.cards) : null, sel1 = !ahead ? [] : G.phase === 'draw' && G.drawIdx === 0 ? UI.discard : plan.discard;
+  const od1 = sel1.length === 1 ? ODDS[h.cards.join('.') + '|' + sel1.slice().sort((a, b) => a - b).join('.')] : null;      // one new card: the outs are what you can reckon yourself
+  return s + eqHTML(eq, nOpp, ahead, od1 && od1.outs > 0 ? { total: od1.outs, unseen: 47, toCome: 1, deck: 52 } : null) + poSec(null, eq) + tipSec(h, null, eq, nOpp);
 }
 function coachOver() {
   const r = G.result, h = G.players[0];
@@ -1190,10 +1286,10 @@ function outsQ(an) {
       + (sideN ? tr.qOutsSide(an.total + sideN, an.side.map(g => `${tr.catShort[g.cat]} (${g.cards.length})`).join(' + ')) : '') };
 }
 function probQ(an) {
-  const two = an.toCome >= 2, o = an.total, f = (two ? 2 : 1) * (an.deck === 36 ? 3 : 2), rule = ruleOfThumb(o, an.toCome, an.deck), ex = hitProb(o, an.unseen, an.toCome);
-  const lo = Math.min(rule, ex * 100) - 3, hi = Math.max(rule, ex * 100) + 3;
-  return { input: 'pct', text: two ? tr.qProb2 : tr.qProb1, hint: two ? tr.qProbHint2(f) : tr.qProbHint1(f), ok: v => v >= lo && v <= hi,
-    sol: tr.qProbSol(o, f, num(rule) + tr.pctSign, pct(ex), formula(o, an.unseen, two)) };
+  const two = an.toCome >= 2, o = an.total, f = (two ? 2 : 1) * (an.deck === 36 ? 3 : 2), rule = ruleOfThumb(o, an.toCome, an.deck), c = ruleCalc(o, two ? 2 : 1, an.deck), ex = hitProb(o, an.unseen, an.toCome);
+  const lo = Math.min(rule, c.v, ex * 100) - 3, hi = Math.max(rule, c.v, ex * 100) + 3;      // right: near the exact figure, near the rule of thumb, or near the plain rule without what is taken off for many outs
+  return { input: 'pct', text: two ? tr.qProb2 : tr.qProb1, hint: two ? tr.qProbHint2(f, an.deck) : tr.qProbHint1(f), ok: v => v >= lo && v <= hi,
+    sol: tr.qProbSol(`${c.lhs} = ${rulePct(c.v)}`, pct(ex), formula(o, an.unseen, two)) };
 }
 function handQ(score, v) {
   const c = catId(v, score);
@@ -1289,7 +1385,7 @@ function newDrill() {                                               // drills fo
     const sc = genPotOdds(BLINDS[SET.blind][0]), g = tr.gloss.find(x => x.k === 'potodds');
     D.scene = sceneHTML(sc.hole, sc.board) + `<p class="c-note">${tr.drTurnNote}</p>`;
     D.items = [{ input: 'choice', text: tr.drPotQ(eur(sc.pot), eur(sc.bet)), hint: g.d, choices: [['call', tr.say.call], ['fold', tr.say.fold]], ok: v => (v === 'call') === sc.call,
-      sol: tr.drPotSol(sc.an.total, pct(sc.have), eur(sc.bet), eur(sc.pot + 2 * sc.bet), pct(sc.need), sc.call) }];
+      sol: tr.drPotSol(sc.an.total, `${sc.an.total} × 2 = ${rulePct(sc.an.total * 2)}`, pct(sc.have), eur(sc.bet), eur(sc.pot + 2 * sc.bet), pct(sc.need), num((sc.pot + sc.bet) / sc.bet, (sc.pot + sc.bet) % sc.bet ? 1 : 0), sc.call) }];
   } else {
     const a = (Math.random() * 9) | 0; let b = (Math.random() * 8) | 0; if (b >= a) b++;
     D.items = [{ input: 'choice', text: tr.drOrderQ, hint: tr.hdIntro, choices: [[a, tr.cat[a]], [b, tr.cat[b]]], ok: v => +v === Math.max(a, b), sol: tr.beats(tr.cat[Math.max(a, b)], tr.cat[Math.min(a, b)]) }];
@@ -1349,8 +1445,8 @@ function explainHTML() {
     if (V.board && G.phase !== 'over' && (h.cards.length === 2 || V.use === 'two')) {
       const an = analyzeOuts(G.variant, h.cards, G.board, h.gone);
       if (an.total > 0 && an.toCome > 0) {
-        const f = (an.toCome === 2 ? 2 : 1) * (an.deck === 36 ? 3 : 2);
-        hd += ' ' + tr.exOutsLine(an.total, `${an.total} × ${f} = ${num(ruleOfThumb(an.total, an.toCome, an.deck))}${tr.pctSign}`, pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2);
+        const c = ruleCalc(an.total, an.toCome, an.deck);
+        hd += ' ' + tr.exOutsLine(an.total, `${c.lhs} = ${rulePct(c.v)}`, pct(hitProb(an.total, an.unseen, an.toCome)), an.toCome === 2);
       }
     }
   }
@@ -1412,7 +1508,7 @@ function rankHTML() {
       + `<div class="ht"><b>${tr.cat[c]}</b>${tr.catAlt[c] ? ` <small>${tr.catAlt[c]}</small>` : ''}<p>${tr.hdDesc[c]}</p></div><span class="hf">${fpct(arr[c] / tot)}</span>${c === cur ? `<span class="now">${tr.hdNow}</span>` : ''}</li>`;
   });
   const notes = short ? [tr.hdShortAce].concat(tr.hdNotes.slice(1)) : tr.hdNotes;
-  return s + `</ol><p class="c-small">${five ? tr.hdFreq5 : short ? tr.hdFreq7s : tr.hdFreq7}</p><ul class="notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+  return s + `</ol><p class="c-small">${five ? tr.hdFreq5 : short ? tr.hdFreq7s : tr.hdFreq7} ${tr.hdFreqNote}</p><ul class="notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
 }
 function comboRows() {
   let rows = COMBOS.map(c => ({ id: c[0], kind: c[1], str: c[2], outs: c[3], ends: c[4], hole: c[5], board: c[6], mask: c[7], p: c[8], name: tr.cb[c[0]].n }));
@@ -1444,7 +1540,8 @@ function comboDetail(r) {
     + `<p><b>${tr.cbWhat}</b> ${T.w}</p><p><b>${tr.cbWorth}</b> ${T.r}</p><p class="strline">${pips(r.str)}<span>${tr.cbStr(r.str)}</span>${r.ends ? `<span class="ends">${tr.cbEnds[r.ends]}</span>` : ''}</p>`;
   if (r.outs > 0) {
     const o = r.outs;
-    s += `<p><b>${tr.cbHit}</b> ${tr.cbHitLine(o, num(o * 2) + tr.pctSign, pct(hitProb(o, 47, 1)), num(o * 4) + tr.pctSign, pct(hitProb(o, 47, 2)))}</p>`;
+    const c1 = ruleCalc(o, 1, 52), c2 = ruleCalc(o, 2, 52);
+    s += `<p><b>${tr.cbHit}</b> ${tr.cbHitLine(o, `${c1.lhs} = ${rulePct(c1.v)}`, pct(hitProb(o, 47, 1)), `${c2.lhs} = ${rulePct(c2.v)}`, pct(hitProb(o, 47, 2)))}</p>`;
   }
   s += `<dl class="often"><dt>${tr.cbOften}</dt>` + r.p.map((x, i) => `<dd><span>${tr.cbCols['p' + i]} <small>${tr.cbColTip['p' + i]}</small></span>${x == null ? `<i>${tr.cbNever}</i>` : `<b>${fpct(x)}${x < 0.02 ? `<small>${tr.cbOneIn(num(Math.round(1 / x)))}</small>` : ''}</b>`}</dd>`).join('') + '</dl>';
   return s + '</div></div>';
@@ -1778,7 +1875,7 @@ async function askCoach() {
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
 const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, .foot';
-const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt';      // .said: what the opponents say is talk, not teaching
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
   if (TERM_RX && TERM_LANG === LANG) return;
@@ -2076,7 +2173,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 7) { if (![4, 5, 6].includes(SET.seen)) SET.banter = 0; SET.seen = 7; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 8) { if (![4, 5, 6, 7].includes(SET.seen)) SET.banter = 0; SET.seen = 8; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);

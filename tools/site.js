@@ -2,7 +2,7 @@
    Same page, same game logic as the single file; only the fonts come from the folder instead of Google,
    and the "ask the coach" box (which needs claude.ai) is left out. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.4.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.5.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -131,6 +131,11 @@ GUT ZU WISSEN
     das ganze Kartenspiel als Bild mit den Karten, die helfen, in denselben Farben. Jede Chance
     steht als Prozentzahl und in Worten da ("1 von 5"). Die zehn Farben stehen in css/style.css
     ganz oben als --k0 (High Card) bis --k9 (Royal Flush), hell und dunkel.
+  - Neben jeder Chance steht, wie man sie am Tisch im Kopf überschlägt: Karten zählen, die passen,
+    mal 2 für jede Karte, die noch kommt, und exakt als Dreisatz (passende Karten geteilt durch die
+    Karten, die man nicht sieht). Unter jeder Hand des Straußes steht diese Rechnung mit ihren
+    Zahlen und der exakten Zahl daneben. Die Regeln jedes Spiels enden mit dem Spickzettel
+    "Rechnen im Kopf".
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
@@ -188,6 +193,11 @@ GOOD TO KNOW
     deck with the cards that help, in the same colours. Every chance is given as a percentage and
     in words ("1 in 5"). The ten colours are at the top of css/style.css as --k0 (high card) to
     --k9 (royal flush), light and dark.
+  - Beside every chance the page shows how to work it out in your head at the table: count the
+    cards that fit, times 2 for every card still to come, and exactly as a rule of three (fitting
+    cards divided by the cards you cannot see). Every hand of the bouquet carries that sum with
+    its numbers and the exact figure beside it. The rules of every game end with the crib sheet
+    "The sums in your head".
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose

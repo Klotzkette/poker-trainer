@@ -40,6 +40,11 @@ GOOD TO KNOW
     deck with the cards that help, in the same colours. Every chance is given as a percentage and
     in words ("1 in 5"). The ten colours are at the top of css/style.css as --k0 (high card) to
     --k9 (royal flush), light and dark.
+  - Beside every chance the page shows how to work it out in your head at the table: count the
+    cards that fit, times 2 for every card still to come, and exactly as a rule of three (fitting
+    cards divided by the cards you cannot see). Every hand of the bouquet carries that sum with
+    its numbers and the exact figure beside it. The rules of every game end with the crib sheet
+    "The sums in your head".
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
