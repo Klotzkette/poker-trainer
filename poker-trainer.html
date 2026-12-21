@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer players. Beside every chance it shows how to work it out in your head (outs × 2 per card to come) and the exact figure. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as cards, each with its sum. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. Light or dark. German or English.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer players. Beside every chance it shows the sum for your head (outs × 2 per card to come) and the exact figure; a tap explains that sum step by step with your cards. A click on your cards shows every hand they can still become, as a colourful bouquet. Underlined poker terms explain themselves. Undo, replay, quiz, drills, rules. Optional music. Light or dark. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -57,12 +57,17 @@
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
 }
+/* The viewer on claude.ai writes its scheme into the root's own style as well (style="color-scheme: dark"). That alone would keep
+   scrollbars, lists and sliders in the viewer's scheme while the page shows the other one. Where the page's own switch has decided,
+   it decides this too. */
+:root[data-app-theme="light"] { color-scheme: light !important; }
+:root[data-app-theme="dark"] { color-scheme: dark !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
 /* a table takes colour and type from its surroundings, also where the page is shown without a doctype (quirks mode) */
 table { color: inherit; font-size: inherit; font-weight: inherit; font-style: inherit; font-variant: inherit; line-height: inherit; white-space: inherit; text-align: inherit; }
 /* and a line that holds nothing but card chips or dots keeps the height of its type there too */
-.c-hand::before, table.outs td.cs::before, .cat td.c-str::before, .sd li > span::before { content: "\200B"; }
+.c-hand::before, table.outs td.cs::before, .cat td.c-str::before, .sd li > span::before, .mx-go::before { content: "\200B"; }
 [hidden] { display: none !important; }
 body { background: radial-gradient(ellipse 1150px 540px at 50% -90px, var(--lamp), transparent 72%) no-repeat,
     repeating-linear-gradient(45deg, var(--lat) 0 1px, transparent 1px 26px), repeating-linear-gradient(-45deg, var(--lat) 0 1px, transparent 1px 26px), var(--bg);
@@ -373,7 +378,7 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .dwhy { grid-column: 1 / -1; width: 0; min-width: 100%; min-height: 2.76em; margin: 0; padding-inline: max(0px, calc((100% - 118ch) / 2)); font-size: 12.5px; line-height: 1.38; color: var(--ink-2); text-align: center; text-wrap: balance; }      /* room for two lines, so that your corner keeps its height from street to street */
 .dwhy:empty { display: none; }
 .dwhy .y-a { color: var(--ink); }
-.dwhy > b { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--brass); margin-right: 5px; }
+.dwhy > b { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--head); margin-right: 5px; }
 /* four or five own cards: they move a little to the left, so that the numbers keep their room */
 .dock:has(.hand.n4), .dock:has(.hand.n5) { grid-template-columns: minmax(max-content, .55fr) auto minmax(0, 1.45fr); }
 /* no room beside the cards: the plate with the odds moves under them and lies flat (fitDock() decides by the room there is) */
@@ -769,6 +774,88 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
   .po-t { font-size: 12.5px; } .po-t th, .po-t td { padding-right: 5px; } .po-t thead th { font-size: 10.5px; letter-spacing: .05em; } .po-t td b { font-size: 14px; } }      /* the narrowest phones: four columns with long English headings still fit */
 /* on a phone your two cards and the five places of the table share one row where they can: the bouquet below starts higher */
 @media (max-width: 640px) { .po-top { --pw: clamp(30px, calc((100vw - 124px) / 7.9), 38px); } .po-top .scene { padding: 10px 12px; gap: 10px 16px; } .po-top .scene .lab { font-size: 10.5px; letter-spacing: .07em; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
+
+/* ---------- the sum, worked out ----------
+   A sheet for the numbers beside your cards. At the top the sum as on paper: factor under factor, the result under a line.
+   Then one step for every factor, each headed by its question with the answer at the end of the line. */
+dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
+#mathBody { gap: 16px; }
+#mathBody p { margin: 0; }
+.mx-ask { font-size: 15px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.mx-ask b { color: var(--ink); }
+.mx-rcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.mx-rc { min-width: 0; padding: 11px 14px 12px; border-radius: 12px; background: var(--surface-2); border-top: 3px solid var(--brass); }
+.mx-rc h3 { margin: 0 0 5px; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--head); text-wrap: balance; }
+.mx-t { border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+.mx-t td, .mx-t th { padding: 4px 0; text-align: left; vertical-align: baseline; }
+.mx-t td.mx-n { white-space: nowrap; text-align: right; padding-right: 14px; font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.mx-n i { font-style: normal; font-weight: 500; color: var(--ink-2); margin-right: 3px; }
+.mx-t th { font-size: 14px; font-weight: 650; line-height: 1.25; color: var(--ink); }
+.mx-t th small { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); text-wrap: pretty; }
+.mx-t .mx-eq > * { border-top: 2px solid var(--ink-2); padding-top: 7px; }
+.mx-t .mx-eq td.mx-n { font-size: 24px; color: var(--head); }
+.mx-t .mx-ex td.mx-n { font-size: 16px; }
+.mx-short { padding-left: 11px; border-left: 3px solid var(--brass); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.mx-short b { color: var(--ink); }
+.mx-plain { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 13px; border-radius: 12px; background: var(--surface-2); border-top: 3px solid var(--brass); font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
+.mx-plain b { color: var(--ink); }
+.mx-h, .mx-more h3 { margin: 0; font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.mx-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.mx-s { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 13px; border-top: 1px solid var(--line); }
+.mx-sh { display: flex; align-items: center; gap: 10px; }
+.mx-no { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--surface); font: 700 13px/1 var(--font-body); font-variant-numeric: lining-nums; }
+.mx-sh h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.mx-a { flex: none; font-size: 17px; font-weight: 700; color: var(--brass); white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.mx-s > p, .mx-x > p { font-size: 14px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; max-width: 72ch; }
+.mx-s p b { color: var(--ink); }
+.mx-s > p.c-small, .mx-more > p.c-small { font-size: 12.5px; color: var(--muted); }
+.mx-s.mx-hit { border-top-color: var(--brass); }
+.mx-s.mx-hit .mx-no { background: var(--brass); color: var(--brass-ink); }
+.mx-x > p.mx-hit, .mx-plain > p.mx-hit { margin-inline: -7px; padding: 3px 7px; border-radius: 7px; background: color-mix(in srgb, var(--brass) 15%, transparent); }
+/* 1: the outs as cards, one row for every kind, in the colour that rings them in the picture of the deck */
+.mx-g { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mx-g li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--kc) 10%, var(--surface)); border-left: 4px solid var(--kc); }
+.mx-gc { display: flex; flex-wrap: wrap; gap: 3px; min-width: 0; }
+.mx-gc .card { --w: 28px; box-shadow: 0 1px 2px var(--btn-shade); }
+.mx-gt { min-width: 0; font-size: 14.5px; line-height: 1.3; color: var(--ink); }
+.mx-gt b { font-weight: 650; }
+.mx-gt small { display: block; font-size: 12px; color: var(--ink-2); }
+.mx-s > p.mx-sum { font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.mx-s > p.mx-sum b { color: var(--brass); }
+/* 3: the cards on the table, and a place for every card still to come */
+.mx-come { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.mx-come .card { --w: 36px; box-shadow: 0 1px 2px var(--btn-shade); }
+.mx-slot { flex: none; display: grid; place-items: center; width: 36px; aspect-ratio: 5 / 7; border-radius: 4px; border: 1.5px dashed var(--brass); background: color-mix(in srgb, var(--brass) 9%, var(--surface)); color: var(--head); font-size: 9px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.mx-slot.later { border-color: var(--line); background: none; color: var(--muted); }
+/* 4: the rule of thumb, written out */
+.mx-s > p.mx-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; font-size: 14.5px; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.mx-ll, .mx-x h4 { flex: 0 0 100%; margin: 0; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; color: var(--head); }
+.mx-s > p.mx-l b { font-size: 16.5px; color: var(--brass); }
+/* 5: the exact figure; a fraction stands one number above the other */
+.mx-x { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mx-x + .mx-x { padding-top: 9px; border-top: 1px dashed var(--line); }
+.mx-f { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; margin: 0 1px; text-align: center; vertical-align: middle; font-size: .9em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.mx-f > i { font-style: normal; padding: 0 3px; }
+.mx-f > i:first-child { border-bottom: 1px solid currentColor; }
+.mx-fs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the three sums to remember; the one of this hand is marked */
+.mx-more { display: flex; flex-direction: column; gap: 8px; padding-top: 13px; border-top: 1px solid var(--line); }
+.mx-memo { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.mx-memo th, .mx-memo td { padding: 7px 10px 7px 8px; text-align: left; vertical-align: baseline; font-weight: 500; border-top: 1px dashed var(--line); }
+.mx-memo thead th { border-top: 0; padding-block: 0 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.mx-memo :is(th, td):nth-child(2) { width: 1%; text-align: center; white-space: nowrap; }
+.mx-memo td:last-child { font-weight: 700; color: var(--ink); white-space: nowrap; }      /* the sum stays on one line; the note under it may break */
+.mx-memo td small { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); white-space: normal; }
+.mx-memo tr.here > * { background: color-mix(in srgb, var(--brass) 13%, var(--surface)); }
+.mx-here { display: inline-block; padding: 1px 6px; border-radius: 99px; background: var(--brass); color: var(--brass-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; line-height: 1.3; text-transform: uppercase; vertical-align: 1px; white-space: nowrap; }
+/* the ways in: the numbers beside your cards, the question under them, a link under the numbers of the coach and of the sheet */
+.o-t tbody tr[data-math], .po-t tbody tr[data-math], .dwhy[data-math] { cursor: pointer; }
+.mx-go { margin: 0; }
+.mx-go .link { color: var(--brass); font-weight: 650; font-size: 13px; text-align: left; }
+.mx-go .link::after { content: " ›"; display: inline-block; text-decoration: none; padding-left: 3px; }
+.dwhy > .ybtn { display: inline; margin: 0 5px 0 0; padding: 0; border: 0; border-radius: 2px; background: none; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--head); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
+.dwhy > .ybtn:hover { color: var(--brass); }
+@media (max-width: 520px) { .mx-rc { padding: 10px 12px 11px; } .mx-t td.mx-n { font-size: 18px; padding-right: 11px; } .mx-t .mx-eq td.mx-n { font-size: 22px; } .mx-sh h3 { font-size: 18.5px; } .mx-a { font-size: 16px; } .mx-gc .card { --w: 26px; } .mx-memo { font-size: 13px; } .mx-memo th, .mx-memo td { padding: 6px 7px 6px 6px; } }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -1220,6 +1307,11 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   <div class="dlg-body" id="possBody"></div>
 </dialog>
 
+<dialog id="dlgMath" class="math-dlg" aria-labelledby="dlgMathT">
+  <div class="dlg-head"><h2 id="dlgMathT" data-t="mxTitle"></h2><button type="button" class="btn primary" data-close data-t="tClose"></button></div>
+  <div class="dlg-body" id="mathBody"></div>
+</dialog>
+
 <dialog id="dlgRef" class="wide-dlg" aria-labelledby="dlgRefT">
   <div class="dlg-head"><h2 id="dlgRefT" data-t="tDlgRef"></h2><button type="button" class="btn primary" data-close data-t="tBack"></button></div>
   <div class="tabs" id="refTabs" role="tablist"></div>
@@ -1527,6 +1619,103 @@ const WORDS = {
   mcKeyPreFlop: P((pair, o, cards, per, rule, exact) => `<b>Was du jetzt schon rechnen kannst:</b> ${pair ? 'Wird dein Paar am Flop zum Drilling?' : 'Triffst du am Flop ein Paar?'} ${o === 1 ? '1 Karte passt' : o + ' Karten passen'} (${cards}). Der Flop bringt 3 Karten, also <span class="nw">3 × ${per} = × ${per * 3}</span>: <span class="nw">${o} × ${per * 3} = ${rule}</span>, exakt ${exact}.`,
     (pair, o, cards, per, rule, exact) => `<b>What you can reckon already:</b> ${pair ? 'will your pair become three of a kind on the flop?' : 'will you hit a pair on the flop?'} ${o === 1 ? '1 card fits' : o + ' cards fit'} (${cards}). The flop brings 3 cards, so <span class="nw">3 × ${per} = × ${per * 3}</span>: <span class="nw">${o} × ${per * 3} = ${rule}</span>, exact ${exact}.`),
   mcKeyPreAfter: P('Ab dem Flop steht unter jeder Hand, wie du sie im Kopf rechnest.', 'From the flop on, every hand shows how to work it out in your head.'),
+  /* ---- the sum, worked out: a sheet for the numbers beside your cards. The same sum with the cards and the numbers of this very hand,
+     line by line: which cards count, what one of them is worth, how many are still to come, the rule of thumb, the exact figure ---- */
+  mxTitle: P('So rechnest du das', 'How this sum works'),
+  mxOpen: P('Die Rechnung Schritt für Schritt', 'The sum, step by step'),
+  mxRowTip: P('Klick: die Rechnung Schritt für Schritt.', 'Click for the sum, step by step.'),
+  mxOpenTip: P('Die Rechnung mit deinen Karten, Schritt für Schritt', 'The sum with your cards, step by step'),
+  mxAsk: {
+    pre: P((cards, pair, best) => `${best ? 'Gerechnet mit deinen besten zwei Karten' : 'Du hältst'} ${cards}. <b>Die Frage:</b> ${pair ? 'Wie oft macht der Flop aus deinem Paar einen Drilling?' : 'Wie oft bringt dir der Flop ein Paar?'}`,
+      (cards, pair, best) => `${best ? 'Worked out with your best two cards,' : 'You hold'} ${cards}. <b>The question:</b> ${pair ? 'how often does the flop turn your pair into three of a kind?' : 'how often does the flop give you a pair?'}`),
+    post: P((cards, board, n, best) => `${best ? 'Gerechnet mit deinen besten zwei Karten' : 'Du hältst'} ${cards}, in der Mitte liegen ${board}. <b>Die Frage:</b> Wie oft kommt ${n === 2 ? 'am Turn oder am River' : 'am River'} eine Karte, die dir hilft?`,
+      (cards, board, n, best) => `${best ? 'Worked out with your best two cards,' : 'You hold'} ${cards}, and ${board} are on the table. <b>The question:</b> how often does ${n === 2 ? 'the turn or the river' : 'the river'} bring a card that helps you?`),
+    draw: P((keep, drop) => `Du behältst ${keep} und tauschst ${drop}. <b>Die Frage:</b> Wie oft macht die neue Karte deine Hand besser?`, (keep, drop) => `You keep ${keep} and swap ${drop}. <b>The question:</b> how often does the new card make your hand better?`),
+    drawN: P((keep, drop, n) => `${keep ? `Du behältst ${keep} und tauschst ${drop}` : 'Du tauschst alle fünf Karten'}. <b>Die Frage:</b> Wie oft wird deine Hand mit ${n} neuen Karten besser?`,
+      (keep, drop, n) => `${keep ? `You keep ${keep} and swap ${drop}` : 'You swap all five cards'}. <b>The question:</b> how often do ${n} new cards make your hand better?`),
+  },
+  mxSumT: { turn: P('Nächste Karte: der Turn', 'Next card: the turn'), river: P('Letzte Karte: der River', 'Last card: the river'), both: P('Bis zum River: Turn und River zusammen', 'By the river: turn and river together'), draw: P('Die eine neue Karte', 'The one new card') },
+  mxRc: {
+    outs: P(n => (n === 1 ? 'Out' : 'Outs'), n => (n === 1 ? 'out' : 'outs')), outsNote: P('Karten, die dir helfen', 'cards that help you'),
+    per: P('je Out und Karte', 'per out and card'), perNote: P(u => `1 Karte von ${u}, die du nicht siehst`, u => `1 card of the ${u} you cannot see`),
+    come: P(n => (n === 1 ? 'Karte kommt noch' : 'Karten kommen noch'), n => (n === 1 ? 'card still to come' : 'cards still to come')),
+    comeNote: { flop: P('der Flop', 'the flop'), turn: P('der Turn', 'the turn'), river: P('der River', 'the river'), both: P('Turn und River', 'turn and river'), draw: P('für die getauschte', 'for the one you swap') },
+    cut: P('Abzug', 'taken off'), cutNote: P((deck, o) => (deck === 36 ? `ab 8 Outs: 2 × (${o} − 7)` : `ab 9 Outs: ${o} − 8`), (deck, o) => (deck === 36 ? `from 8 outs on: 2 × (${o} − 7)` : `from 9 outs on: ${o} − 8`)),
+    rule: P('Faustregel', 'rule of thumb'), ruleNote: P(lhs => `im Kopf: ${lhs}`, lhs => `in your head: ${lhs}`),
+    exact: P('exakt', 'exact'),
+  },
+  mxShort: {
+    pre: P((per, p1) => `<b>Kurz gesagt: Outs × ${per * 3}.</b> Jedes Out ist rund ${p1} wert, für jede Karte, die kommt. Der Flop bringt 3 Karten: ${per} × 3 = ${per * 3}.`,
+      (per, p1) => `<b>In short: outs × ${per * 3}.</b> Every out is worth about ${p1} for each card that comes. The flop brings 3 cards: ${per} × 3 = ${per * 3}.`),
+    post2: P((per, p1) => `<b>Kurz gesagt: Outs × ${per} für die nächste Karte, Outs × ${per * 2} für beide.</b> Jedes Out ist rund ${p1} wert, für jede Karte, die kommt.`,
+      (per, p1) => `<b>In short: outs × ${per} for the next card, outs × ${per * 2} for both.</b> Every out is worth about ${p1} for each card that comes.`),
+    post1: P((per, p1) => `<b>Kurz gesagt: Outs × ${per}.</b> Jedes Out ist rund ${p1} wert, und es kommt nur noch eine Karte.`, (per, p1) => `<b>In short: outs × ${per}.</b> Every out is worth about ${p1}, and only one card is still to come.`),
+    draw: P((per, p1) => `<b>Kurz gesagt: Outs × ${per}.</b> Jedes Out ist rund ${p1} wert, und du bekommst eine neue Karte.`, (per, p1) => `<b>In short: outs × ${per}.</b> Every out is worth about ${p1}, and you get one new card.`),
+  },
+  mxSteps: P('Schritt für Schritt', 'Step by step'),
+  mxS1: P('Welche Karten helfen dir?', 'Which cards help you?'),
+  mxS1Text: {
+    pre: P(pair => 'Ein Out ist eine Karte, die du noch nicht siehst und die deine Hand besser macht. ' + (pair ? 'Du hältst schon ein Paar. Mehr wird daraus mit einer dritten Karte desselben Rangs: dem Drilling.' : 'Vor dem Flop zählst du das Nächstliegende: Eine deiner beiden Karten findet ihr Gegenstück, und du hast ein Paar.'),
+      pair => 'An out is a card you cannot see yet that makes your hand better. ' + (pair ? 'You already hold a pair. A third card of that rank makes it more: three of a kind.' : 'Before the flop you count the obvious: one of your two cards finds its match, and you have a pair.')),
+    post: P('Ein Out ist eine Karte, die du noch nicht siehst und die deine Hand entscheidend besser macht. Bei dir sind das:', 'An out is a card you cannot see yet that improves your hand decisively. For you these are:'),
+    draw: P('Ein Out ist eine Karte, die du noch nicht siehst und die aus den Karten, die du behältst, eine bessere Hand macht. Bei dir sind das:', 'An out is a card you cannot see yet that turns the cards you keep into a better hand. For you these are:'),
+  },
+  mxMake: { 1: P('ein Paar', 'a pair'), 2: P('zwei Paare', 'two pair'), 3: P('den Drilling', 'three of a kind'), 4: P('die Straße', 'the straight'), 5: P('den Flush', 'the flush'), 6: P('das Full House', 'a full house'), 7: P('den Vierling', 'four of a kind'), 8: P('den Straight Flush', 'a straight flush') },      // Five Card Draw: a new pair is a pair, not "top pair"
+  mxSum: P((parts, total) => `${parts} = <b>${total} Outs</b>`, (parts, total) => `${parts} = <b>${total} outs</b>`),
+  mxS1Four: P('Von jedem Rang gibt es vier Karten. Was du selbst hältst, kann nicht mehr kommen.', 'There are four cards of every rank. What you hold yourself cannot come any more.'),
+  mxSide: P(cards => `Nicht mitgezählt: ${cards} für ein neues Paar.`, cards => `Not counted: ${cards} for a new pair.`),
+  mxS2: P('Was ist ein Out wert?', 'What is one out worth?'), mxS2Ans: P(p => `rund ${p}`, p => `about ${p}`),
+  mxS2Count: P((parts, u) => `Karten, die du nicht siehst: ${parts} = <b>${u}</b>.`, (parts, u) => `Cards you cannot see: ${parts} = <b>${u}</b>.`),
+  mxS2One: P((u, x, p1, even) => `Jede davon kommt gleich wahrscheinlich als nächste. Ein einzelnes Out ist also 1 von ${u}: 1 ÷ ${u} = <b>${x}</b>${even ? '' : `, rund ${p1}`}. Das gilt für jede Karte, die noch kommt.`,
+    (u, x, p1, even) => `Each of them is equally likely to come next. So a single out is 1 in ${u}: 1 ÷ ${u} = <b>${x}</b>${even ? '' : `, about ${p1}`}. That holds for every card still to come.`),
+  mxS2Opp: P('Die Karten der anderen Spieler zählen dabei als unbekannt: Du siehst sie nicht, also kann dein Out dort genauso stecken wie im Stapel. Für diese Rechnung ist es deshalb gleich, wie viele mitspielen.',
+    'The other players’ cards count as unknown here: you cannot see them, so your out may just as well be there as in the deck. That is why the number of players makes no difference to this sum.'),
+  mxS3: P('Wie viele Karten kommen noch?', 'How many cards are still to come?'),
+  mxS3Text: {
+    pre: P('Der Flop bringt 3 Karten auf einmal, und jede ist eine eigene Chance auf eines deiner Outs. Turn und River kommen erst danach: Liegt der Flop, rechnest du neu.',
+      'The flop brings 3 cards at once, and each is a chance of its own for one of your outs. The turn and the river only come after it: once the flop is out, you do the sum again.'),
+    post2: P('Zwei: der Turn und der River. Deshalb steht die Rechnung zweimal da, für die nächste Karte allein und für beide zusammen.', 'Two: the turn and the river. That is why the sum is there twice, for the next card alone and for both together.'),
+    post1: P('Nur noch eine: der River.', 'Just one: the river.'),
+    draw: P('Eine: Für die Karte, die du abgibst, bekommst du eine neue.', 'One: you get a new card for the one you give away.'),
+  },
+  mxSlot: { flop: P('Flop', 'Flop'), turn: P('Turn', 'Turn'), river: P('River', 'River'), draw: P('neu', 'new') },
+  mxS4: P('Was sagt die Faustregel?', 'What does the rule of thumb say?'),
+  mxS4Line: P((o, p1, n, raw) => `${o === 1 ? '1 Out' : o + ' Outs'} × ${p1} × ${n === 1 ? '1 Karte' : n + ' Karten'} = <b>${raw}</b>`, (o, p1, n, raw) => `${o === 1 ? '1 out' : o + ' outs'} × ${p1} × ${n === 1 ? '1 card' : n + ' cards'} = <b>${raw}</b>`),
+  mxS4Cut: P((cut, v) => `minus ${cut} = <b>${v}</b>`, (cut, v) => `minus ${cut} = <b>${v}</b>`),
+  mxS4Head: {
+    pre: P((per, sums) => `Im Kopf fasst du ${per} × 3 Karten zu ${per * 3} zusammen und rechnest Outs × ${per * 3}: ${sums}. Genau so zeigt es der Trainer an.`,
+      (per, sums) => `In your head you make ${per} × 3 cards into ${per * 3} and reckon outs × ${per * 3}: ${sums}. That is exactly what the trainer shows.`),
+    post2: P((per, sums) => `Im Kopf rechnest du Outs × ${per} für eine Karte und Outs × ${per * 2} für zwei: ${sums}. Genau so zeigt es der Trainer an.`,
+      (per, sums) => `In your head you reckon outs × ${per} for one card and outs × ${per * 2} for two: ${sums}. That is exactly what the trainer shows.`),
+    one: P((per, sums) => `Im Kopf rechnest du Outs × ${per}: ${sums}. Genau so zeigt es der Trainer an.`, (per, sums) => `In your head you reckon outs × ${per}: ${sums}. That is exactly what the trainer shows.`),
+  },
+  mxAnd: P('und', 'and'),
+  mxS4TooMany: P(o => `Für beide Karten zusammen sind ${o} Outs zu viele für die Regel. Merk dir bei so vielen Outs: deutlich mehr als die Hälfte.`, o => `For both cards together ${o} outs are too many for the rule. With that many outs remember: clearly more than half.`),
+  mxS5: P('Und exakt?', 'And exactly?'),
+  mxS5One: P((o, u, p) => `${o} von ${u} Karten ${o === 1 ? 'hilft' : 'helfen'} dir. Das ist ein Dreisatz: ${o} ÷ ${u} = <b>${p}</b>.`, (o, u, p) => `${o} of the ${u} cards ${o === 1 ? 'helps' : 'help'} you. One division does it: ${o} ÷ ${u} = <b>${p}</b>.`),
+  mxS5Many: P((n, o, u, chain, missN, missP, hit) => `Bei ${n} Karten rechnet man über das Gegenteil: ${o === 1 ? 'Wie oft kommt dein eines Out <em>nicht</em>?' : 'Wie oft kommt <em>keines</em> deiner Outs?'} ${u - o} der ${u} Karten helfen dir nicht, und mit jeder Karte, die aufgedeckt wird, ist es eine weniger: ${chain} = ${missP}. In allen anderen Fällen triffst du: 100 − ${missN} = <b>${hit}</b>.`,
+    (n, o, u, chain, missN, missP, hit) => `With ${n} cards the sum goes by the opposite: ${o === 1 ? 'how often does your one out <em>not</em> come?' : 'how often does <em>none</em> of your outs come?'} ${u - o} of the ${u} cards do not help you, and with every card turned up there is one fewer: ${chain} = ${missP}. In all other cases you hit: 100 − ${missN} = <b>${hit}</b>.`),
+  mxS5Cmp: P((rule, exact, how, x, p1) => `Die Faustregel sagt ${rule}, exakt sind es ${exact}. ` + (how === 'high' || how === 'high2' ? `Sie liegt ${how === 'high2' ? 'deutlich' : 'etwas'} zu hoch, weil sie doppelt zählt: Kommen zwei deiner Outs, hast du trotzdem nur einmal getroffen.` : how === 'low' ? `Sie liegt etwas zu niedrig, weil ein Out genau genommen ${x} wert ist und nicht ${p1}.` : how === 'near' ? 'Mit dem Abzug liegt sie nah dran.' : 'Das passt.'),
+    (rule, exact, how, x, p1) => `The rule of thumb says ${rule}, the exact figure is ${exact}. ` + (how === 'high' || how === 'high2' ? `It runs ${how === 'high2' ? 'clearly' : 'a little'} high because it counts twice: if two of your outs come, you have still hit only once.` : how === 'low' ? `It runs a little low because one out is strictly worth ${x}, not ${p1}.` : how === 'near' ? 'With the deduction it comes close.' : 'That fits.')),
+  mxS5None: P(exact => `Eine Faustregel gibt es hier nicht; exakt sind es ${exact}.`, exact => `There is no rule of thumb here; the exact figure is ${exact}.`),
+  mxS5Table: P('Für die Entscheidung am Tisch genügt die Faustregel.', 'For the decision at the table the rule of thumb is enough.'),
+  mxWords: P((f, a, b) => `In Worten: <b>${f}</b>.` + (a >= 1 && a < b ? ` In ${b} solchen Lagen klappt es im Schnitt ${['', 'einmal', 'zweimal', 'dreimal', 'viermal', 'fünfmal'][a] || a + '-mal'}.` : ''),
+    (f, a, b) => `In words: <b>${f}</b>.` + (a >= 1 && a < b ? ` Out of ${b} such spots it works out ${a === 1 ? 'once' : a === 2 ? 'twice' : a + ' times'} on average.` : '')),
+  mxNotWin: P('Das ist die Chance zu treffen, noch nicht die Chance zu gewinnen: Auch die bessere Hand kann verlieren. Die Gewinnchance zeigt der Trainer eigens an. Sie hängt von den Karten der anderen ab und lässt sich nicht im Kopf ausrechnen.',
+    'This is the chance to hit, not yet the chance to win: the better hand can still lose. The trainer shows the chance to win separately. It depends on the other players’ cards and cannot be worked out in your head.'),
+  mxMemo: P('Zum Merken', 'To remember'),
+  mxMemoHead: P(['Wann', 'Karten', 'Im Kopf'], ['When', 'Cards', 'In your head']),
+  mxMemoRow: { pre: P('Vor dem Flop: Triffst du am Flop?', 'Before the flop: will you hit on the flop?'), both: P('Nach dem Flop: Triffst du bis zum River?', 'After the flop: will you hit by the river?'),
+    one: P('Nur die nächste Karte (Turn oder River)', 'Just the next card (turn or river)'), draw: P('Five Card Draw: 1 neue Karte', 'Five Card Draw: 1 new card') },
+  mxMemoHere: P('hier', 'here'),
+  mxMemoCut: P(deck => (deck === 36 ? 'ab 8 Outs minus das Doppelte dessen, was über 7 liegt' : 'ab 9 Outs minus das, was über 8 liegt'), deck => (deck === 36 ? 'from 8 outs on minus twice what lies above 7' : 'from 9 outs on minus what lies above 8')),
+  mxMemoWhy: P((per, deck) => `Dahinter steckt immer dasselbe: Outs × ${per} für jede Karte, die noch kommt.${deck === 36 ? ' Short Deck hat nur 36 Karten, deshalb ist ein Out dort rund 3\u00a0% wert statt 2\u00a0%.' : ''}`,
+    (per, deck) => `It is always the same underneath: outs × ${per} for every card still to come.${deck === 36 ? ' Short deck has only 36 cards, so an out is worth about 3% there instead of 2%.' : ''}`),
+  mxGloss: P('Zum Nachlesen', 'To read up'),
+  mxDrawN: P((n, p, ways, exact) => `Für ${n} neue Karten gibt es keine Faustregel: Es kann zu vieles zugleich passieren. Der Trainer hat ${exact ? `alle ${ways} Möglichkeiten durchgezählt` : `${ways} zufällige Ziehungen ausgewertet`}: In <b>${p}</b> der Fälle wird deine Hand besser.`,
+    (n, p, ways, exact) => `There is no rule of thumb for ${n} new cards: too much can happen at once. The trainer has ${exact ? `counted all ${ways} possibilities` : `evaluated ${ways} random draws`}: in <b>${p}</b> of the cases your hand gets better.`),
+  mxDrawNTip: P('Im Kopf rechnen kannst du, wenn du genau 1 Karte tauschst: Outs × 2.', 'You can do the sum in your head when you swap exactly 1 card: outs × 2.'),
+  mxDraw0: P(u => `Keine der ${u} Karten, die du nicht siehst, macht mehr aus dieser Hand: 0 Outs, also 0\u00a0%.`, u => `None of the ${u} cards you cannot see makes more of this hand: 0 outs, so 0%.`),
   eqHeadAvg: P((players, fair, eq, rel, x) => `Noch ${players} Spieler sind dabei: 100 ÷ ${players} = ${fair}. So oft gewinnt jeder, wenn alle gleich gute Karten haben. Du liegst bei ${eq}${rel > 0 ? `, das ist das ${x}-Fache` : rel < 0 ? ', das ist weniger' : ', also etwa im Schnitt'}.`,
     (players, fair, eq, rel, x) => `${players} players are still in: 100 ÷ ${players} = ${fair}. That is how often each of them wins when all hold equally good cards. You are at ${eq}${rel > 0 ? `, ${x} times that` : rel < 0 ? ', which is less' : ', about average'}.`),
   eqHeadHit: P((calc, exact, two) => `Selbst rechnen kannst du deine Trefferchance: ${calc}${two ? ' bis zum River' : ''}, exakt ${exact}.`, (calc, exact, two) => `What you can reckon yourself is your chance to hit: ${calc}${two ? ' by the river' : ''}, exact ${exact}.`),
@@ -1778,15 +1967,15 @@ const WORDS = {
   rsText: P('Alle bekommen wieder ihr Startgeld, deine Bilanz steht wieder auf null, und es wird neu gemischt. Spiel, Tisch und Einsätze bleiben, wie du sie eingestellt hast.', 'Everyone gets their starting money back, your balance returns to zero, and the deck is shuffled afresh. The game, the table and the stakes stay as you set them.'),
   rsGo: P('Neu anfangen', 'Start over'), rsNo: P('Weiterspielen', 'Keep playing'),
   suMusic: P('Musik', 'Music'), suOnOff: P(['Aus', 'An'], ['Off', 'On']), suVol: P('Lautstärke', 'Volume'), suStyle: P('Stil', 'Style'), suSkip: P('Nächstes Stück', 'Next piece'),
-  suStyles: { auto: P('Saloon-Klavier allein (Standard)', 'Saloon piano on its own (default)'), mix: P('Alles gemischt, mit Band', 'Everything mixed, with a band'), west: P('Nur Western, vier Stile im Wechsel', 'Western only, four styles in turn'),
+  suStyles: { auto: P('Saloon-Klavier allein', 'Saloon piano on its own'), mix: P('Alles gemischt, mit Band (Standard)', 'Everything mixed, with a band (default)'), west: P('Nur Western, vier Stile im Wechsel', 'Western only, four styles in turn'),
     rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano (Honky-Tonk)', 'Saloon piano (honky-tonk)'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge, langsam', 'Slow lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Musette-Walzer', 'Musette waltz') },
   muStyle: { rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano', 'Saloon piano'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge', 'Lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Walzer', 'Waltz') },
   muKeys: P(['C', 'Des', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'], ['C', 'D flat', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B']),
   muKey: P((k, minor) => (minor ? k.toLowerCase() + '-Moll' : k + '-Dur'), (k, minor) => k + (minor ? ' minor' : ' major')),
   muNow: P((st, key, bpm, alone) => `Läuft gerade: ${st} in ${key}, Tempo ${bpm}${alone ? ', Klavier allein' : ''}.`, (st, key, bpm, alone) => `Now playing: ${st} in ${key}, tempo ${bpm}${alone ? ', piano alone' : ''}.`),
   muOff: P('Die Musik ist aus.', 'The music is off.'), muNone: P('Dieser Browser kann hier keinen Ton erzeugen.', 'This browser cannot make sound here.'),
-  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser, jedes Stück wird neu geschrieben; es gibt keine Aufnahme und keine bekannte Melodie. Im Standard spielt ein Saloon-Klavier allein: verstimmt und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie, auch bei „Alles gemischt“. Wer eine Band möchte, wählt „Alles gemischt“ oder einen einzelnen Stil: Dann spielen Banjo, Mundharmonika, Bläser und Schlagzeug mit, im Klang der Computerspiele um 1988.',
-    'Off to begin with. The music is made in the browser, and every piece is written afresh; there is no recording and no known tune. By default a saloon piano plays on its own, out of tune and with hard hammers. The left hand jumps between bass and chord, the right hand tinkles in octaves, with grace notes, trills and tremolo. Ragtime, boogie-woogie and a cowboy waltz come on the same piano. Switched on, the music always opens with a boogie-woogie, with “Everything mixed” too. If you would like a band, choose “Everything mixed” or a single style: then banjo, harmonica, brass and drums join in, with the sound of computer games around 1988.'),
+  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser, jedes Stück wird neu geschrieben; es gibt keine Aufnahme und keine bekannte Melodie. Im Standard spielt eine kleine Band alles gemischt, von Ragtime und Western-Galopp bis Tango: Klavier, Banjo, Mundharmonika, Bläser und Schlagzeug, im Klang der Computerspiele um 1988. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie. Wer es schlichter mag, wählt „Saloon-Klavier allein“: verstimmt und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, Trillern und Tremolo. Dazu gibt es „Nur Western“ und jeden Stil einzeln.',
+    'Off to begin with. The music is made in the browser, and every piece is written afresh; there is no recording and no known tune. By default a small band plays everything mixed, from ragtime and western gallop to tango: piano, banjo, harmonica, brass and drums, with the sound of computer games around 1988. Switched on, the music always opens with a boogie-woogie. If you like it plainer, choose “Saloon piano on its own”: out of tune and with hard hammers. The left hand jumps between bass and chord, the right hand tinkles in octaves, with grace notes, trills and tremolo. There is also “Western only”, and every style on its own.'),
 
   /* ---- setup ---- */
   suLang: P('Sprache · Language', 'Language · Sprache'), suBanter: P('Sprüche der Gegner', 'Table talk'), suBanters: P(['Aus', 'Manchmal', 'Oft'], ['Off', 'Sometimes', 'Often']),
@@ -1807,8 +1996,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Neu: Die Seite gibt es jetzt auch dunkel. Der Knopf mit dem Mond oben schaltet um (Taste D); in den Einstellungen steht es unter „Darstellung“. Die Musik beginnt nach dem Einschalten immer mit einem Boogie-Woogie. Neben jeder Chance steht, wie du sie am Tisch im Kopf ausrechnest, und die exakte Zahl. Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
-    'New: the page now comes in dark as well. The button with the moon at the top switches it (D key); in the settings it is under “Appearance”. Switched on, the music always opens with a boogie-woogie. Beside every chance you see how to work it out in your head at the table, and the exact figure. A click on your cards shows the colourful bouquet: every hand that is still possible, with its sum. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
+  hint: P('Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum?“. Dann steht die Rechnung Schritt für Schritt da, mit deinen Karten: welche Karten zählen, was eine wert ist und wie viele noch kommen. Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen. Die Seite gibt es hell und dunkel (Knopf mit dem Mond, Taste D). Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
+    'New: tap the numbers beside your cards, or “Why?”. The sum is then set out step by step, with your cards: which cards count, what one is worth and how many are still to come. By default the music now plays everything mixed, with a band; the saloon piano on its own is in the settings. The page comes in light and dark (the button with the moon, D key). A click on your cards shows the colourful bouquet: every hand that is still possible, with its sum. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -2470,7 +2659,7 @@ const WORDS = {
     { k: 'allin', t: P('All-in', 'All-in'), d: P('Alle Chips setzen. Niemand kann dich aus der Hand drängen, nur weil er mehr hat als du: Du spielst dann um den Teil des Pots, den du mitbezahlt hast.', 'Betting all your chips. Nobody can push you out of a hand just by having more than you: you then play for the part of the pot you matched.') },
     { k: 'sidepot', t: P('Side Pot', 'Side pot'), d: P('Geht ein Spieler mit weniger Chips All-in, spielen die übrigen um den Mehrbetrag in einem eigenen Nebenpot.', 'When a player is all-in for less, the others play for the extra money in a separate side pot.') },
     { k: 'outs', t: P('Outs', 'Outs'), d: P('Unbekannte Karten, die deine Hand entscheidend verbessern. Beispiel mit 52 Karten: Du siehst vier Herz. Es gibt 13 Herz, also bleiben 9 Outs für den Flush. In Short Deck gibt es nur 9 Herz, dort bleiben 5.', 'Unknown cards that improve your hand decisively. Example with 52 cards: you see four hearts. There are 13 hearts, so 9 outs remain for the flush. Short deck has only 9 hearts, so 5 remain there.') },
-    { k: 'rule24', t: P('Faustregel 2 und 4', 'Rule of 2 and 4'), d: P('Outs × 2 ergibt ungefähr die Trefferchance in Prozent für eine Karte. Outs × 4 gilt nach dem Flop, wenn noch zwei Karten kommen; ab 9 Outs zieh ab, was über 8 liegt. In Short Deck mit nur 36 Karten sind es × 3 und × 6.', 'Outs × 2 is roughly your chance in percent to hit with one card. Outs × 4 applies after the flop, with two cards to come; from 9 outs on take off what lies above 8. In short deck, with only 36 cards, it is × 3 and × 6.') },
+    { k: 'rule24', t: P('Faustregel 2 und 4', 'Rule of 2 and 4'), d: P('Jedes Out ist rund 2 % wert, für jede Karte, die noch kommt. Also Outs × 2 für eine Karte, × 4 für zwei (Turn und River), × 6 für die drei des Flops. Bei × 4 ab 9 Outs abziehen, was über 8 liegt. Short Deck: 3 % je Karte, also × 3, × 6, × 9.', 'Every out is worth about 2% for each card still to come. So outs × 2 for one card, × 4 for two (turn and river), × 6 for the three of the flop. With × 4, from 9 outs on take off what lies above 8. Short deck: 3% per card, so × 3, × 6, × 9.') },
     { k: 'exact', t: P('Exakte Wahrscheinlichkeit', 'Exact probability'), d: P("Eine Karte: Outs geteilt durch die unbekannten Karten, bei Texas Hold'em nach dem Turn also durch 46. Zwei Karten: 1 minus die Chance, zweimal danebenzuliegen. Karten in fremden Händen zählen als unbekannt, weil du sie nicht siehst.", "One card: outs divided by the unknown cards, so by 46 after the turn in Texas Hold'em. Two cards: 1 minus the chance of missing twice. Cards in other players' hands count as unknown because you cannot see them.") },
     { k: 'head', t: P('Im Kopf rechnen', 'Working it out in your head'), d: P("Drei Zahlen brauchst du: deine Outs, die Karten, die noch kommen, und die Karten, die du nicht siehst. Faustregel: Outs × 2 für jede Karte, die noch kommt, in Short Deck × 3. Exakt (Dreisatz): Outs ÷ unbekannte Karten. In Texas Hold'em sind nach dem Flop 47 Karten unbekannt (52 − deine 2 − 3 auf dem Tisch), nach dem Turn 46. Weil 1 von 47 gut 2 % sind, stimmt die × 2. Kommen noch zwei Karten, ist es × 4; ab 9 Outs zieh davon ab, was über 8 liegt. Müssen beide Karten passen, nimm die eine Chance von der anderen: 20 % von 18 % sind 3,6 %. Wie oft eine Hand bleibt, wie sie ist: 100 minus die Chance, dass mehr daraus wird. Der Preis eines Calls: Liegt im Pot das Dreifache deines Einsatzes, brauchst du 1 von 4, also 25 %. Preis ÷ 2 ist die Zahl der Outs, die du für die nächste Karte brauchst, in Short Deck Preis ÷ 3. Die Gewinnchance selbst rechnet am Tisch niemand aus; dein Maßstab ist 100 ÷ Zahl der Spieler.",
       "You need three numbers: your outs, the cards still to come, and the cards you cannot see. Rule of thumb: outs × 2 for every card still to come, × 3 in short deck. Exact (rule of three): outs ÷ unknown cards. In Texas Hold'em 47 cards are unknown after the flop (52 − your 2 − 3 on the table) and 46 after the turn. Because 1 in 47 is a good 2%, the × 2 works. With two cards to come it is × 4; from 9 outs on take off what lies above 8. If both cards have to fit, take one chance of the other: 20% of 18% is 3.6%. How often a hand stays as it is: 100 minus the chance that it becomes more. The price of a call: if the pot holds three times your call, you need 1 in 4, so 25%. Price ÷ 2 is the number of outs you need for the next card, price ÷ 3 in short deck. Nobody works out the chance to win itself at the table; your yardstick is 100 ÷ the number of players.") },
@@ -3751,8 +3940,8 @@ if (typeof module !== 'undefined' && module.exports) {
     rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome, headMath, headCut, HEAD_MAX };
 }
 /* =====================================================================
-   MUSIC: background music. The standard programme is a saloon piano on its own, out of tune and with hard hammers;
-   on request a small band joins in, in the manner of a late-eighties computer game.
+   MUSIC: background music. The standard programme is a small band in the manner of a late-eighties computer game,
+   playing everything mixed; on request a saloon piano plays on its own, out of tune and with hard hammers.
    Nothing is recorded and no existing tune is used. COMPOSE writes a new piece every time (pure functions, so the
    notes can be checked without a browser): ragtime, a saloon piano, a Western gallop, a cowboy waltz, swing, slow
    lounge, bossa nova, tango, boogie-woogie or a musette waltz, in a random key and tempo, with a tune built from a
@@ -3882,7 +4071,7 @@ const MUSIC = (() => {
   const STYLE_KEYS = Object.keys(STYLES);
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
-  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
+  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the saloon piano on its own ('auto', a choice in the settings): stride, ragtime, boogie-woogie and a waltz
   const OPENER = 'boogie';                                   // switched on, the music opens with a boogie-woogie, wherever the chosen programme has one
 
   /* ---------- writing a piece ---------- */
@@ -4377,9 +4566,9 @@ const MUSIC = (() => {
   }
 
   /* ---------- playing ---------- */
-  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '', opening = false;
+  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'mix', bag = [], listener = null, count = 0, lastName = '', opening = false;
   const level = v => v * v * 1.15;
-  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE);      // the styles the chosen programme draws from
+  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'auto' ? HOUSE : STYLE_KEYS);      // the styles the chosen programme draws from ('mix', the standard: all of them)
   const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
@@ -4456,7 +4645,7 @@ const MUSIC = (() => {
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (out && AC) out.gain.setTargetAtTime(level(vol), AC.currentTime, .04); },
-    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'mix' ? s : 'auto'; bag = []; },
+    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'auto' ? s : 'mix'; bag = []; },      // anything unknown: the standard, everything mixed with the band
     get pref() { return pref; }
   };
 })();
@@ -4475,7 +4664,7 @@ const SPEEDS = [1.7, 1, 0.5];
 const REF_TABS = ['rules', 'rank', 'combos', 'gloss'];
 const CAT_COLS = ['name', 'str', 'p0', 'p1', 'p2', 'p3', 'outs'];
 const SET = { variant: 'holdem', n: 6, blind: 1, buyinBB: 100, speed: 1, coach: 'show', name: 'Tom', open: false, hint: true, banter: 0, banterOn: 1, talkTips: 0,
-  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'auto', become: true, deal: true };
+  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'mix', become: true, deal: true };
 const STATS = { right: 0, total: 0, streak: 0, best: 0 };
 const UI = { betTo: 0, turnKey: '', discard: [], fast: false, hold: false, shownBoard: 0, shownHand: 0, drillType: 'all', draft: null,
   peekHand: -1, warn: null, rewound: false, dealing: false, refTab: 'rules', refGame: 'holdem', glossTerm: '', catOpen: '', catSuit: null, jokerNext: '', cheatSay: '' };
@@ -4577,7 +4766,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'mix') SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'auto') SET.musicStyle = 'mix';      // the standard: everything mixed, with the band
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -5108,16 +5297,16 @@ function oddsTable(D, cls, bars) {
   if (!D.rows.length) return '';
   const bar = r => (bars ? `<tr class="po-br" aria-hidden="true"><td colspan="4"><i class="po-bar"><i style="width:${Math.max(0.6, r[4] * 100).toFixed(1)}%"></i></i></td></tr>` : '');
   return `<table class="${cls}"><thead><tr>${D.outs ? `<th scope="col" class="o-o">${D.outs} ${tm('g:outs', tr.odOutsN(D.outs).replace(/^\d+\s*/, ''))}</th>` : '<td></td>'}<th scope="col">${tm('g:rule24', tr.odRule === tr.odRuleShort ? tr.odRule : `<span class="l-long">${tr.odRule}</span><span class="l-short">${tr.odRuleShort}</span>`)}</th><th scope="col">${tm('g:exact', tr.odExact)}</th><th scope="col" class="o-f">${tm('g:freq', `<span class="l-long">${tr.odFreq}</span><span class="l-short">${tr.odFreqShort}</span>`)}</th></tr></thead><tbody>`
-    + D.rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td><td class="o-f" data-l="${tr.odFreq}">${fq(r[4])}</td></tr>${bar(r)}`).join('') + '</tbody></table>';
+    + D.rows.map(r => `<tr data-math="top" title="${esc((r[3] ? r[3] + ' ' : '') + tr.mxRowTip)}"><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td><td class="o-f" data-l="${tr.odFreq}">${fq(r[4])}</td></tr>${bar(r)}`).join('') + '</tbody></table>';
 }
 function oddsBox() {
   const D = oddsData(false);
-  if (!D.on) return { head: '', body: '', win: '', why: null };
+  if (!D.on) return { head: '', body: '', win: '', why: null, math: false };
   const nOpp = D.nOpp, eq = D.eq, t = oddsTable(D, 'o-t'); let why = D.why;
   const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0), fair = pct(1 / (nOpp + 1), 0);
   const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}. ${tr.odWinNote(nOpp, fair)}"><span>${tr.odWin}</span> <b>${win}</b>${eq == null || !(eq > 0.00001 && eq < 0.993) ? '' : ` <i class="o-wf">${fqAbout(eq)}</i>`} <small>${tr.odWinAvg(fair, nOpp + 1)}</small></p>` : '';
   if (!why && win) why = { a: tr.whySim(nOpp), b: '' };            // no rule of thumb to explain: then at least where the chance to win comes from
-  return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why };
+  return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why, math: D.rows.length > 0 };
 }
 /* the cards of one kind of out in words: "9 Herz", "4 Fünfen und 4 Zehnen", or simply "8 Karten" */
 function whyCards(cards) {
@@ -5131,7 +5320,9 @@ function renderInfo() {
   const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
   const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
   setHTML($('dockInfo'), top + od.body);
-  setHTML($('dockWhy'), od.why ? `<b>${tr.whyLab}</b> <span class="y-a">${od.why.a}</span>${od.why.b ? ` <span class="y-b">${od.why.b}</span>` : ''}` : SET.coach === 'off' ? '' : '\u200b');      // nothing to say just now: the line keeps its room
+  const yl = od.math ? `<button type="button" class="ybtn" data-math="top" title="${tr.mxOpenTip}">${tr.whyLab}</button>` : `<b>${tr.whyLab}</b>`;      // where there is a sum, the question is the way to its answer, step by step
+  if (od.math) $('dockWhy').dataset.math = 'top'; else delete $('dockWhy').dataset.math;      // the whole sentence is a way in, not only its first word (a marked term in it keeps its own short explanation)
+  setHTML($('dockWhy'), od.why ? `${yl} <span class="y-a">${od.why.a}</span>${od.why.b ? ` <span class="y-b">${od.why.b}</span>` : ''}` : SET.coach === 'off' ? '' : '\u200b');      // nothing to say just now: the line keeps its room
   fitDock(); fitTable();
 }
 function renderDock() {
@@ -5649,7 +5840,7 @@ function possHTML() {
           + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
       } else left += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
     }
-    if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
+    if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + mathLink() + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
       + (D.an && D.an.toCome === 2 && bouquet ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
     else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
   }
@@ -5659,6 +5850,149 @@ function possHTML() {
   s += bouquet;
   if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
   return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
+}
+/* ---------- the sum, worked out ----------
+   A tap on the numbers beside your cards, on their headings or on "Warum?" opens this sheet: the same sum once more, with the cards and
+   the numbers of this very hand. At the top the sum as it is written on paper, factor under factor (so many outs, so much per out and
+   card, so many cards still to come). Under it one step for every factor: the outs drawn as cards, the cards you cannot see as a picture
+   of the deck, the cards still to come as places on the table; then the rule of thumb and the exact figure with its counter-check.
+   mathModel gathers the numbers (null where there is no sum to explain), mathHTML writes the sheet.
+     kind 'pre'    before the flop, with two own cards: will the flop pair one of them (or make three of a kind out of a pair)?
+          'post'   on the flop or the turn, with outs. sums: the next card alone, and with two cards to come both together
+          'draw'   Five Card Draw with one new card and outs; 'draw0': one new card, nothing helps; 'drawN': several new cards, no rule
+     sums: [{ key, n, c, p }]   key: flop | turn | river | both | draw. n: cards to come. c: the rule of thumb (ruleCalc). p: the exact chance */
+function mathModel() {
+  if (!G) return null;
+  const D = oddsData(true); if (!D.on || !D.rows.length) return null;
+  const h = G.players[0], V = rulesOf(G.variant), deck = V.deck, per = deck === 36 ? 3 : 2, bl = G.board.length;
+  const M = { kind: '', deck, per, use: V.use, outs: 0, unseen: 0, own: h.cards.length, board: bl, gone: (h.gone || []).length, toCome: 0, groups: [], side: [], sums: [], hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false, pair: false };
+  if (!V.board) {
+    const sel = D.sel || [], od = D.od; if (!od || !sel.length) return null;
+    M.unseen = 52 - h.cards.length; M.gone = 0; M.dead = []; M.toCome = sel.length;
+    M.keep = h.cards.filter((c, k) => !sel.includes(k)); M.drop = sel.map(k => h.cards[k]);
+    if (sel.length > 1) { M.kind = 'drawN'; M.p = od.improve; M.exact = od.exact; M.ways = od.n; return M; }
+    if (!(od.outs > 0)) { M.kind = 'draw0'; M.p = 0; return M; }
+    M.kind = 'draw'; M.outs = od.outs;
+    M.groups = drawBecome(h.cards, sel, od).help.map(g => ({ cat: g.cat, side: false, cards: g.cards.slice().sort(byRankSuit) }));
+    M.sums.push({ key: 'draw', n: 1, c: ruleCalc(od.outs, 1, 52), p: od.improve });
+    return M;
+  }
+  if (bl < 3) {
+    const fo = D.fo, two = D.two; if (!fo || !two || !(fo.outs > 0)) return null;
+    M.kind = 'pre'; M.outs = fo.outs; M.unseen = fo.unseen; M.pair = fo.pair; M.toCome = 3; M.hole = two.hole.slice(); M.dead = two.dead.slice(); M.picked = two.picked;
+    const cards = flopOutCards(two.hole, two.dead), ranks = [...new Set(cards.map(c => c >> 2))].sort((a, b) => b - a);
+    M.groups = ranks.map(r => { const cs = cards.filter(c => (c >> 2) === r).sort(byRankSuit); return { cat: fo.pair ? 3 : 1, side: false, cards: cs, words: tr.whyRank(cs.length, tr.rank1[r], tr.rankN[r]) }; });
+    M.sums.push({ key: 'flop', n: 3, c: ruleCalc(fo.outs, 3, deck), p: hitProb(fo.outs, fo.unseen, 3) });
+    return M;
+  }
+  const an = D.an; if (!an || an.toCome <= 0 || !(an.total > 0)) return null;
+  M.kind = 'post'; M.outs = an.total; M.unseen = an.unseen; M.toCome = an.toCome;
+  if (D.two) { M.hole = D.two.hole.slice(); M.dead = D.two.dead.slice(); M.picked = D.two.picked; }
+  const grp = (g, side) => ({ cat: g.cat, side, ranks: g.ranks, cards: g.cards.slice().sort(byRankSuit) });
+  M.groups = an.groups.map(g => grp(g, false)); M.side = an.side.map(g => grp(g, true));
+  M.sums.push({ key: an.toCome === 2 ? 'turn' : 'river', n: 1, c: ruleCalc(an.total, 1, deck), p: hitProb(an.total, an.unseen, 1) });
+  if (an.toCome === 2) M.sums.push({ key: 'both', n: 2, c: ruleCalc(an.total, 2, deck), p: hitProb(an.total, an.unseen, 2) });
+  return M;
+}
+/* a fraction, one number above the other; read out and copied as "44/50" */
+function frac(a, b) { return `<span class="mx-f"><i>${a}</i><span class="mx-fs">/</span><i>${b}</i></span>`; }
+/* how the rule of thumb compares with the exact figure: it fits (less than three quarters of a point apart), runs high (counts twice;
+   'high2': by five points and more), runs low (an out is worth a little more than the round number), or comes near after the deduction */
+function mathHow(c, p) {
+  const d = c.v - p * 100;
+  return !c.ok ? '' : Math.abs(d) < 0.75 ? 'fit' : c.cut ? 'near' : d >= 5 ? 'high2' : d > 0 ? 'high' : 'low';
+}
+function mathLink() { return `<p class="mx-go"><button type="button" class="link" data-math="top" title="${tr.mxOpenTip}">${tr.mxOpen}</button></p>`; }
+function mathHTML(M) {
+  const h = G.players[0], o = M.outs, u = M.unseen, per = M.per, P1 = num(per) + tr.pctSign, draw = M.kind === 'draw' || M.kind === 'draw0' || M.kind === 'drawN';
+  const sumTitle = sm => (sm.key === 'flop' ? tr.odFlop(M.pair) : tr.mxSumT[sm.key]);
+  const chips = `<section class="mx-more"><h3>${tr.mxGloss}</h3><div class="terms">${['outs', 'rule24', 'exact', 'head', 'freq', 'potodds'].map(k => `<button type="button" class="chipbtn" data-term="${k}">${tr.gloss.find(x => x.k === k).t}</button>`).join('')}</div></section>`;
+  const words = (p, key) => { const f = freqOf(p); return `<p class="mx-w"${key ? ` data-mx="${key}"` : ''}>${tr.mxWords(fqAbout(p), f.a, f.b)}</p>`; };
+  /* the three sums to remember, the one (or two) of this hand marked */
+  const memo = () => {
+    const here = `<span class="mx-here">${tr.mxMemoHere}</span>`, row = (lab, n, f, on, note) => `<tr${on ? ' class="here"' : ''}><th scope="row">${lab}${on ? ' ' + here : ''}</th><td>${n}</td><td>Outs × ${f}${note ? ` <small>${note}</small>` : ''}</td></tr>`;
+    const rows = draw ? row(tr.mxMemoRow.draw, 1, 2, true)
+      : row(tr.mxMemoRow.pre, 3, per * 3, M.kind === 'pre') + row(tr.mxMemoRow.both, 2, per * 2, M.kind === 'post' && M.toCome === 2, tr.mxMemoCut(M.deck)) + row(tr.mxMemoRow.one, 1, per, M.kind === 'post');
+    return `<section class="mx-more" data-mx="memo"><h3>${tr.mxMemo}</h3><table class="mx-memo"><thead><tr>${tr.mxMemoHead.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
+      + `<p class="c-small">${tr.mxMemoWhy(draw ? 2 : per, draw ? 52 : M.deck)}${draw ? '' : ' ' + tr.rule4Note(per * 2, per)}</p></section>`;
+  };
+  if (M.kind === 'drawN' || M.kind === 'draw0') {                    // no sum for the head: say so, give the counted figure, and the one case in which a sum exists
+    const keep = M.keep.length ? cts(M.keep) : '', drop = cts(M.drop);
+    return `<p class="mx-ask">${M.kind === 'drawN' ? tr.mxAsk.drawN(keep, drop, M.toCome) : tr.mxAsk.draw(keep, drop)}</p>`
+      + `<div class="mx-plain">${M.kind === 'drawN' ? `<p>${tr.mxDrawN(M.toCome, pct(M.p), num(M.ways), M.exact)}</p>${words(M.p, 'words')}<p class="c-small">${tr.mxDrawNTip}</p>` : `<p>${tr.mxDraw0(u)}</p>`}</div>` + memo() + chips;
+  }
+  const ask = M.kind === 'pre' ? tr.mxAsk.pre(cts(M.hole), M.pair, M.picked) : M.kind === 'post' ? tr.mxAsk.post(cts(M.hole), cts(G.board), M.toCome, M.picked) : tr.mxAsk.draw(cts(M.keep), cts(M.drop));
+  let s = `<p class="mx-ask">${ask}</p>`;
+  /* the sum as on paper: one receipt for every row of the plate */
+  const outsWords = M.kind === 'pre' ? tr.whyList(M.groups.map(g => g.words)) : M.groups.map(g => whyCards(g.cards)).join(', '), outsNote = outsWords.length <= 38 ? outsWords : tr.mxRc.outsNote;
+  const line = (n, lab, note, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td class="mx-n">${n}</td><th scope="row">${lab} <small>${note}</small></th></tr>`, op = x => `<i>${x}</i> `;
+  const receipt = sm => {
+    const c = sm.c;
+    let r = line(o, tr.mxRc.outs(o), outsNote) + line(op('×') + P1, tr.mxRc.per, tr.mxRc.perNote(u)) + line(op('×') + sm.n, tr.mxRc.come(sm.n), tr.mxRc.comeNote[sm.key]);
+    if (c.ok && c.cut) r += line(op('−') + c.cut, tr.mxRc.cut, tr.mxRc.cutNote(M.deck, o));
+    r += c.ok ? line(op('=') + rulePct(c.v), tr.mxRc.rule, tr.mxRc.ruleNote(c.lhs), 'mx-eq') : line('–', tr.mxRc.rule, tr.mcTooMany, 'mx-eq');
+    return `<section class="mx-rc"><h3>${sumTitle(sm)}</h3><table class="mx-t">${r}${line(pct(sm.p), tr.mxRc.exact, fqAbout(sm.p), 'mx-ex')}</table></section>`;
+  };
+  s += `<div class="mx-rcs" data-mx="rule">${M.sums.map(receipt).join('')}</div>`;
+  s += `<p class="mx-short">${tr.mxShort[M.kind === 'pre' ? 'pre' : M.kind === 'draw' ? 'draw' : M.toCome === 2 ? 'post2' : 'post1'](per, P1)}</p>`;
+  const step = (no, key, title, ans, inner) => `<li class="mx-s" data-mx="${key}"><div class="mx-sh"><span class="mx-no">${no}</span><h3>${title}</h3><b class="mx-a">${ans}</b></div>${inner}</li>`;
+  /* 1: the outs, drawn, kind by kind */
+  const make = M.kind === 'draw' ? tr.mxMake : tr.whyMake;
+  const gtext = g => (M.kind === 'pre' ? `<b>${g.words}</b>` : `<b>${tr.whyGroup(whyCards(g.cards), g.cards.length, make[g.cat], false)}</b>`
+    + (M.kind !== 'post' ? '' : g.cat === 4 ? ` <small>${g.ranks >= 2 ? tr.oesd : tr.gutshot}</small>` : g.cat === 1 ? ` <small>${tr.overcards}</small>` : ''));
+  const glist = M.groups.map((g, i) => `<li class="kc${g.cat}"><i class="dkp-key kc${g.cat}">${i + 1}</i><span class="mx-gc">${g.cards.map(c => card(c, 'sm')).join('')}</span> <span class="mx-gt">${gtext(g)}</span></li>`).join('');
+  let s1 = `<p>${M.kind === 'pre' ? tr.mxS1Text.pre(M.pair) : tr.mxS1Text[M.kind]}</p><ul class="mx-g">${glist}</ul>`;
+  if (M.groups.length > 1) s1 += `<p class="mx-sum">${tr.mxSum(M.groups.map(g => g.cards.length).join(' + '), o)}</p>`;
+  if (M.kind === 'pre') s1 += `<p class="c-small">${tr.mxS1Four}</p>`;
+  if (M.side.length) s1 += `<p class="c-small">${tr.mxSide(cts(M.side.reduce((a, g) => a.concat(g.cards), [])))} ${tr.sideNote}</p>`;
+  if (M.use === 'two') s1 += `<p class="c-small">${tr.omahaRule}</p>`;
+  /* 2: what one of them is worth: one of the cards you cannot see. With the picture of the whole deck */
+  const x1 = 100 / u, even = Math.abs(x1 - per) < 1e-9, X = num(x1, even ? 0 : 2) + tr.pctSign;
+  const mine = new Set(draw ? M.keep : M.picked ? M.hole : h.cards), dead = new Set(draw ? M.drop : M.dead), groups = M.groups.concat(M.side);
+  const lg = groups.map((g, i) => `<li><i class="dkp-key kc${g.cat}${g.side ? ' side' : ''}">${i + 1}</i>${M.kind === 'pre' ? g.words : tr.poLg.out(g.cards.length, tr.catShort[g.cat])}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
+    + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (M.board ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (dead.size ? `<li><i class="dkp-key gone"></i>${draw || M.picked ? tr.poLg.dead : tr.poLg.deadDone}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
+  const s2 = `<p>${tr.mxS2Count(tr.mcSeen(M.deck, M.own, M.board, M.gone), u)} ${tr.mxS2One(u, X, P1, even)}</p>`
+    + deckGrid({ short: M.deck === 36, mine, board: new Set(G.board), dead, groups, aria: tr.poGridAria(o, u) }) + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(o, u)}</p>`
+    + (draw ? '' : `<p class="c-small">${tr.mxS2Opp}</p>`);
+  /* 3: how many cards are still to come, shown as places */
+  const slot = (k, later) => `<span class="mx-slot${later ? ' later' : ''}">${tr.mxSlot[k]}</span>`;
+  const places = M.kind === 'pre' ? slot('flop') + slot('flop') + slot('flop') + slot('turn', true) + slot('river', true)
+    : M.kind === 'post' ? G.board.map(c => card(c, 'sm')).join('') + (M.toCome === 2 ? slot('turn') : '') + slot('river') : M.keep.map(c => card(c, 'sm')).join('') + slot('draw');
+  const nCome = M.kind === 'pre' ? 3 : M.kind === 'post' ? M.toCome : 1;
+  const s3 = `<p>${tr.mxS3Text[M.kind === 'pre' ? 'pre' : M.kind === 'draw' ? 'draw' : M.toCome === 2 ? 'post2' : 'post1']}</p><div class="mx-come">${places}</div>`;
+  /* 4: the rule of thumb, written out and as you say it in your head */
+  const good = M.sums.filter(sm => sm.c.ok);
+  let s4 = M.sums.map(sm => `<p class="mx-l"><span class="mx-ll">${sumTitle(sm)}</span> ` + (sm.c.ok ? `<span class="nw">${tr.mxS4Line(o, P1, sm.n, rulePct(o * per * sm.n))}</span>${sm.c.cut ? ` <span class="nw">${tr.mxS4Cut(sm.c.cut, rulePct(sm.c.v))}</span>` : ''}` : `<span>${tr.mxS4TooMany(o)}</span>`) + '</p>').join('');
+  const cutSum = good.find(sm => sm.c.cut);
+  if (cutSum) s4 += `<p class="c-small">${tr.rule4Cut(per * 2, M.deck, o, cutSum.c.cut)}</p>`;
+  s4 += `<p>${tr.mxS4Head[M.kind === 'pre' ? 'pre' : good.length === 2 ? 'post2' : 'one'](per, good.map(sm => nb(`${sm.c.lhs} = ${rulePct(sm.c.v)}`)).join(` ${tr.mxAnd} `))}</p>`;
+  /* 5: the exact figure. One card: a division. Several: by the opposite, how often none of the outs comes */
+  const exact = (sm, i) => {
+    const hit = pct(sm.p), c = sm.c;
+    let t;
+    if (sm.n === 1) t = tr.mxS5One(o, u, hit);
+    else {
+      const chain = Array.from({ length: sm.n }, (_, k) => frac(u - o - k, u - k)).join(' × '), missN = num(100 - +(sm.p * 100).toFixed(1), 1);      // what is printed adds up to 100
+      t = tr.mxS5Many(sm.n, o, u, `<span class="nw">${chain}</span>`, missN, missN + tr.pctSign, hit);
+    }
+    return `<div class="mx-x">${M.sums.length > 1 ? `<h4>${sumTitle(sm)}</h4> ` : ''}<p>${t}</p> <p>${c.ok ? tr.mxS5Cmp(rulePct(c.v), hit, mathHow(c, sm.p), num(x1, 2) + tr.pctSign, P1) : tr.mxS5None(hit)}</p> ${words(sm.p, i === 0 ? 'words' : '')}</div>`;
+  };
+  const s5 = M.sums.map(exact).join('') + `<p>${tr.mxS5Table}</p><p class="c-small">${tr.mxNotWin}</p>`;
+  s += `<h3 class="mx-h">${tr.mxSteps}</h3><ol class="mx-steps">`
+    + step(1, 'outs', tr.mxS1, tr.odOutsN(o), s1) + step(2, 'per', tr.mxS2, even ? X : tr.mxS2Ans(P1), s2) + step(3, 'come', tr.mxS3, nCome, s3)
+    + step(4, 'head', tr.mxS4, good.map(sm => rulePct(sm.c.v)).join(' · ') || '–', s4) + step(5, 'exact', tr.mxS5, M.sums.map(sm => pct(sm.p)).join(' · '), s5) + '</ol>';
+  return s + memo() + chips;
+}
+/* Which part of the sheet a heading of the odds table asks for. Only there: the same words in running text keep their short explanation. */
+const MATH_AT = { 'g:outs': 'outs', 'g:rule24': 'rule', 'g:exact': 'exact', 'g:freq': 'words' };
+function mathAt(t) { return t.matches('dfn.term') && MATH_AT[t.dataset.k] && t.closest('.o-t thead, .po-t thead') && mathModel() ? MATH_AT[t.dataset.k] : ''; }
+function openMath(at) {
+  const M = mathModel(); if (!M || UI.dealing) return;
+  tipClose();
+  const body = $('mathBody'); body.innerHTML = mathHTML(M);
+  openDlg('dlgMath'); body.scrollTop = 0;
+  const el = at && at !== 'top' && at !== 'rule' ? body.querySelector(`[data-mx="${at}"]`) : null;
+  if (el) { el.classList.add('mx-hit'); const sec = el.closest('.mx-s, .mx-plain') || el; body.scrollTop = Math.max(0, sec.getBoundingClientRect().top - body.getBoundingClientRect().top - 6); }      // the part that was asked for stands at the top, marked
 }
 function formula(o, u, two) { return two ? `1 − ${u - o}/${u} × ${u - o - 1}/${u - 1}` : `${o} ÷ ${u}`; }
 function tossSec(h, plan) {
@@ -5686,7 +6020,7 @@ function coachPost(h, nOpp) {
       + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${c1.lhs} = <b class="num">${rulePct(c1.v)}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
     if (two) t += `<tr><td>${tr.byRiver}</td><td>${c2.ok ? `${c2.lhs} = <b class="num">${rulePct(c2.v)}</b>` : `<small>${tr.mcTooMany}</small>`}</td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
     s += sec(tr.cHit, t + '</table>' + `<p class="c-note c-fq">${tr.hitFreq(`<b>${fqAbout(hitProb(o, u, 1))}</b>`, two ? `<b>${fqAbout(e2)}</b>` : '')}${qm('freq')}</p>`
-      + (two ? `<p class="c-small">${c2.cut ? tr.rule4Cut(f2, an.deck, o, c2.cut) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
+      + (two ? `<p class="c-small">${c2.cut ? tr.rule4Cut(f2, an.deck, o, c2.cut) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : '') + mathLink(), 'rule24', tr.what.hit(f1));
   }
   const eq = pre ? plan.options[0].eq : eqNow(h, nOpp);
   return s + eqHTML(eq, nOpp, false, an) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
@@ -5708,7 +6042,7 @@ function coachDraw(h, nOpp) {
     s += sec(tr.cDrawOdds(sel.length), `<table class="dist">${rows}</table>`
       + (sel.length === 1 && od.outs > 0 ? `<p class="c-note">${tr.drawRule(od.outs, num(od.outs * 2) + tr.pctSign, pct(od.outs / 47))}</p>` : '')
       + (sel.length > 1 ? `<p class="c-small">${tr.drawNoRule(sel.length)}</p>` : '')
-      + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
+      + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`) + (sel.length ? mathLink() : ''));
   }
   const eq = eqNow(h, nOpp), ahead = drawAhead(), plan = ahead ? drawPlan(h.cards) : null, sel1 = !ahead ? [] : G.phase === 'draw' && G.drawIdx === 0 ? UI.discard : plan.discard;
   const od1 = sel1.length === 1 ? ODDS[h.cards.join('.') + '|' + sel1.slice().sort((a, b) => a - b).join('.')] : null;      // one new card: the outs are what you can reckon yourself
@@ -5922,7 +6256,7 @@ function explainHTML() {
       }
     }
   }
-  s += blk(tr.exHand, `<p>${hd}</p>`);
+  s += blk(tr.exHand, `<p>${hd}</p>` + (mathModel() ? mathLink() : ''));
   s += blk(tr.exSeats, `<p>${tr.exSeatsLine(nm(G.button), nm(G.sbPos), eur(G.sb), nm(G.bbPos), eur(G.bb))} ${tr.posLine(tr.posName[posKey(G, 0)], tr.posHint[posClass(G, 0)])}</p>`);
   s += blk(tr.exStyles, `<ul class="styles">${G.players.slice(1).map(p => `<li><b>${esc(p.name)}</b> ${tr.botType[p.style.type]}.${SET.banter ? ` <i>${tr.botTalk[p.style.voice]}</i>` : ''}</li>`).join('')}</ul><p class="c-small">${tr.suLevel}: ${tr.suLevels[SET.level]}.</p>`);
   const terms = (TERMS[st] || []).slice(); if (VTERM[G.variant] && !terms.includes(VTERM[G.variant])) terms.unshift(VTERM[G.variant]);
@@ -6138,7 +6472,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto', 'mix'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['mix', 'auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
@@ -6349,8 +6683,8 @@ async function askCoach() {
 /* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
-const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, .foot';
-const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk';      // .said: what the opponents say is talk, not teaching
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, .foot';
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
   if (TERM_RX && TERM_LANG === LANG) return;
@@ -6475,13 +6809,14 @@ function tipClose(back) {                                           // back: giv
 function wireTerms() {
   document.addEventListener('click', e => {
     const t = e.target.closest('dfn.term, .qm');
-    if (t) { e.preventDefault(); if (TIP.open && TIP.from === t) tipClose(); else tipOpen(t, t.dataset.k || 'g:' + t.dataset.term); return; }
+    if (t) { e.preventDefault(); const at = mathAt(t); if (at) openMath(at); else if (TIP.open && TIP.from === t) tipClose(); else tipOpen(t, t.dataset.k || 'g:' + t.dataset.term); return; }      // a heading of the odds table: its sum, worked out
+    const m = e.target.closest('[data-math]'); if (m) { e.preventDefault(); openMath(m.dataset.math); return; }      // the numbers beside your cards, "Warum?", the links under the numbers
     const b = e.target.closest('[data-term]'); if (b) { e.preventDefault(); openGloss(b.dataset.term); }      // the chips in the pause dialog go to the glossary
   });
   document.addEventListener('keydown', e => {
     if (TIP.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tipClose(true); return; }
     const t = e.target;
-    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('dfn.term')) { e.preventDefault(); e.stopPropagation(); if (TIP.open && TIP.from === t) tipClose(true); else tipOpen(t, t.dataset.k, true); }
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('dfn.term')) { e.preventDefault(); e.stopPropagation(); const at = mathAt(t); if (at) openMath(at); else if (TIP.open && TIP.from === t) tipClose(true); else tipOpen(t, t.dataset.k, true); }
   }, true);
   document.addEventListener('pointerdown', e => { if (TIP.open && !e.target.closest('.gtip') && !(TIP.from && TIP.from.contains(e.target))) tipClose(); }, true);
   document.addEventListener('scroll', e => { if (TIP.open && !(e.target.closest && e.target.closest('.gtip, #log'))) tipClose(); }, true);
@@ -6656,7 +6991,11 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 9) { if (![4, 5, 6, 7, 8].includes(SET.seen)) SET.banter = 0; SET.seen = 9; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 10) {                                          // new since the last visit: the short note once more
+    if (![4, 5, 6, 7, 8, 9].includes(SET.seen)) SET.banter = 0;   // coming from before version 4, the remarks start switched off
+    if (SET.musicStyle === 'auto') SET.musicStyle = 'mix';        // the standard programme of the music is the band now. What was stored is the old standard, so it moves along once; the piano on its own stays a choice in the settings
+    SET.seen = 10; SET.hint = true; save();
+  }
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);

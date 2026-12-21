@@ -1,5 +1,5 @@
 /* Sound checks in a real browser: every style is played into memory and measured (loudness, clipping, silence),
-   each group of instruments on its own, also the standard programme for the saloon piano alone; the pitch of single
+   each group of instruments on its own, also the programme for the saloon piano alone; the pitch of single
    notes is compared with the pitch that was written; and what makes an instrument what it is, is measured on single notes.
    Usage: node test/sound.js [seconds]  */
 const { chromium } = require('playwright');
@@ -15,7 +15,7 @@ const SECS = +process.argv[2] || 22;
   const [MUSIC_STYLES, HOUSE] = await page.evaluate(() => [MUSIC.STYLE_KEYS, MUSIC.HOUSE]);
   const fails = [], loud = { band: [], alone: [] };
   console.log(`style           seed  events   peak    rms dB   lead   chords  bass   drums  quiet seconds`);
-  // every style as the page plays it when it is chosen, then the standard programme: the same four styles written for the saloon piano alone
+  // every style as the page plays it when it is chosen, then the programme "Saloon-Klavier allein": the same four styles written for the saloon piano alone
   for (const [style, alone] of MUSIC_STYLES.map(k => [k, false]).concat(HOUSE.map(k => [k, true]))) for (const seed of [11, 222, 3333]) {
     const r = await page.evaluate(async ([seed, style, secs, alone]) => {
       const opt = alone ? { piano: true } : undefined, sg = MUSIC.compose(seed, style, opt);

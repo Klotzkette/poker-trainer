@@ -54,10 +54,15 @@ GOOD TO KNOW
     cards divided by the cards you cannot see). Every hand of the bouquet carries that sum with
     its numbers and the exact figure beside it. The rules of every game end with the crib sheet
     "The sums in your head".
+  - A tap on the numbers beside your own cards (their headings, the rows or "Why?") opens the
+    sheet "How this sum works": the same sum with the cards of this very hand, factor under
+    factor (outs times 2% per out and card times the cards still to come), and below it step by
+    step: the outs as cards, what one of them is worth, how many cards are still to come, the
+    rule of thumb and the exact figure with its counter-check.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
-    By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
-    "Everything mixed, with a band" or a single style. Switched on, the music always opens with a
+    By default a small band plays everything mixed; under "Settings" you can choose "Saloon piano
+    on its own", "Western only" or a single style. Switched on, the music always opens with a
     boogie-woogie (except with a single style and with "Western only").
   - Light and dark: the page follows the visitor's device. The button with the moon at the top
     (D key) and "Appearance" in the settings fix it to light or dark; the browser remembers that.

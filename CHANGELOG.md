@@ -1,5 +1,50 @@
 # Änderungen
 
+## 4.7.0 · 21. Dezember 2026
+
+Zwei Wünsche: Wer neben seinen Karten auf „Faustregel“ tippt, soll verstehen, wie die Prozentzahl zustande kommt, und zwar an den eigenen Karten; bisher erschien dort nur der allgemeine Eintrag aus dem Glossar. Und die Musik soll im Standard „Alles gemischt, mit Band“ spielen, weiterhin erst nach dem Einschalten. An den Regeln, am Mischen, an den Gegnern und an den Zahlen selbst ändert sich nichts.
+
+### Neu
+
+- **„So rechnest du das“: die Rechnung dieser Hand, Schritt für Schritt.** Ein Tipp auf die Zahlen neben den eigenen Karten öffnet ein Blatt, das genau diese Rechnung erklärt, mit den Karten und Zahlen dieser Hand.
+  - **Oben steht die Rechnung wie auf Papier,** Faktor unter Faktor, jeder mit Namen und Herkunft. Mit 10♠ 8♥ vor dem Flop: 6 Outs (3 Zehnen und 3 Achten) × 2 % je Out und Karte (1 Karte von 50, die du nicht siehst) × 3 Karten (der Flop) = 36 %; darunter exakt 32,4 % und „etwa 1 von 3“. Damit erklärt sich auch die „6 × 6“ im Kasten: 6 Outs mal 2 × 3. Hat der Kasten zwei Zeilen (nächste Karte, bis zum River), stehen zwei Rechnungen da, bei 9 und mehr Outs mit dem Abzug als eigener Zeile. Darunter ein Satz zum Merken („Kurz gesagt: Outs × 6 …“).
+  - **Dann fünf Schritte,** jeder eine Frage mit ihrer Antwort am Zeilenende:
+    1. *Welche Karten helfen dir?* Die Outs als Karten gezeichnet, nach Art sortiert und zusammengezählt („3 + 3 = 6 Outs“, „9 Herz machen den Flush“); was nicht mitgezählt wird, steht dabei.
+    2. *Was ist ein Out wert?* 52 (im Short Deck 36) minus das, was man sieht; eine Karte davon ist rund 2 % (3 %). Dazu das ganze Kartenspiel mit den umrandeten Outs und der Satz, dass die Karten der Gegner als unbekannt zählen: Für diese Rechnung ist es gleich, wie viele mitspielen.
+    3. *Wie viele Karten kommen noch?* Als Plätze auf dem Tisch: die drei des Flops, Turn und River, oder die eine neue Karte beim Tausch.
+    4. *Was sagt die Faustregel?* Ausgeschrieben (6 Outs × 2 % × 3 Karten) und so, wie man sie im Kopf sagt (Outs × 6).
+    5. *Und exakt?* Eine Karte ist ein Dreisatz (9 ÷ 47). Mehrere Karten gehen über das Gegenteil: Wie oft kommt keines der Outs? 44/50 × 43/49 × 42/48 = 67,6 %, also 100 − 67,6 = 32,4 %. Dazu, warum die Faustregel etwas daneben liegt (sie zählt doppelt, oder ein Out ist genau genommen 2,13 % wert), und die Chance in Worten.
+  - **Zum Merken** am Ende die drei Rechnungen: vor dem Flop Outs × 6, nach dem Flop × 4, für die nächste Karte × 2 (Short Deck: × 9, × 6, × 3). Die Zeile der aktuellen Hand ist markiert. Dabei steht, dass das die Chance zu treffen ist und noch nicht die Chance zu gewinnen.
+  - **Wege dorthin:** die Überschriften des Kastens („6 Outs“, „Faustregel“, „Exakt“, „also etwa“; jede führt zu ihrem Teil des Blatts), die Zahlenzeilen, der Satz unter den Karten mit dem Wort „Warum?“ (jetzt ein Knopf), ein Link „Die Rechnung Schritt für Schritt“ unter den Zahlen im Coach, in „Was ist möglich?“ und im Pause-Dialog. Mit der Tastatur: Enter auf einer Überschrift oder auf „Warum?“.
+  - Das Blatt gibt es in allen acht Spielen: vor dem Flop (auch mit einem Paar auf der Hand und, bei Crazy Pineapple und Irish, mit den besten zwei Karten), am Flop und am Turn, im Short Deck, in Omaha, und in Five Card Draw für eine neue Karte. Wo es keine Faustregel gibt (mehrere neue Karten), erfindet es keine, sondern sagt das und nennt die ausgezählte Zahl.
+- **Die Musik spielt im Standard „Alles gemischt, mit Band“.** Alle zehn Stile, mit Klavier, Banjo, Mundharmonika, Bläsern und Schlagzeug. Sie bleibt aus, bis man sie einschaltet, und beginnt dann wie bisher mit einem Boogie-Woogie, jetzt von der Band gespielt. „Saloon-Klavier allein“, „Nur Western“ und jeder einzelne Stil stehen weiter in den Einstellungen.
+
+### Geändert
+
+- **Die Überschriften des Kastens** öffnen nicht mehr die kurze Erklärung aus dem Glossar, sondern das neue Blatt. Dieselben Wörter im Fließtext („Faustregel“ im Satz unter den Karten, „Outs“ im Coach) behalten ihre kurze Erklärung, ebenso markierte Wörter in den Zeilen („River“).
+- **Glossar „Faustregel 2 und 4“ neu gefasst,** sodass die kurze Erklärung für sich steht: „Jedes Out ist rund 2 % wert, für jede Karte, die noch kommt. Also Outs × 2 für eine Karte, × 4 für zwei (Turn und River), × 6 für die drei des Flops. …“ Der alte Text nannte × 6 nur für das Short Deck, obwohl der Kasten vor dem Flop „× 6“ zeigt.
+- **Gespeicherte Musikwahl:** Wer noch den bisherigen Standard gespeichert hat (Klavier allein), wird einmal auf die Band umgestellt; das lässt sich nicht von einer bewussten Wahl unterscheiden, deshalb steht es im Hinweis. Ein gewählter Stil, „Nur Western“, Lautstärke und alles Übrige bleiben. Wer danach „Saloon-Klavier allein“ wählt, behält es.
+- In den Einstellungen steht „Alles gemischt, mit Band (Standard)“ jetzt an erster Stelle der Liste.
+- Das Wort „Warum?“ unter den Karten ist etwas dunkler gesetzt (die Farbe der kleinen Überschriften), damit es auf dem Tischgrund gut lesbar bleibt.
+- Der kurze Hinweis für Besucher früherer Fassungen erscheint einmal neu und nennt das Blatt und die Band.
+
+### Behoben
+
+- **Auf claude.ai folgten Rollbalken, Auswahllisten und Schieberegler nicht der eigenen Wahl der Darstellung** (seit 4.6.0). claude.ai schreibt seine Darstellung nicht nur als Attribut an die Seite, sondern auch als Stil (`color-scheme`). War dort „dunkel“ eingestellt und in der Seite „Hell“ gewählt, oder umgekehrt, zeigte die Seite ihre Farben richtig, die Rollbalken und Bedienelemente aber in der Darstellung von claude.ai. Jetzt entscheidet die eigene Wahl auch darüber. Aufgefallen beim Blick auf das neue Blatt in der nachgestellten Ansicht von claude.ai; die Prüfung der 18 Kombinationen stellt claude.ai jetzt so nach, wie es sich verhält, und hätte den Fehler damit gefunden.
+- Ohne Doctype war die Zeile mit dem neuen Link im Coach einen Pixel niedriger als mit; aufgefallen im Pixelvergleich, vor der Auslieferung behoben.
+
+### Geprüft
+
+- **Das Blatt im Wortlaut,** in zwölf Lagen: 10♠ 8♥ vor dem Flop (deutsch und englisch), Flush-Draw am Flop und am Turn, 15 Outs mit Abzug, ein Paar auf der Hand, Short Deck am Flop und vor dem Flop, Irish mit den besten zwei Karten, Omaha am Flop, Five Card Draw mit einer und mit drei neuen Karten, vier Asse (nichts hilft). Geprüft sind die Rechnung oben Zeile für Zeile, die fünf Fragen mit ihren Antworten, die gezeichneten Karten, die Brüche und die Sätze dazu.
+- **Jede Zahl gegen die Engine und gegen den Kasten:** über 800 ausgeteilte Hände mit einer Rechnung, in allen acht Spielen und beiden Sprachen. Das Blatt gibt es genau dort, wo der Kasten Zahlen zeigt. Seine Rechnungen sagen, was die Zeilen des Kastens sagen (Faustregel, exakte Zahl, Worte). Die gezeichneten Outs sind die der Engine. Geteilt wird durch 52 oder 36 minus das, was man sieht. Die Brüche ergeben multipliziert die exakte Chance, und was gedruckt ist, ergänzt sich zu 100.
+- **Jeder Weg dorthin:** die vier Überschriften (jede an ihrer Stelle des Blatts), die Zeilen, „Warum?“ als Knopf und der ganze Satz, die Tastatur, der Link im Coach, in „Was ist möglich?“ (das Blatt öffnet sich darüber, Escape geht Schicht für Schicht zurück) und im Pause-Dialog. Markierte Wörter in den Zeilen und im Fließtext behalten ihre kurze Erklärung.
+- **Wo es nichts zu rechnen gibt, gibt es keinen Weg:** vor einer Quiz-Antwort, am River, ohne Outs, in Omaha vor dem Flop, nach der Hand, während des Austeilens. Mit ausgeschaltetem Coach bleibt die Ecke leer; „Was ist möglich?“ führt weiter zum Blatt.
+- **Aussehen:** das Blatt in jeder Fensterbreite von 320 bis 1400 px (drei Lagen) und an acht Breiten in fünf Lagen, deutsch und englisch, hell und dunkel: Es steht im Fenster, nichts ragt heraus oder ist abgeschnitten, die Seite dahinter rollt nicht seitlich. Jede Textart auf dem Blatt und der Knopf „Warum?“ stehen hell wie dunkel mindestens 4,5 zu 1 gegen ihren Grund. Mit und ohne Doctype sieht es gleich aus (vier neue Ansichten im Pixelvergleich).
+- **Hell und dunkel:** alle 18 Kombinationen aus Gerät, claude.ai und eigener Wahl noch einmal, jetzt mit dem Stil, den claude.ai an die Seite schreibt: Die eigene Wahl gilt für die Farben und für Rollbalken und Bedienelemente. In der nachgestellten Ansicht von claude.ai bestätigt.
+- **Musik:** Beim ersten Besuch ist sie aus, kein Tongerät ist angefasst, „Alles gemischt, mit Band“ ist gewählt und steht in der Liste vorn. Sechsmal eingeschaltet (Knopf, Taste M, Einstellungen): jedes Mal ein Boogie-Woogie mit Band, danach die übrigen Stile, jeder einmal. Wer den alten Standard gespeichert hatte, bekommt einmalig die Band; Tango, „Nur Western“, Lautstärke und Sprüche bleiben. „Saloon-Klavier allein“, danach gewählt, bleibt über den nächsten Besuch und spielt wie bisher. In der Engine 600 Mal je Programm; ein unbekannter Eintrag führt zum Standard.
+- Alle bisherigen Prüfungen laufen weiter: Spiellogik, Chancen und Rechnungen, die Seite mit und ohne Doctype und als Website-Ordner, die Datei für sich, jede Fensterbreite in allen acht Spielen, Ton. Die bestehenden Prüfungen, die das absichtlich Geänderte betreffen (Überschriften des Kastens, Musikstandard, Hinweistext, Glossartext), sind daran angepasst.
+- **Nicht geprüft:** echte Telefone und Safari; wie die Musik klingt. Ob die Erklärung so verstanden wird, wie sie gemeint ist, kann nur ein Mensch sagen.
+
 ## 4.6.0 · 21. Dezember 2026
 
 Drei Wünsche: Die Musik soll nach dem Einschalten immer mit dem Boogie-Woogie anfangen, die Seite soll einen dunklen Modus bekommen, und der Trainer soll sich als ZIP herunterladen lassen, auch von GitHub, und nach dem Entpacken sofort laufen, am Computer, in einem HTML-Leseprogramm und auf dem Telefon. An den Regeln, am Mischen, an den Gegnern und an den Rechnungen ändert sich nichts.

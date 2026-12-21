@@ -4,7 +4,7 @@
    In the folder lies the same page once more as ONE file with everything built in (poker-trainer-single-file.html):
    for phones and readers that can open a single file only, and for passing on. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.6.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.7.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -192,11 +192,16 @@ GUT ZU WISSEN
     Karten, die man nicht sieht). Unter jeder Hand des Straußes steht diese Rechnung mit ihren
     Zahlen und der exakten Zahl daneben. Die Regeln jedes Spiels enden mit dem Spickzettel
     "Rechnen im Kopf".
+  - Ein Tipp auf die Zahlen neben den eigenen Karten (auf ihre Überschriften, die Zeilen oder
+    auf "Warum?") öffnet das Blatt "So rechnest du das": dieselbe Rechnung mit den Karten
+    dieser Hand, Faktor unter Faktor (Outs mal 2 % je Out und Karte mal Karten, die noch kommen),
+    und darunter Schritt für Schritt: die Outs als Karten, was eine davon wert ist, wie viele
+    Karten noch kommen, die Faustregel und die exakte Zahl mit ihrer Gegenprobe.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
-    Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
-    "Alles gemischt, mit Band" oder ein einzelner Stil wählen. Nach dem Einschalten kommt zuerst
-    immer ein Boogie-Woogie (außer bei einem einzelnen Stil und bei "Nur Western").
+    Im Standard spielt eine kleine Band alles gemischt; unter "Einstellungen" lässt sich
+    "Saloon-Klavier allein", "Nur Western" oder ein einzelner Stil wählen. Nach dem Einschalten
+    kommt zuerst immer ein Boogie-Woogie (außer bei einem einzelnen Stil und bei "Nur Western").
   - Hell und dunkel: Die Seite richtet sich nach dem Gerät des Besuchers. Der Knopf mit dem Mond
     oben (Taste D) und "Darstellung" in den Einstellungen wählen fest hell oder dunkel; das merkt
     sich der Browser. Die Farben beider Darstellungen stehen in css/style.css ganz oben.
@@ -267,10 +272,15 @@ GOOD TO KNOW
     cards divided by the cards you cannot see). Every hand of the bouquet carries that sum with
     its numbers and the exact figure beside it. The rules of every game end with the crib sheet
     "The sums in your head".
+  - A tap on the numbers beside your own cards (their headings, the rows or "Why?") opens the
+    sheet "How this sum works": the same sum with the cards of this very hand, factor under
+    factor (outs times 2% per out and card times the cards still to come), and below it step by
+    step: the outs as cards, what one of them is worth, how many cards are still to come, the
+    rule of thumb and the exact figure with its counter-check.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
-    By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
-    "Everything mixed, with a band" or a single style. Switched on, the music always opens with a
+    By default a small band plays everything mixed; under "Settings" you can choose "Saloon piano
+    on its own", "Western only" or a single style. Switched on, the music always opens with a
     boogie-woogie (except with a single style and with "Western only").
   - Light and dark: the page follows the visitor's device. The button with the moon at the top
     (D key) and "Appearance" in the settings fix it to light or dark; the browser remembers that.
