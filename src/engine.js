@@ -265,8 +265,9 @@ function analyzeOuts(variant, hole, board, dead) {
 /* ---------- what can these cards still become? ----------
    finalKinds: how often the hand ends as each kind (0 high card ... 8 straight flush) once all five shared cards are out.
    Exact with one or two cards to come (every possibility is counted); before the flop an estimate from `iters` random boards.
-   `dead`: cards known to be gone. `track`, if given, collects for every kind the best finishing cards found (Omaha examples). */
-function finalKinds(variant, hole, board, dead, iters, rng, track) {
+   `dead`: cards known to be gone. `track`, if given, collects for every kind the best finishing cards found (Omaha examples).
+   `firsts`, if given (nine lists of 52 marks) and two cards are to come: marks for every kind the cards that are part of a pair of cards ending in it. */
+function finalKinds(variant, hole, board, dead, iters, rng, track, firsts) {
   const V = rulesOf(variant), short = V.deck === 36, bl = board.length, toCome = Math.max(0, 5 - bl), by = new Array(9).fill(0);
   let royal = 0; const isRoyal = (k, sc) => k === 8 && ((sc >> 16) & 15) === 12;      // a straight flush up to the ace
   const used = new Uint8Array(52);
@@ -277,6 +278,7 @@ function finalKinds(variant, hole, board, dead, iters, rng, track) {
   const count = (a, b) => {
     const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     if (track && (!track[k] || sc > track[k].score)) track[k] = { score: sc, add: b === undefined ? [a] : [a, b] };
+    if (firsts && b !== undefined) { firsts[k][a] = 1; firsts[k][b] = 1; }
   };
   if (toCome === 0) { const sc = handScore(variant, hole, board), k = catId(variant, sc); by[k]++; n = 1; if (isRoyal(k, sc)) royal++; }
   else if (toCome === 1) for (let i = 0; i < U; i++) { full[4] = deck[i]; count(deck[i]); }
@@ -288,7 +290,7 @@ function finalKinds(variant, hole, board, dead, iters, rng, track) {
       const sc = handScore(variant, hole, full), k = catId(variant, sc); by[k]++; n++; if (isRoyal(k, sc)) royal++;
     }
   }
-  return { by: by.map(x => x / n), royal: royal / n, n, exact: toCome <= 2, toCome, unseen: U };
+  return { by: by.map(x => x / n), cnt: by, royal: royal / n, n, exact: toCome <= 2, toCome, unseen: U };
 }
 function straightWindows(short) {            // every run of five ranks, best first: [highest rank, the five ranks from low to high]
   const w = [];
@@ -395,15 +397,19 @@ function omahaCan(kind, hole, dead) {
   return false;
 }
 const byRankSuit = (a, b) => ((b >> 2) - (a >> 2)) || ((a & 3) - (b & 3));      // the highest rank first; within a rank spades, hearts, diamonds, clubs
-/* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
+/* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone, unseen, up }.
    A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (how many single cards
    make it on the next card), cards (those cards, highest rank first), eg (the picture is one example), royal (the only straight flush
    that can still come is the royal flush) }.
-   gone: kinds above the present one that can no longer come. */
+   From the flop on a row also carries what the sum in your head needs (see headMath): one (how many single cards give exactly this kind on
+   the next card, whatever `miss` says; for the hand you hold: how many leave it as it is), and with two cards to come pairs (how many
+   pairs of cards end in exactly this kind) and first (how many different cards are part of such a pair).
+   gone: kinds above the present one that can no longer come. up: how many single cards make more of the hand on the next card. */
 function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
   const track = two && board.length >= 3 ? [] : null;
-  const fk = finalKinds(variant, hole, board, dead, iters, rng, track);
+  const firsts = toCome === 2 ? Array.from({ length: 9 }, () => new Uint8Array(52)) : null;
+  const fk = finalKinds(variant, hole, board, dead, iters, rng, track, firsts);
   // Omaha before the flop: no hand of five exists yet. What you are sure of is a pair if two of your cards match (those two count, whatever comes), else nothing
   const cur = two && board.length < 3 ? (hole.some((c, i) => hole.some((d, j) => j > i && (c >> 2) === (d >> 2))) ? 1 : 0) : catId(variant, handScore(variant, hole, board));
   const fit = new Array(9).fill(0), eg1 = [], fits = [];
@@ -444,9 +450,13 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
     const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, cards: [], eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
     if (way && way.miss === 1) { row.fit = fit[kind]; row.cards = (fits[kind] || []).slice().sort(byRankSuit); }
     if (now && way) row.miss = 0;
+    if (toCome >= 1 && board.length >= 3) {
+      row.one = fit[kind];
+      if (firsts) { row.pairs = fk.cnt[kind]; row.first = firsts[kind].reduce((a, x) => a + x, 0); }
+    }
     rows.push(row);
   }
-  return { toCome, exact: fk.exact, n: fk.n, cur, rows, gone, unseen: fk.unseen };
+  return { toCome, exact: fk.exact, n: fk.n, cur, rows, gone, unseen: fk.unseen, up: toCome >= 1 && board.length >= 3 ? fk.unseen - fit[cur] : 0 };
 }
 /* Five Card Draw: what the cards you keep can become once the new ones have come. The same rows as becomeInfo gives, strongest first,
    with the numbers of drawOdds (`od`, if it is at hand already). `help`: with one new card, the single cards that lift the hand above
@@ -473,11 +483,50 @@ function drawBecome(cards, discardIdx, od) {
     if (!(p > 0) && (od.exact || (keep.length > 0 && !way && kind !== 7 && kind > 3))) continue;
     const now = p > 0 && cur < 0 && !!way && way.miss === 0;
     if (now) cur = kind;
-    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0, cards: way && way.miss === 1 ? (fits[kind] || []).slice().sort(byRankSuit) : [],
-      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
+    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0, cards: way && way.miss === 1 ? (fits[kind] || []).slice().sort(byRankSuit) : [],
+      eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 };      // as in becomeInfo
+    if (k === 1) row.one = fit[kind];                                       // one new card: the same sum in your head as with one shared card to come
+    rows.push(row);
   }
   const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });
-  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: 52 - cards.length, keep, drop, help };
+  const U = 52 - cards.length;
+  return { toCome: k, exact: od.exact, n: od.n, cur: Math.max(0, cur), rows, gone: [], unseen: U, up: k === 1 && cur >= 0 ? U - fit[cur] : 0, keep, drop, help };
+}
+/* The sum for your head, for one row of becomeInfo or drawBecome: what you would reckon at the table, and the exact figure it stands for.
+   `deck`: 52 or 36 cards. An out is worth about 2 % for every card still to come (3 % with the short deck), because it is one of the
+   `u` cards you cannot see. null where no such rule exists: before the flop, and with several new cards in Five Card Draw.
+     { type: 'hit', n, per, u, next, river, end }     n single cards make this hand. next: the next card alone, { rule, exact }: the rule in percent
+                                                      (n x per) and the exact share. river: both cards together, { rule, cut, est, ok, exact }, null
+                                                      with one card to come. rule = n x per x 2; that runs high with many outs, so `cut` is taken off
+                                                      (52 cards: from 9 outs what lies above 8; 36 cards: from 8 outs twice what lies above 7) and
+                                                      est = rule - cut is the estimate. ok: false where even that is no use (more than 24 cards, or 18
+                                                      with the short deck). exact: the chance that at least one of the n cards comes.
+                                                      end: how often it ends as exactly this hand (the row's own number).
+     { type: 'stay', ... }                            the hand you hold: the same sum for the n cards that make more of it. river.exact: how often
+                                                      it ends as more, ways that need both cards included.
+     { type: 'both', n1, n2, n2r, r1, r2, rule, exact }   both cards have to fit: n1 cards for the first step, after it on average n2 (n2r: rounded
+                                                      for the sum, to a half where it is small; r1 = n1 x per, r2 = n2r x per, rule = r1 % of r2 %).
+                                                      exact: the row's own number. */
+const HEAD_MAX = { 52: 24, 36: 18 };
+function headCut(n, deck) { return deck === 36 ? (n >= 8 ? 2 * (n - 7) : 0) : n >= 9 ? n - 8 : 0; }
+function headMath(info, row, deck) {
+  const u = info.unseen, per = deck === 36 ? 3 : 2, tc = info.toCome;
+  if (!row || row.one === undefined || !(u > 1) || tc < 1 || tc > 2) return null;
+  const sum = (type, n, endMore) => {
+    const m = { type, n, per, u, next: { rule: n * per, exact: n / u }, river: null, end: row.p };
+    if (tc === 2) {
+      const rule = n * per * 2, cut = headCut(n, deck);
+      m.river = { rule, cut, est: rule - cut, ok: n <= HEAD_MAX[deck === 36 ? 36 : 52], exact: endMore === undefined ? hitProb(n, u, 2) : endMore };
+    }
+    return m;
+  };
+  if (row.now) return sum('stay', info.up, tc === 2 ? 1 - row.p : undefined);
+  if (row.one > 0) return sum('hit', row.one);
+  if (tc === 2 && row.pairs > 0 && row.first > 0) {
+    const n1 = row.first, n2 = 2 * row.pairs / n1, n2r = n2 < 2.75 ? Math.max(1, Math.round(n2 * 2) / 2) : Math.round(n2), r1 = n1 * per, r2 = n2r * per;
+    return { type: 'both', n1, n2, n2r, r1, r2, per, u, rule: r1 * r2 / 100, exact: row.p };
+  }
+  return null;
 }
 
 /* Monte Carlo: how often does this hand win at showdown against nOpp random hands? (ties count as a share)
@@ -1135,5 +1184,5 @@ if (typeof module !== 'undefined' && module.exports) {
     analyzeOuts, simEquity, omahaCan, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
     liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
-    rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome };
+    rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome, headMath, headCut, HEAD_MAX };
 }

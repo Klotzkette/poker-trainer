@@ -232,7 +232,7 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
 {
   const R = rngOf(4404); let rows = 0, listed = 0, most = 0, drawRows = 0;
   const deal = (deck, n) => { const d = E.freshDeck(deck); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d.slice(0, n); };
-  for (const [variant, nh, dead] of [['holdem', 2, 0], ['shortdeck', 2, 0], ['omaha', 4, 0], ['pineapple', 2, 1], ['irish', 2, 2]]) {
+  for (const [variant, nh, dead] of [['holdem', 2, 0], ['short', 2, 0], ['omaha', 4, 0], ['pineapple', 2, 1], ['irish', 2, 2]]) {
     const V = E.rulesOf(variant);
     for (let it = 0; it < (variant === 'omaha' ? 60 : 260); it++) for (const bl of [3, 4]) {
       const all = deal(V.deck, nh + dead + bl), hole = all.slice(0, nh), gone = all.slice(nh, nh + dead), board = all.slice(nh + dead);
@@ -264,5 +264,100 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   assert.deepStrictEqual(flush.cards, pc('Qh Jh Th 8h 6h 5h 4h 3h 2h')); assert.strictEqual(pair.cards.length, pair.fit); assert.deepStrictEqual(pair.cards, pc('As Ad Ac Ks Kd Kc 9s 9d 9c 7s 7d 7c 2s 2d'), 'a pair: three aces, kings, nines and sevens and two deuces; the hearts among them make the flush instead');
   assert.deepStrictEqual(E.becomeInfo('holdem', pc('Ah 9h'), [], null, 3000, R).rows.flatMap(r => r.cards), [], 'before the flop no single card decides: no lists');
   console.log(`7 the cards that fit ok: ${rows} rows of five games, ${listed} cards listed (at most ${most} for one hand), ${drawRows} rows of Five Card Draw`);
+}
+// ---- 8. the sum for your head: the numbers the rule of thumb is fed with are the ones counted, and the exact figure beside it is exact
+{
+  const R = rngOf(4505), C2 = u => u * (u - 1) / 2, near = (a, b, what) => assert(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
+  const deal = (deck, n) => { const d = E.freshDeck(deck); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d.slice(0, n); };
+  // what is taken off the rule for two cards, and up to where the rule is used
+  assert.deepStrictEqual([1, 8, 9, 12, 15, 20, 24].map(n => E.headCut(n, 52)), [0, 0, 1, 4, 7, 12, 16]);
+  assert.deepStrictEqual([1, 7, 8, 10, 14, 18].map(n => E.headCut(n, 36)), [0, 0, 2, 6, 14, 22]);
+  assert.deepStrictEqual(E.HEAD_MAX, { 52: 24, 36: 18 });
+  // with it the rule for two cards is never far from the exact chance, as long as it is used at all
+  for (const [deck, us, lim] of [[52, [47, 46, 45, 44], 4.2], [36, [31], 3]]) for (const u of us)      // the unseen cards on a flop: 47 in Hold'em down to 44 in Omaha with five cards, 31 with the short deck
+    for (let n = 1; n <= E.HEAD_MAX[deck]; n++) {
+    const est = n * (deck === 36 ? 6 : 4) - E.headCut(n, deck), ex = E.hitProb(n, u, 2) * 100;
+    assert(Math.abs(est - ex) <= lim, `${deck} cards, ${u} unseen, ${n} outs: ${est} against ${ex.toFixed(1)}`);
+  }
+  const worst = {}, seen = { hit: 0, stay: 0, both: 0 }; let rows = 0, off = 0, bothLo = 9, bothHi = 0;
+  for (const [variant, nh, dead, n] of [['holdem', 2, 0, 220], ['short', 2, 0, 220], ['omaha', 4, 0, 45], ['omaha5', 5, 0, 20], ['pineapple', 2, 1, 120], ['irish', 2, 2, 120]]) {
+    const V = E.rulesOf(variant), per = V.deck === 36 ? 3 : 2, lo = V.deck === 36 ? 16 : 0;
+    for (let it = 0; it < n; it++) for (const bl of [3, 4]) {
+      const all = deal(V.deck, nh + dead + bl), hole = all.slice(0, nh), gone = all.slice(nh, nh + dead), board = all.slice(nh + dead), known = new Set(all);
+      const info = E.becomeInfo(variant, hole, board, gone, 2000, R), u = info.unseen, tc = 5 - bl, free = [];
+      for (let c = lo; c < 52; c++) if (!known.has(c)) free.push(c);
+      assert.strictEqual(u, free.length, 'the cards you cannot see'); assert.strictEqual(info.toCome, tc);
+      const kindWith = cs => E.catId(variant, E.handScore(variant, hole, board.concat(cs))), cur = kindWith([]);
+      // counted by hand: what every single card makes, and with two cards to come what every pair of cards ends as
+      const one = new Array(9).fill(0); for (const c of free) one[kindWith([c])]++;
+      assert.strictEqual(info.up, u - one[cur], `${variant}: as many cards make more of the hand as the count says`);
+      assert.strictEqual(info.rows.reduce((a, r) => a + r.one, 0), u, `${variant}: every card you cannot see is counted under exactly one hand`);
+      const pairs = new Array(9).fill(0), first = Array.from({ length: 9 }, () => new Set()), hitPairs = new Array(9).fill(0);
+      if (tc === 2) for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) {
+        const k = kindWith([free[i], free[j]]); pairs[k]++; first[k].add(free[i]); first[k].add(free[j]);
+        const ki = kindWith([free[i]]), kj = kindWith([free[j]]); hitPairs[ki]++; if (kj !== ki) hitPairs[kj]++;      // at least one of the two is a card that makes this kind on its own
+      }
+      for (const r of info.rows) {
+        rows++;
+        const m = E.headMath(info, r, V.deck); assert(m, `${variant}: from the flop on every hand has its sum`); seen[m.type]++;
+        assert.strictEqual(r.one, one[r.kind]); assert.strictEqual(m.per, per); assert.strictEqual(m.u, u);
+        if (m.type === 'both') {
+          assert(tc === 2 && !r.now && r.one === 0, 'both cards are only needed where no single card does it');
+          assert.strictEqual(r.pairs, pairs[r.kind]); assert.strictEqual(r.first, first[r.kind].size); assert.strictEqual(m.n1, r.first);
+          near(m.n1 * m.n2, 2 * r.pairs, 'first cards times second cards'); near(m.exact, r.pairs / C2(u), 'both cards, exact'); near(m.exact, r.p, 'the row\'s own number');
+          assert.strictEqual(m.n2r, m.n2 < 2.75 ? Math.max(1, Math.round(m.n2 * 2) / 2) : Math.round(m.n2)); assert(m.n2 >= 1 - 1e-9, 'every first card has a second one'); assert.strictEqual(m.r1, m.n1 * per); assert.strictEqual(m.r2, m.n2r * per); near(m.rule, m.r1 * m.r2 / 100, 'one share of the other');
+          const q = m.rule / (m.exact * 100); bothLo = Math.min(bothLo, q); bothHi = Math.max(bothHi, q);
+          continue;
+        }
+        const n = m.n; assert.strictEqual(m.type, r.now ? 'stay' : 'hit'); assert.strictEqual(n, r.now ? info.up : r.one); near(m.end, r.p, 'how it ends');
+        assert.strictEqual(m.next.rule, n * per); near(m.next.exact, n / u, 'the next card');
+        if (tc === 1) { assert.strictEqual(m.river, null); near(m.next.exact, r.now ? 1 - r.p : r.p, 'with one card to come the sum is the row\'s own number'); continue; }
+        assert.strictEqual(m.river.rule, n * per * 2); assert.strictEqual(m.river.cut, E.headCut(n, V.deck)); assert.strictEqual(m.river.est, m.river.rule - m.river.cut); assert.strictEqual(m.river.ok, n <= E.HEAD_MAX[V.deck]);
+        if (r.now) { near(m.river.exact, 1 - r.p, 'more by the river'); assert(m.river.exact >= E.hitProb(n, u, 2) - 1e-9, 'ways that need both cards can only add to it'); }
+        else {
+          near(m.river.exact, E.hitProb(n, u, 2), 'at least one of the cards comes'); near(m.river.exact, hitPairs[r.kind] / C2(u), 'the same, counted pair by pair');
+          if (m.river.ok) { const d = Math.abs(m.river.est - m.river.exact * 100); worst[variant] = Math.max(worst[variant] || 0, d); } else off++;
+        }
+      }
+    }
+  }
+  assert(seen.hit > 1500 && seen.stay > 1000 && seen.both > 1000, 'all three kinds of sum came up: ' + JSON.stringify(seen));
+  for (const v in worst) assert(worst[v] <= (v === 'short' ? 3 : 4.2), `${v}: the rule for two cards is ${worst[v].toFixed(1)} points off`);
+  assert(bothLo > 0.65 && bothHi < 1.02, `both cards: the rule gives ${bothLo.toFixed(2)} to ${bothHi.toFixed(2)} times the exact share`);
+  // before the flop and with several new cards there is no such rule, and no numbers are made up for one
+  const pre = E.becomeInfo('holdem', pc('Ah 9h'), [], null, 3000, R); assert.strictEqual(pre.up, 0);
+  for (const r of pre.rows) { assert.strictEqual(r.one, undefined); assert.strictEqual(E.headMath(pre, r, 52), null); }
+  for (const idx of [[], [0, 1], [0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]]) { const d = E.drawBecome(pc('Kh Kd 9s 7h 2c'), idx); assert.strictEqual(d.up, 0); for (const r of d.rows) assert.strictEqual(E.headMath(d, r, 52), null, 'Five Card Draw: a rule only for one new card'); }
+  // Five Card Draw, one new card: the same sum as with one shared card to come
+  let drawRows = 0;
+  for (let it = 0; it < 300; it++) {
+    const cards = deal(52, 5), k = Math.floor(R() * 5), keep = cards.filter((_, i) => i !== k), d = E.drawBecome(cards, [k]), one = new Array(9).fill(0);
+    for (let c = 0; c < 52; c++) if (!cards.includes(c)) one[E.evalCards(keep.concat([c])) >> 20]++;
+    const now = d.rows.find(r => r.now); assert(now, 'the cards you keep are something already'); assert.strictEqual(d.up, 47 - one[now.kind]);
+    assert.strictEqual(d.rows.reduce((a, r) => a + r.one, 0), 47);
+    for (const r of d.rows) { drawRows++; const m = E.headMath(d, r, 52); assert(m && m.river === null && m.u === 47); assert.strictEqual(m.n, r.now ? d.up : one[r.kind]); near(m.next.exact, r.now ? 1 - r.p : r.p, 'one new card'); assert.strictEqual(m.next.rule, m.n * 2); }
+  }
+  // the textbook cases
+  const H = (v, hole, board, kind, deck) => { const i = E.becomeInfo(v, pc(hole), pc(board), null); return E.headMath(i, i.rows.find(r => r.kind === kind), deck || 52); };
+  let m = H('holdem', 'Ah 9h', 'Kh 7h 2c', 5);                           // four to a flush on the flop: nine hearts
+  assert.deepStrictEqual([m.type, m.n, m.u, m.next.rule, m.river.rule, m.river.cut, m.river.est, m.river.ok], ['hit', 9, 47, 18, 36, 1, 35, true]); near(m.next.exact, 9 / 47, 'nine of 47'); near(m.river.exact, 1 - (38 * 37) / (47 * 46), 'by the river'); near(m.end, m.river.exact, 'a flush stays a flush here');
+  m = H('holdem', 'Ah 9h', 'Kh 7h 2c', 1);                               // a pair: 14 cards, and it often becomes more
+  assert.deepStrictEqual([m.type, m.n, m.river.rule, m.river.cut, m.river.est], ['hit', 14, 56, 6, 50]); assert(m.end < m.river.exact - 0.15, 'it ends as exactly one pair much less often than a pair card comes');
+  m = H('holdem', 'Ah 9h', 'Kh 7h 2c', 0);                               // the hand you hold: 23 cards make more of it
+  assert.deepStrictEqual([m.type, m.n, m.next.rule, m.river.rule, m.river.cut, m.river.est, m.river.ok], ['stay', 23, 46, 92, 15, 77, true]); near(m.river.exact + m.end, 1, 'more or the same');
+  m = H('holdem', 'Ah 9h', 'Kh 7h 2c', 3);                               // three of a kind needs both cards: 14 cards start it, then about 2 finish it
+  assert.deepStrictEqual([m.type, m.n1, m.n2r, m.r1, m.r2], ['both', 14, 2, 28, 4]); near(m.rule, 1.12, '28 % of 4 %'); near(m.exact, 13 / 1081, 'thirteen pairs of cards');
+  m = H('holdem', 'Ah 9h', 'Kh 7d 2c', 5);                               // the backdoor flush: ten hearts, then nine
+  assert.deepStrictEqual([m.type, m.n1, m.n2, m.r1, m.r2], ['both', 10, 9, 20, 18]); near(m.rule, 3.6, '20 % of 18 %'); near(m.exact, 45 / 1081, '45 pairs of hearts');
+  m = H('holdem', 'Ah 9h', 'Kh 7h 2c 3d', 5);                            // the same draw on the turn: one card, so times 2
+  assert.deepStrictEqual([m.type, m.n, m.u, m.next.rule, m.river], ['hit', 9, 46, 18, null]); near(m.next.exact, 9 / 46, 'nine of 46');
+  m = H('holdem', 'Ks Qd', 'Kh 9c 4s', 1);                               // top pair: 11 cards make more at once, and two matching cards in a row add to it
+  assert.deepStrictEqual([m.type, m.n, m.river.est], ['stay', 11, 41]); assert(m.river.exact > 0.47 && m.river.exact < 0.49);
+  m = H('short', 'Ah 9h', 'Kh 7h 8c', 5, 36);                            // short deck: five hearts left, 3 % each
+  assert.deepStrictEqual([m.type, m.n, m.per, m.u, m.next.rule, m.river.rule, m.river.cut, m.river.est], ['hit', 5, 3, 31, 15, 30, 0, 30]);
+  m = H('short', 'Ah 9h', 'Kh 7h 8c', 1, 36); assert.deepStrictEqual([m.n, m.river.rule, m.river.cut, m.river.est, m.river.ok], [14, 84, 14, 70, true]);
+  m = H('short', 'Ah 9h', 'Kh 7h 8c', 0, 36); assert.deepStrictEqual([m.type, m.n, m.river.ok], ['stay', 22, false], 'too many cards for the rule: it says so');
+  console.log(`8 the sum for your head ok: ${rows} rows of six games (${seen.hit} one card away, ${seen.both} needing both cards, ${seen.stay} held), ${drawRows} rows of Five Card Draw; rule for two cards at most `
+    + Object.keys(worst).map(v => `${worst[v].toFixed(1)} (${v})`).join(', ') + ` points off, ${off} rows beyond its range; both cards: ${bothLo.toFixed(2)} to ${bothHi.toFixed(2)} times the exact share`);
 }
 console.log('ALL OK in', ((Date.now() - t0) / 1000).toFixed(1), 's');
