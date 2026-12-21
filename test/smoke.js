@@ -1531,7 +1531,13 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         return bad;
       }
       const two = !!m.river, stay = m.type === 'stay', c1 = t.rows[0] && calc(t.rows[0][1]);
-      if (stay && m.n === 0) { if (t.rows.length || t.notes.length !== 1) bad.push('nothing makes it more, and yet: ' + JSON.stringify([t.rows, t.notes])); return bad; }
+      if (stay && m.n === 0) {                                      // no single card makes more of it; two that fit together still may, and then the tile has to say so
+        const pair = two && m.river.exact > 5e-7, z = (t.notes[t.notes.length - 1] || '').match(/100 − ([\d.,]+) = ([\d.,]+)\s?%/);
+        if (t.rows.length || t.notes.length !== (pair ? 2 : 1)) bad.push('no single card makes it more: ' + JSON.stringify([t.rows, t.notes]));
+        else if (pair && (!z || !near(N(z[1]) + N(z[2]), 100, 0.0011) || !near(N(z[1]), m.river.exact * 100, pTol) || N(z[2]) !== N(t.pct) || !t.notes[0].includes(z[1]))) bad.push('two cards together still make it more: ' + JSON.stringify([t.notes, t.pct, m.river.exact]));
+        else if (!pair && (z || !near(t.p, 1, 1e-9) || N(t.pct) !== 100)) bad.push('it stays for sure: ' + JSON.stringify([t.notes, t.pct, t.p]));
+        return bad;
+      }
       if (t.both || t.rows.length !== (two ? 2 : 1) || !c1) return bad.concat('rows: ' + JSON.stringify(t.rows));
       if (c1.a !== m.n || c1.f !== per || c1.cut || c1.v !== m.n * per) bad.push('next card: ' + t.rows[0][1]);
       if (!near(ex(t.rows[0][2]), (stay && !two ? 1 - t.p : m.next.exact) * 100, 0.051)) bad.push('exact, next card: ' + t.rows[0][2]);
@@ -1651,6 +1657,23 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       && tile(r, 'Drilling').head === 'Im Kopf · 2 von 47 Karten passen' && J(tile(r, 'Vierling').rows) === J([['erst 2 von 47', '2 × 2 = 4 %'], ['dann 1 von 46', '1 × 2 = 2 %'], ['beide', '4 % von 2 % ≈ 0,08 %', 'exakt 0,09 %']]) && all(r).length === 0, J([r.tiles.map(t => [t.name, t.head, t.rows, t.notes]), all(r)]));
     await k.evaluate(() => closeDlg('dlgPoss'));
 
+    // ---- a made straight with three spades: no single card makes more of it, but two spades together do, and the page must not say "it stays"
+    await scene(k, { variant: 'holdem', hero: 'As Ks', board: 'Qs Jh Td' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(500);
+    r2 = await k.evaluate(() => [...$('coachBody').querySelectorAll('.bc > li')].map(li => [li.querySelector('.bc-h b').textContent, window.__m.sp(li.querySelector('.bc-m').textContent)]));
+    T('a straight on the flop with three spades: no single card makes more of it, yet it stays a straight only in 95,8 %, because two spades together make a flush; the tile says exactly that (4,2 %, and 100 − 4,2 = 95,8 %) and points to the hands before it for the sum; the coach\'s line does too',
+      tile(r, 'Straße').head === 'Im Kopf · keine einzelne Karte macht mehr daraus' && tile(r, 'Straße').rows.length === 0 && tile(r, 'Straße').pct === '95,8 %'
+      && J(tile(r, 'Straße').notes) === J(['Mehr wird es nur, wenn Turn und River beide passen: exakt 4,2 %. Die Rechnung dafür steht bei den Händen davor.', 'Es bleibt dabei: 100 − 4,2 = 95,8 %.'])
+      && J(tile(r, 'Flush').rows) === J([['erst 10 von 47', '10 × 2 = 20 %'], ['dann etwa 9 von 46', '9 × 2 = 18 %'], ['beide', '20 % von 18 % ≈ 3,6 %', 'exakt 4,1 %']]) && all(r).length === 0      // "etwa 9": one pair of spades, jack and ten, makes the royal flush instead
+      && J(r2[r2.length - 1]) === J(['Straße', 'Im Kopf mehr nur, wenn beide Karten passen (exakt 4,2 %)']), J([r.tiles.map(t => [t.name, t.pct, t.head, t.rows, t.notes]), all(r), r2]));
+    await scene(k, { variant: 'holdem', hero: 'As Ks', board: 'Qs Jh Td 2c' }); await k.waitForTimeout(300);
+    r = await sheet(k);
+    await k.evaluate(() => closeDlg('dlgPoss')); await k.waitForTimeout(400);
+    r2 = await k.evaluate(() => [...$('coachBody').querySelectorAll('.bc > li')].map(li => [li.querySelector('.bc-h b').textContent, window.__m.sp(li.querySelector('.bc-m').textContent)]));
+    T('the same hand on the turn: one spade is no longer enough, nothing can make more of it, and only now the page says that it stays',
+      r.tiles.length === 1 && tile(r, 'Straße').head === 'Im Kopf · keine Karte macht mehr daraus' && tile(r, 'Straße').rows.length === 0 && J(tile(r, 'Straße').notes) === J(['Es bleibt dabei.']) && tile(r, 'Straße').pct === '100,0 %' && all(r).length === 0
+      && J(r2) === J([['Straße', 'Im Kopf Es bleibt dabei.']]), J([r.tiles.map(t => [t.name, t.pct, t.head, t.rows, t.notes]), all(r), r2]));
     // ---- before the flop: nothing to count yet, and the box says what can be reckoned already
     await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: '' }); await k.waitForTimeout(300);
     r = await sheet(k); await shot(k, 'v45-2-sums-preflop', false);

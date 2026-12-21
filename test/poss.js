@@ -353,6 +353,10 @@ function rngOf(seed) { let s = seed | 0; return () => { let t = (s = (s + 0x6D2B
   assert.deepStrictEqual([m.type, m.n, m.u, m.next.rule, m.river], ['hit', 9, 46, 18, null]); near(m.next.exact, 9 / 46, 'nine of 46');
   m = H('holdem', 'Ks Qd', 'Kh 9c 4s', 1);                               // top pair: 11 cards make more at once, and two matching cards in a row add to it
   assert.deepStrictEqual([m.type, m.n, m.river.est], ['stay', 11, 41]); assert(m.river.exact > 0.47 && m.river.exact < 0.49);
+  m = H('holdem', 'As Ks', 'Qs Jh Td', 4);                               // a made straight with three spades: no single card makes more of it, two spades together do
+  assert.deepStrictEqual([m.type, m.n, m.next.rule, m.next.exact, m.river.rule, m.river.est], ['stay', 0, 0, 0, 0, 0]); near(m.river.exact, 45 / 1081, 'two more spades (one pair of them makes the royal flush)'); near(m.end, 1 - 45 / 1081, 'and so it does not always stay');
+  m = H('holdem', 'As Ks', 'Qs Jh Td 2c', 4); assert.deepStrictEqual([m.type, m.n, m.river, m.end], ['stay', 0, null, 1], 'on the turn one spade is not enough: it stays');
+  m = H('holdem', '7s 7d', '7h 7c Ks', 7); assert.deepStrictEqual([m.type, m.n, m.river.exact, m.end], ['stay', 0, 0, 1], 'four of a kind stays four of a kind');
   m = H('short', 'Ah 9h', 'Kh 7h 8c', 5, 36);                            // short deck: five hearts left, 3 % each
   assert.deepStrictEqual([m.type, m.n, m.per, m.u, m.next.rule, m.river.rule, m.river.cut, m.river.est], ['hit', 5, 3, 31, 15, 30, 0, 30]);
   m = H('short', 'Ah 9h', 'Kh 7h 8c', 1, 36); assert.deepStrictEqual([m.n, m.river.rule, m.river.cut, m.river.est, m.river.ok], [14, 84, 14, 70, true]);
