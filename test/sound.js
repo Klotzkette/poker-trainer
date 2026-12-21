@@ -1,5 +1,6 @@
 /* Sound checks in a real browser: every style is played into memory and measured (loudness, clipping, silence),
-   each group of instruments on its own, and the pitch of single notes is compared with the pitch that was written.
+   each group of instruments on its own, also the standard programme for the saloon piano alone; the pitch of single
+   notes is compared with the pitch that was written; and what makes an instrument what it is, is measured on single notes.
    Usage: node test/sound.js [seconds]  */
 const { chromium } = require('playwright');
 const path = require('path');
@@ -11,21 +12,30 @@ const SECS = +process.argv[2] || 22;
   await page.goto('about:blank');
   await page.addScriptTag({ path: path.join(__dirname, '..', 'src', 'music.js') });
   const db = x => (20 * Math.log10(Math.max(1e-9, x))).toFixed(1);
-  const MUSIC_STYLES = await page.evaluate(() => MUSIC.STYLE_KEYS);
-  const fails = [];
-  console.log(`style    seed  events   peak    rms dB   lead   chords  bass   drums  quiet seconds`);
-  for (const style of MUSIC_STYLES) for (const seed of [11, 222, 3333]) {
-    const r = await page.evaluate(async ([seed, style, secs]) => {
-      const all = await MUSIC.offline(seed, style, secs), out = { name: all.name, events: all.events, peak: all.peak, rms: all.rms, bad: all.bad, quiet: all.quiet, n: all.wins.length };
-      for (const g of ['ld', 'cp', 'bs', 'dr']) out[g] = (await MUSIC.offline(seed, style, secs, g)).rms;
+  const [MUSIC_STYLES, HOUSE] = await page.evaluate(() => [MUSIC.STYLE_KEYS, MUSIC.HOUSE]);
+  const fails = [], loud = { band: [], alone: [] };
+  console.log(`style           seed  events   peak    rms dB   lead   chords  bass   drums  quiet seconds`);
+  // every style as the page plays it when it is chosen, then the standard programme: the same four styles written for the saloon piano alone
+  for (const [style, alone] of MUSIC_STYLES.map(k => [k, false]).concat(HOUSE.map(k => [k, true]))) for (const seed of [11, 222, 3333]) {
+    const r = await page.evaluate(async ([seed, style, secs, alone]) => {
+      const opt = alone ? { piano: true } : undefined, sg = MUSIC.compose(seed, style, opt);
+      const all = await MUSIC.offline(seed, style, secs, undefined, opt), out = { name: all.name, events: all.events, peak: all.peak, rms: all.rms, bad: all.bad, quiet: all.quiet, n: all.wins.length, solo: sg.solo, room: sg.room, patches: Object.values(sg.patches).join('/') };
+      for (const g of ['ld', 'cp', 'bs', 'dr']) out[g] = (await MUSIC.offline(seed, style, secs, g, opt)).rms;
       return out;
-    }, [seed, style, SECS]);
-    console.log(`${style.padEnd(8)} ${String(seed).padStart(4)}  ${String(r.events).padStart(5)}   ${r.peak.toFixed(3)}   ${db(r.rms).padStart(6)}   ${db(r.ld).padStart(5)}  ${db(r.cp).padStart(5)}  ${db(r.bs).padStart(5)}  ${db(r.dr).padStart(5)}   ${r.quiet}/${r.n}`);
-    if (r.bad) fails.push(`${style} ${seed}: ${r.bad} samples are not numbers`);
-    if (r.peak >= 0.99) fails.push(`${style} ${seed}: clipping, peak ${r.peak.toFixed(3)}`);
-    if (r.rms < 0.03 || r.rms > 0.3) fails.push(`${style} ${seed}: loudness ${db(r.rms)} dB`);
-    if (r.quiet > 1) fails.push(`${style} ${seed}: ${r.quiet} silent seconds`);
+    }, [seed, style, SECS, alone]);
+    const who = style + (alone ? ' alone' : '');
+    console.log(`${who.padEnd(15)} ${String(seed).padStart(4)}  ${String(r.events).padStart(5)}   ${r.peak.toFixed(3)}   ${db(r.rms).padStart(6)}   ${db(r.ld).padStart(5)}  ${db(r.cp).padStart(5)}  ${db(r.bs).padStart(5)}  ${db(r.dr).padStart(5)}   ${r.quiet}/${r.n}`);
+    if (r.bad) fails.push(`${who} ${seed}: ${r.bad} samples are not numbers`);
+    if (r.peak >= 0.99) fails.push(`${who} ${seed}: clipping, peak ${r.peak.toFixed(3)}`);
+    if (r.rms < 0.03 || r.rms > 0.3) fails.push(`${who} ${seed}: loudness ${db(r.rms)} dB`);
+    if (r.quiet > 1) fails.push(`${who} ${seed}: ${r.quiet} silent seconds`);
+    if (alone && !(r.solo && r.room === 'saloon' && r.patches === 'honky/honky/honky/honky' && r.dr === 0 && r.ld > 0.01 && r.cp > 0.003 && r.bs > 0.01)) fails.push(`${who} ${seed}: should be the saloon piano alone, both hands, no drums (${r.patches}, lead ${db(r.ld)}, chords ${db(r.cp)}, bass ${db(r.bs)}, drums ${db(r.dr)} dB)`);
+    (alone ? loud.alone : loud.band).push(20 * Math.log10(r.rms));
   }
+  // the piano alone must be about as loud as the pieces with a band: the programme "everything, mixed" plays both
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length, gap = mean(loud.alone) - mean(loud.band);
+  console.log(`loudness on average: pieces with a band ${mean(loud.band).toFixed(1)} dB, the piano alone ${mean(loud.alone).toFixed(1)} dB`);
+  if (Math.abs(gap) > 2.5) fails.push(`the piano alone is ${gap.toFixed(1)} dB ${gap > 0 ? 'louder' : 'quieter'} than the pieces with a band`);
   // pitch: single notes of every instrument, measured by autocorrelation
   const pitch = await page.evaluate(async () => {
     const out = [];
@@ -47,10 +57,12 @@ const SECS = +process.argv[2] || 22;
   // character: what makes the saloon piano, the e-piano of the eighties and the harmonica what they are, measured on single notes
   const ch = await page.evaluate(async () => {
     const sr = 44100, out = {};
-    const play = async (p, midi, secs) => {
+    const play = async (p, midi, secs, hammer) => {
       const ctx = new OfflineAudioContext(1, Math.floor(sr * secs), sr), g = ctx.createGain(); g.connect(ctx.destination);
       const N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1); for (let n = 1; n <= N; n++) { re[n] = 2 * Math.sin(Math.PI * n / 2) / (Math.PI * n); im[n] = 2 * (1 - Math.cos(Math.PI * n / 2)) / (Math.PI * n); }
-      MUSIC._tone({ ctx, pulse: ctx.createPeriodicWave(re, im) }, MUSIC.PATCH[p], midi, 0.05, secs - .2, 0.8, g);
+      const rg = { ctx, pulse: ctx.createPeriodicWave(re, im) };
+      if (hammer) { const nb = ctx.createBuffer(1, sr, sr), d = nb.getChannelData(0); let q = 7; for (let i = 0; i < d.length; i++) { q = (q * 1103515245 + 12345) & 0x7fffffff; d[i] = q / 0x3fffffff - 1; } rg.noise = nb; }      // with the noise the hammer knocks; without it only the strings sound
+      MUSIC._tone(rg, MUSIC.PATCH[p], midi, 0.05, secs - .2, 0.8, g);
       return (await ctx.startRendering()).getChannelData(0);
     };
     const rms = (x, a, b) => { let q = 0; for (let i = a; i < b; i++) q += x[i] * x[i]; return Math.sqrt(q / (b - a)); };
@@ -59,26 +71,46 @@ const SECS = +process.argv[2] || 22;
     const dip = x => { const e = []; for (let i = at(16); i + 353 < at(600); i += 353) e.push(rms(x, i, i + 353)); let worst = 1; for (let i = 0; i < e.length; i++) { let later = 0; for (let k = i; k < e.length; k++) later = Math.max(later, e[k]); worst = Math.min(worst, e[i] / later); } return worst; };      // 1: the note dies away evenly; near 0: it drops out and comes back
     const pitch = (x, a, len, want) => { let best = -1, bl = 0; const s = []; const lo = Math.floor(sr / (want * 1.3)), hi = Math.ceil(sr / (want / 1.3)); for (let lag = lo; lag <= hi; lag++) { let q = 0; for (let i = 0; i < len; i++) q += x[a + i] * x[a + i + lag]; s[lag] = q; if (q > best) { best = q; bl = lag; } }
       const y0 = s[bl - 1], y1 = s[bl], y2 = s[bl + 1], fine = y0 !== undefined && y2 !== undefined ? bl + (y0 - y2) / (2 * (y0 - 2 * y1 + y2)) : bl; return 1200 * Math.log2(sr / fine / want); };      // cents off the written note
-    for (const midi of [60, 72]) {
-      const h = await play('honky', midi, 1), pn = await play('piano', midi, 1), gr = await play('grand', midi, 1.4), ep = await play('epiano', midi, 1);
-      out['honky' + midi] = { dip: dip(h), attack: bright(h, at(0), at(25)), later: bright(h, at(250), at(310)) };
-      out['piano' + midi] = { dip: dip(pn), attack: bright(pn, at(0), at(25)) };
-      out['grand' + midi] = { dip: dip(gr), db400: 20 * Math.log10(rms(gr, at(400), at(430)) / rms(gr, at(20), at(50))), dbPiano400: 20 * Math.log10(rms(pn, at(400), at(430)) / rms(pn, at(20), at(50))) };
-      out['epiano' + midi] = { attack: bright(ep, at(0), at(25)), later: bright(ep, at(250), at(310)) };
+    // how unevenly a held note dies away, in dB: the level every 16 ms from 0.3 to 0.9 s after the stroke, less the straight line through it.
+    // Near 0: it fades evenly, as on a piano that is in tune. Several dB: its strings beat against each other
+    const wobble = x => { const y = []; for (let i = at(300); i + 706 < at(900); i += 706) y.push(20 * Math.log10(rms(x, i, i + 706) + 1e-9)); const n = y.length, mx = (n - 1) / 2, my = y.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; y.forEach((v, i) => { sxy += (i - mx) * (v - my); sxx += (i - mx) ** 2; }); const k = sxy / sxx; let lo = 1e9, hi = -1e9; y.forEach((v, i) => { const r = v - my - k * (i - mx); lo = Math.min(lo, r); hi = Math.max(hi, r); }); return hi - lo; };
+    const fallen = x => 20 * Math.log10(rms(x, at(300), at(700)) / rms(x, at(20), at(120)));      // how far a held note has fallen from its first tenth of a second to the time around half a second, in dB
+    for (const midi of [48, 60, 72, 84]) {
+      const h = await play('honky', midi, 1.2, true), pn = await play('piano', midi, 1.2, true), gr = await play('grand', midi, 1.4, true);
+      out['honky' + midi] = { dip: dip(h), wobble: wobble(h), attack: bright(h, at(0), at(25)), later: bright(h, at(250), at(310)), db400: fallen(h) };
+      out['piano' + midi] = { dip: dip(pn), wobble: wobble(pn), attack: bright(pn, at(0), at(25)), later: bright(pn, at(250), at(310)), db400: fallen(pn) };
+      out['grand' + midi] = { dip: dip(gr), wobble: wobble(gr), attack: bright(gr, at(0), at(25)), later: bright(gr, at(250), at(310)), db400: fallen(gr) };
     }
+    for (const midi of [60, 72]) { const ep = await play('epiano', midi, 1); out['epiano' + midi] = { attack: bright(ep, at(0), at(25)), later: bright(ep, at(250), at(310)) }; }
+    // the hammer: the first milliseconds of a note with and without its knock
+    { const a = await play('honky', 72, .4, true), b = await play('honky', 72, .4, false), c = await play('piano', 72, .4, true); out.knock = { withIt: bright(a, at(0), at(6)), without: bright(b, at(0), at(6)), plain: bright(c, at(0), at(6)) }; }
     for (const p of ['harmonica', 'whistle']) { const x = await play(p, 57, .6), want = 220; out[p] = { early: pitch(x, at(4), Math.floor(sr * .03), want), late: pitch(x, at(110), Math.floor(sr * .06), want) }; }
     const bj = await play('banjo', 64, .8), ny = await play('nylon', 64, .8);
     out.banjo = { attack: bright(bj, at(0), at(25)), nylon: bright(ny, at(0), at(25)), db300: 20 * Math.log10(rms(bj, at(300), at(330)) / rms(bj, at(10), at(40))) };
     return out;
   });
   const f1 = x => x.toFixed(2), hz = x => Math.round(x) + ' Hz';
-  for (const m of [60, 72]) {
-    const h = ch['honky' + m], pn = ch['piano' + m], g = ch['grand' + m], e = ch['epiano' + m];
-    console.log(`note ${m}: saloon piano beats down to ${f1(h.dip)} of its level (plain piano ${f1(pn.dip)}, piano for slow pieces ${f1(g.dip)}), attack ${hz(h.attack)} against ${hz(pn.attack)}; the slow piano has fallen ${g.db400.toFixed(1)} dB after 0.4 s (plain piano ${g.dbPiano400.toFixed(1)} dB); e-piano ${hz(e.attack)} at the attack, ${hz(e.later)} later`);
-    if (!(h.dip > 0.12 && h.dip < 0.62)) fails.push(`saloon piano, note ${m}: the two strings should beat without cancelling each other, lowest level ${f1(h.dip)}`);
+  const d1 = x => x.toFixed(1);
+  for (const m of [48, 60, 72, 84]) {
+    const h = ch['honky' + m], pn = ch['piano' + m], g = ch['grand' + m];
+    console.log(`note ${m}: a held note of the saloon piano wavers by ${d1(h.wobble)} dB (plain piano ${d1(pn.wobble)}, piano for slow pieces ${d1(g.wobble)}) and never falls below ${f1(h.dip)} of what comes after; brightness at the stroke and a quarter of a second later: saloon ${hz(h.attack)} and ${hz(h.later)}, plain ${hz(pn.attack)} and ${hz(pn.later)}, slow ${hz(g.attack)} and ${hz(g.later)}; fallen by half a second: ${d1(h.db400)}, ${d1(pn.db400)}, ${d1(g.db400)} dB`);
+    // the saloon piano: its strings have drifted apart, so a held note wavers; but they are never equally loud, so it does not drop out
+    if (!(h.wobble > 2.5)) fails.push(`saloon piano, note ${m}: its strings should beat against each other (a held note wavers by only ${d1(h.wobble)} dB)`);
+    if (!(h.dip > 0.2)) fails.push(`saloon piano, note ${m}: the strings cancel each other, the note drops to ${f1(h.dip)} of its level and comes back`);
+    if (!(pn.wobble < h.wobble - 2 && g.wobble < h.wobble - 2)) fails.push(`note ${m}: a piano that is in tune should die away more evenly than the saloon piano (plain ${d1(pn.wobble)} dB, slow ${d1(g.wobble)} dB, saloon ${d1(h.wobble)} dB)`);
+    if (!(pn.dip > 0.9 && g.dip > 0.9)) fails.push(`note ${m}: a piano that is in tune should not come back after it has faded (plain ${f1(pn.dip)}, slow ${f1(g.dip)})`);
     if (!(h.attack > pn.attack * 1.1)) fails.push(`saloon piano, note ${m}: its attack should be brighter than the plain piano's (${hz(h.attack)} against ${hz(pn.attack)})`);
-    if (!(g.dip > 0.3)) fails.push(`piano for slow pieces, note ${m}: drops to ${f1(g.dip)} of its level`);
-    if (!(g.db400 > g.dbPiano400 + 5)) fails.push(`piano for slow pieces, note ${m}: should ring longer than the plain piano (${g.db400.toFixed(1)} dB against ${g.dbPiano400.toFixed(1)} dB after 0.4 s)`);
+    // a struck string: bright at the stroke, and the high overtones are gone at once
+    for (const [name, x] of [['saloon piano', h], ['plain piano', pn], ['piano for slow pieces', g]]) if (!(x.attack > x.later * 1.15)) fails.push(`${name}, note ${m}: the stroke should be brighter than what rings on (${hz(x.attack)} against ${hz(x.later)})`);
+    if (!(g.db400 > pn.db400 + 3)) fails.push(`piano for slow pieces, note ${m}: should ring longer than the plain piano (${d1(g.db400)} dB against ${d1(pn.db400)} dB by half a second)`);
+  }
+  // the higher the key, the sooner the note is gone: that is what makes a piano tinkle at the top
+  for (const p of ['honky', 'piano', 'grand']) if (!(ch[p + 48].db400 > ch[p + 84].db400 + 1.5)) fails.push(`${p}: a high note should die sooner than a low one (${d1(ch[p + 84].db400)} dB against ${d1(ch[p + 48].db400)} dB by half a second)`);
+  console.log(`the hammer of the saloon piano: the first 6 ms are at ${hz(ch.knock.withIt)} with it, ${hz(ch.knock.without)} without; the plain piano with its hammer ${hz(ch.knock.plain)}`);
+  if (!(ch.knock.withIt > ch.knock.without * 1.15 && ch.knock.withIt > ch.knock.plain * 1.15)) fails.push(`saloon piano: the tick of its hard hammers cannot be measured (${hz(ch.knock.withIt)} with the hammer, ${hz(ch.knock.without)} without, plain piano ${hz(ch.knock.plain)})`);
+  for (const m of [60, 72]) {
+    const e = ch['epiano' + m];
+    console.log(`note ${m}: e-piano ${hz(e.attack)} at the attack, ${hz(e.later)} later`);
     if (!(e.attack > e.later * 1.8)) fails.push(`e-piano, note ${m}: no bell-like attack (${hz(e.attack)} against ${hz(e.later)} later)`);
   }
   console.log(`harmonica starts ${ch.harmonica.early.toFixed(0)} cents below its note and arrives at ${ch.harmonica.late.toFixed(0)}; whistling ${ch.whistle.early.toFixed(0)} and ${ch.whistle.late.toFixed(0)}; banjo attack ${hz(ch.banjo.attack)} (guitar ${hz(ch.banjo.nylon)}), ${ch.banjo.db300.toFixed(0)} dB after 0.3 s`);
