@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,v46,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,v46,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -560,39 +560,47 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 8 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 9 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 8 && r.hint && r.saved.banter === 0 && r.saved.seen === 8, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 9 && r.hint && r.saved.banter === 0 && r.saved.seen === 9, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 8));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 9));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 8 && r.hint && /unterstrichene Begriffe/.test(r.text) && /wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 9 && r.hint && /unterstrichene Begriffe/.test(r.text) && /wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
     // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
-    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 8 && r.hint && /^Neu: Neben jeder Chance steht jetzt, wie du sie am Tisch im Kopf ausrechnest/.test(r.text), JSON.stringify(r));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text), JSON.stringify(r));
     // and a visitor of version 4.3: the same once more, for the bouquet and the saloon piano
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 6, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }));
-    T('a visitor of version 4.3: the remarks stay as they were, the note names the sums for your head and the bouquet, and the music is still off', r.banter === 1 && r.seen === 8 && r.hint && /bunten Strauß/.test(r.text) && /die Faustregel mit ihren Zahlen, daneben die exakte Zahl und worauf sich beides bezieht/.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
+    T('a visitor of version 4.3: the remarks stay as they were, the note names the sums for your head and the bouquet, and the music is still off', r.banter === 1 && r.seen === 9 && r.hint && /bunten Strauß/.test(r.text) && /Neben jeder Chance steht, wie du sie am Tisch im Kopf ausrechnest, und die exakte Zahl\. Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung\./.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
     // and a visitor of version 4.4, who knows the bouquet: the note comes once more, for the sums that now stand beside every chance; after "Verstanden" it stays away
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 7, hint: false, name: 'Tom', n: 6, musicStyle: 'mix' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(300);
     r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
-    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 8 && r.hint && /^Neu: Neben jeder Chance steht jetzt, wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
+    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
+    // and a visitor of version 4.5, who knows the sums: the note comes once more, for the dark look and the boogie-woogie that opens the music; nothing else of theirs changes
+    await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 8, hint: false, name: 'Tom', n: 6, musicStyle: 'west', theme: 'auto' }, lang: 'de', stats: {} })); });
+    await v2.reload(); await v2.waitForTimeout(300);
+    r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, theme: SET.theme, look: document.documentElement.getAttribute('data-app-theme'), on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
+    T('a visitor of version 4.5: remarks, music style and look stay as they were, and the note shows once more: the page comes in dark as well (the button with the moon, the D key, the settings), and the music opens with a boogie-woogie',
+      r.banter === 1 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text) && /\(Taste D\); in den Einstellungen steht es unter „Darstellung“\. Die Musik beginnt nach dem Einschalten immer mit einem Boogie-Woogie\./.test(r.text) && r.style === 'west' && r.theme === 'auto' && r.look === null && !r.on && r.gone, JSON.stringify(r));
+    await v2.reload(); await v2.waitForTimeout(300);
+    T('the note of 4.6, once put away, stays away on the next visit', await v2.evaluate(() => $('hint').hidden && SET.seen === 9 && SET.hint === false));
     await v2.evaluate(() => { SET.hint = true; $('hint').hidden = false; });
     await v2.evaluate(() => { setLang('en'); }); r = await v2.evaluate(() => $('hint').textContent); await v2.evaluate(() => { setLang('de'); });
-    T('the note in English', /^New: beside every chance you now see how to work it out in your head at the table: the rule of thumb with its numbers/.test(r) && /colourful bouquet/.test(r), r);
+    T('the note in English', /^New: the page now comes in dark as well\. The button with the moon at the top switches it \(D key\); in the settings it is under “Appearance”\. Switched on, the music always opens with a boogie-woogie\. Beside every chance you see how to work it out in your head at the table, and the exact figure\./.test(r) && /colourful bouquet/.test(r), r);
     await ctx2.close();
 
     // the numbers beside the cards
@@ -697,7 +705,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await v.evaluate(() => { newGame(); stopTimer(); });
     await v.click('#btnMusic'); await v.waitForTimeout(1500);
     r = await v.evaluate(() => ({ on: MUSIC.on, state: MUSIC.state, count: MUSIC.count, info: MUSIC.info(), pressed: $('btnMusic').getAttribute('aria-pressed'), title: $('btnMusic').title, noSound: !!UI.noSound }));
-    T('music: the button starts it', r.on && r.state === 'running' && r.count === 1 && r.info && MUSICSTYLES.includes(r.info.name) && r.pressed === 'true' && /ausschalten/.test(r.title), JSON.stringify(r));
+    T('music: the button starts it, and the first piece is a boogie-woogie for the piano alone', r.on && r.state === 'running' && r.count === 1 && r.info && r.info.name === 'boogie' && r.info.solo === true && r.pressed === 'true' && /ausschalten/.test(r.title), JSON.stringify(r));
     await v.click('#btnNew'); await v.waitForTimeout(200);
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), line1 = $('muNow').textContent; $('setStyle').value = 'tango'; $('setStyle').dispatchEvent(new Event('change', { bubbles: true })); await wait(700); const i2 = MUSIC.info(), line2 = $('muNow').textContent; $('muSkip').click(); await wait(700); const c3 = MUSIC.count, i3 = MUSIC.info(); const vol = $('setVol'); vol.value = 25; vol.dispatchEvent(new Event('input', { bubbles: true })); vol.dispatchEvent(new Event('change', { bubbles: true })); return { line1, style2: i2 && i2.name, line2, c3, style3: i3 && i3.name, vol: SET.musicVol, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set, segOn: document.querySelector('#setMusic [data-music="1"]').getAttribute('aria-pressed') }; });
     T('music: style, next piece and volume in the settings', /Läuft gerade/.test(r.line1) && r.style2 === 'tango' && /Tango/.test(r.line2) && r.c3 === 3 && r.style3 === 'tango' && r.vol === 25 && r.saved.musicVol === 25 && r.saved.musicStyle === 'tango' && r.segOn === 'true', JSON.stringify({ line1: r.line1, line2: r.line2, c3: r.c3, vol: r.vol }));
@@ -810,7 +818,8 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     r = await d.evaluate(() => { stopTimer(); newGame(null, true); const a = UI.dealing; openExplain(); const b = UI.dealing, c = document.querySelectorAll('.card.wait').length; closeDlg('dlgExplain'); return { a, b, c }; });
     T('opening a dialog ends it too', r.a && !r.b && r.c === 0, JSON.stringify(r));
     r = await d.evaluate(() => { stopTimer(); newGame(); const a = UI.dealing; window.dispatchEvent(new Event('resize')); return { a, b: UI.dealing }; });
-    T('and so does a change of the window', r.a && !r.b, JSON.stringify(r));
+    { const vp = d.viewportSize(); await d.setViewportSize({ width: vp.width - 60, height: vp.height }); await d.waitForFunction(() => !UI.dealing, null, { timeout: 3000 }).catch(() => {}); r.c = await d.evaluate(() => UI.dealing); await d.setViewportSize(vp); await d.waitForTimeout(150); }
+    T('and so does a change of the window; a window that only reports its size once more, unchanged, leaves the deal running (4.6: a phone\'s browser does that while the page loads)', r.a && r.b && !r.c, JSON.stringify(r));
     // stepping back into the start of a hand does not deal again; the restart button brings the card back
     r = await d.evaluate(async () => { stopTimer(); newGame(); dealSkip(); stopTimer(); for (let g = 0; g < 40 && peek() !== 'hero' && peek() !== 'over'; g++) autoStep(); render(); const moved = G.tick; while (canBack()) stepBack(); const back = { dealing: UI.dealing, tick: G.tick };
       openRestart(); $('rsGo').click(); return { moved, back, restart: { dealing: UI.dealing, intro: DEAL.intro, go: !$('go').hidden, hand: G.handNo } }; });
@@ -1882,6 +1891,225 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       await cw.context().close();
       T('the coach, three situations, both languages, every 40 px from 320 to 1440: the lines under the hands, the boxes at the chance to win and at the price, and the tables stay inside the coach; no sum is torn apart; the page never grows wider than its window', bad.length === 0 && looked === 2 * 3 * 29, J({ looked, bad }));
     }
+  }
+  if (on('v46')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v46 ' + name + (detail ? ': ' + detail : '')); };
+    const J = x => JSON.stringify(x);
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    const LIGHT = 'rgb(230, 234, 227)', DARK = 'rgb(11, 18, 15)';
+    console.log('V4.6 light and dark by the page\'s own switch, and the boogie-woogie that opens the music');
+    let r, r2;
+    /* what the page shows and what it has stored */
+    const look = pg => pg.evaluate(() => new Promise(done => setTimeout(() => { const b = $('btnLook'), root = document.documentElement, fx = [...document.querySelectorAll('.fx > button')];
+      done({ theme: SET.theme, attr: root.getAttribute('data-app-theme'), host: root.getAttribute('data-theme'), bg: getComputedStyle(document.body).backgroundColor, scheme: getComputedStyle(root).colorScheme,
+        pressed: b.getAttribute('aria-pressed'), title: b.title, aria: b.getAttribute('aria-label'), label: b.textContent.trim(), w: b.offsetWidth, order: fx.map(x => x.id).join(),
+        saved: (JSON.parse(localStorage.getItem('pokertrainer1') || '{}').set || {}).theme, dark: isDark(), dealing: !!UI.dealing }); }, 30)));
+    const is = (x, o) => Object.keys(o).every(k2 => x[k2] === o[k2]);
+
+    // ---- the button in the top bar
+    const k = await open(1280, 860);
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(250);
+    r = await look(k);
+    T('a first visit on a light device: the page is light, the choice is "automatic", and the button "Dunkel" with the moon stands in the top bar after music and remarks, not pressed',
+      is(r, { theme: 'auto', attr: null, host: null, bg: LIGHT, scheme: 'light', pressed: 'false', label: 'Dunkel', title: 'Dunkle Darstellung einschalten (Taste D)', aria: 'Dunkle Darstellung einschalten (Taste D)', order: 'btnMusic,btnTalk,btnLook', dark: false }) && r.w > 60
+      && await k.evaluate(() => !!document.querySelector('#btnLook svg use[href="#i-moon"]') && !!document.getElementById('i-moon')), J(r));
+    await k.click('#btnLook'); r = await look(k); await shot(k, 'v46-1-dark-by-button', false);
+    T('a click on it: the page is dark at once, form controls and scrollbars too; the button is pressed and now offers the light look; the choice is stored; the viewer\'s own attribute is left alone',
+      is(r, { theme: 'dark', attr: 'dark', host: null, bg: DARK, scheme: 'dark', pressed: 'true', title: 'Helle Darstellung einschalten (Taste D)', aria: 'Helle Darstellung einschalten (Taste D)', saved: 'dark', dark: true }), J(r));
+    await k.click('#btnLook'); r = await look(k);
+    T('a second click: light again, and because that is what the device shows anyway, the choice is "automatic" again (nothing is fixed)', is(r, { theme: 'auto', attr: null, bg: LIGHT, scheme: 'light', pressed: 'false', saved: 'auto', dark: false }), J(r));
+    await k.evaluate(() => document.activeElement && document.activeElement.blur());
+    await k.keyboard.press('d'); r = await look(k); await k.keyboard.press('D'); r2 = await look(k);
+    T('the D key does the same, small or capital', is(r, { theme: 'dark', bg: DARK, pressed: 'true', saved: 'dark' }) && is(r2, { theme: 'auto', bg: LIGHT, pressed: 'false', saved: 'auto' }), J([r, r2]));
+    {
+      const out = [];
+      await k.evaluate(() => { const i = document.createElement('input'); i.type = 'text'; i.id = 'tmpIn'; document.body.appendChild(i); i.focus(); });
+      await k.keyboard.press('d'); out.push((await look(k)).theme); await k.evaluate(() => { const i = $('tmpIn'); const typed = i.value; i.remove(); window.__typed = typed; });
+      out.push(await k.evaluate(() => window.__typed));
+      await k.keyboard.press('Control+d'); out.push((await look(k)).theme);
+      await k.evaluate(() => openSetup()); await k.waitForTimeout(150); await k.evaluate(() => $('setupBody').querySelector('#setLang button').focus()); await k.keyboard.press('d'); out.push((await look(k)).theme); await k.evaluate(() => closeDlg('dlgSetup'));
+      await k.evaluate(() => openPoss()); await k.waitForTimeout(250); await k.keyboard.press('d'); out.push((await look(k)).theme); await k.evaluate(() => closeDlg('dlgPoss'));
+      T('the D key leaves the look alone while you type in a field (the letter is typed), with Ctrl held, and while a dialog is open', J(out) === J(['auto', 'd', 'auto', 'auto', 'auto']), J(out));
+    }
+    {
+      const dl = await open(1280, 860, 'light', { deal: true }); r = await look(dl);
+      await dl.keyboard.press('d'); r2 = await look(dl); const intro = await dl.evaluate(() => [UI.dealing, DEAL.intro, !$('go').hidden]);
+      await dl.keyboard.press('d'); const r3 = await look(dl); await dl.keyboard.press('x'); await dl.waitForTimeout(150); const after = await dl.evaluate(() => UI.dealing);
+      T('during the start card the D key switches the look and does not end the deal, as with the keys for pause and music; any other key ends it as before',
+        r.dealing && is(r2, { theme: 'dark', bg: DARK, dealing: true }) && J(intro) === J([true, true, true]) && is(r3, { theme: 'auto', bg: LIGHT, dealing: true }) && after === false, J([r.dealing, r2.theme, intro, r3.theme, after]));
+      await dl.context().close();
+    }
+
+    // ---- every way to light or dark: the device, the viewer on claude.ai (its attribute on the root) and the page's own switch, 18 combinations
+    const tokenNames = [...new Set((/\n:root \{\n([\s\S]*?)\n\}/.exec(fs.readFileSync(path.join(root, 'src', 'head.html'), 'utf8'))[1].match(/--[a-z0-9-]+(?=\s*:)/g) || []))].sort();      // every colour and face the page defines (the first block of its styles)
+    const combos = names => (async () => {
+      const rootEl = document.documentElement, wait = () => new Promise(q => setTimeout(q, 20)), out = [];
+      for (const host of [null, 'light', 'dark']) for (const app of ['auto', 'light', 'dark']) {
+        if (host) rootEl.setAttribute('data-theme', host); else rootEl.removeAttribute('data-theme');
+        SET.theme = app; applyTheme(); await wait();                 // (the button follows a change of the viewer's attribute by itself; the page's own choice is drawn here as the settings do it)
+        renderFx(); const cs = getComputedStyle(rootEl);
+        out.push({ host, app, bg: getComputedStyle(document.body).backgroundColor, scheme: cs.colorScheme, pressed: $('btnLook').getAttribute('aria-pressed'), dark: isDark(), attr: rootEl.getAttribute('data-app-theme'), kept: rootEl.getAttribute('data-theme'),
+          tokens: names.map(n => cs.getPropertyValue(n).trim()) });
+      }
+      rootEl.removeAttribute('data-theme'); SET.theme = 'auto'; applyTheme(); save(); renderFx();
+      return out;
+    })();
+    const kd = await open(1280, 860, 'dark');
+    await scene(kd, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await kd.waitForTimeout(250);
+    r = await look(kd);
+    T('a first visit on a dark device: the page is dark without anything being chosen, and the button shows it as pressed', is(r, { theme: 'auto', attr: null, bg: DARK, scheme: 'dark', pressed: 'true', title: 'Helle Darstellung einschalten (Taste D)', dark: true }), J(r));
+    {
+      const A = await k.evaluate(combos, tokenNames), B = await kd.evaluate(combos, tokenNames), bad = [], sets = { dark: new Set(), light: new Set() };
+      for (const [device, list] of [['light', A], ['dark', B]]) for (const c of list) {
+        const want = c.app === 'dark' || (c.app === 'auto' && (c.host === 'dark' || (c.host !== 'light' && device === 'dark'))), at = `device ${device}, viewer ${c.host || 'silent'}, page ${c.app}`;
+        if (c.dark !== want || c.bg !== (want ? DARK : LIGHT) || c.scheme !== (want ? 'dark' : 'light') || c.pressed !== String(want)) bad.push(`${at}: ${c.bg}, ${c.scheme}, pressed ${c.pressed}`);
+        if (c.attr !== (c.app === 'auto' ? null : c.app) || c.kept !== c.host) bad.push(`${at}: attributes ${c.attr} / ${c.kept}`);
+        sets[want ? 'dark' : 'light'].add(c.tokens.join('|'));
+      }
+      const D = A.find(c => c.app === 'dark').tokens, L = A.find(c => c.app === 'light').tokens, differ = tokenNames.filter((n, i) => D[i] !== L[i]);
+      T('device light or dark, the viewer on claude.ai silent, light or dark, the page\'s own choice automatic, light or dark (18 combinations): the page\'s own choice wins, then the viewer\'s, then the device; the button shows what is on; the viewer\'s attribute is never touched; and whichever way dark comes about, every colour of the page has the same value (likewise for light)',
+        bad.length === 0 && A.length === 9 && B.length === 9 && sets.dark.size === 1 && sets.light.size === 1 && tokenNames.length >= 100 && D.every(v => v !== '') && L.every(v => v !== '') && differ.length >= 40 && differ.includes('--bg') && differ.includes('--k9') && differ.includes('--head') && !differ.includes('--card') && !differ.includes('--font-body'),
+        J({ bad, names: tokenNames.length, differ: differ.length, darkSets: sets.dark.size, lightSets: sets.light.size }));
+    }
+    // the device or the viewer changes while the page is open: the button follows by itself
+    {
+      const out = [];
+      await k.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); r = await look(k); out.push([r.theme, r.bg === DARK, r.pressed, r.title]);
+      await k.click('#btnLook'); r = await look(k); out.push([r.theme, r.attr, r.host, r.bg === LIGHT, r.pressed]);      // the viewer says dark, the page was asked for light: light, and fixed, because it differs from what "automatic" gives
+      await k.click('#btnLook'); r = await look(k); out.push([r.theme, r.attr, r.host, r.bg === DARK, r.pressed]);
+      await k.evaluate(() => document.documentElement.removeAttribute('data-theme')); r = await look(k); out.push([r.theme, r.bg === LIGHT, r.pressed]);
+      // (the browser tells the page about a new colour scheme with its next frame; a look at the scheme before that would take the news away, so wait for the button itself)
+      const pressedIs = v => k.waitForFunction(x => $('btnLook').getAttribute('aria-pressed') === x, v, { timeout: 4000 }).catch(() => {});
+      await k.emulateMedia({ colorScheme: 'dark' }); await pressedIs('true'); r = await look(k); out.push([r.theme, r.bg === DARK, r.pressed, r.title]);
+      await k.emulateMedia({ colorScheme: 'light' }); await pressedIs('false'); r = await look(k); out.push([r.theme, r.bg === LIGHT, r.pressed]);
+      await kd.click('#btnLook'); r = await look(kd); out.push([r.theme, r.attr, r.bg === LIGHT, r.pressed, r.saved]);
+      await kd.click('#btnLook'); r = await look(kd); out.push([r.theme, r.attr, r.bg === DARK, r.pressed, r.saved]);
+      T('the viewer switches to dark while the page is open, or the device does: the page follows and the button shows it, without a click. A click then asks for the other look and fixes it; a second click returns to "automatic"',
+        J(out) === J([['auto', true, 'true', 'Helle Darstellung einschalten (Taste D)'], ['light', 'light', 'dark', true, 'false'], ['auto', null, 'dark', true, 'true'], ['auto', true, 'false'],
+          ['auto', true, 'true', 'Helle Darstellung einschalten (Taste D)'], ['auto', true, 'false'], ['light', 'light', true, 'false', 'light'], ['auto', null, true, 'true', 'auto']]), J(out));
+    }
+
+    // ---- the settings carry the same choice, in both copies of the page and both languages
+    r = await k.evaluate(async () => {
+      const wait = () => new Promise(q => setTimeout(q, 40)), root = document.documentElement, bg = () => getComputedStyle(document.body).backgroundColor, out = { site: STANDALONE, steps: [] };
+      const seg = () => [...$('setLook').querySelectorAll('button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join('|');
+      const snap = () => out.steps.push([seg(), SET.theme, root.getAttribute('data-app-theme'), bg(), $('btnLook').getAttribute('aria-pressed'), JSON.parse(localStorage.getItem('pokertrainer1')).set.theme]);
+      openSetup(); await wait(); const f = $('setLook').closest('fieldset'), note = f.nextElementSibling, dlg = $('dlgSetup').getBoundingClientRect(), q = $('setLook').getBoundingClientRect();
+      out.legend = f.querySelector('legend').textContent; out.note = note.textContent; out.inside = q.left >= dlg.left && q.right <= dlg.right; snap();
+      for (const x of ['dark', 'light', 'auto']) { $('setLook').querySelector(`[data-look="${x}"]`).click(); await wait(); snap(); }
+      closeDlg('dlgSetup'); toggleLook(); openSetup(); await wait(); snap(); closeDlg('dlgSetup'); toggleLook();      // chosen with the button: the settings show it when they are opened next
+      setLang('en'); openSetup(); await wait(); const f2 = $('setLook').closest('fieldset'); out.en = [f2.querySelector('legend').textContent, seg(), f2.nextElementSibling.textContent, $('btnLook').textContent.trim(), $('btnLook').title]; $('setLook').querySelector('[data-look="dark"]').click(); await wait(); out.en.push($('btnLook').title);
+      $('setLook').querySelector('[data-look="auto"]').click(); await wait(); closeDlg('dlgSetup'); setLang('de');
+      return out; });
+    T('the settings: "Darstellung" with Automatisch, Hell and Dunkel, in the version on claude.ai too; each choice applies at once, is stored and shows on the button in the top bar ("Hell" stays fixed, also on a light device); what the button chose is marked here; a line below says what "automatic" follows and names the D key; the same in English',
+      r.legend === 'Darstellung' && r.inside
+      && r.note === (r.site ? 'Automatisch richtet sich nach deinem Gerät. Die Taste D wechselt jederzeit zwischen hell und dunkel.' : 'Automatisch richtet sich nach deinem Gerät und, in Claude, nach der Darstellung, die dort gewählt ist. Die Taste D wechselt jederzeit zwischen hell und dunkel.')
+      && J(r.steps) === J([['Automatisch*|Hell|Dunkel', 'auto', null, LIGHT, 'false', 'auto'], ['Automatisch|Hell|Dunkel*', 'dark', 'dark', DARK, 'true', 'dark'], ['Automatisch|Hell*|Dunkel', 'light', 'light', LIGHT, 'false', 'light'], ['Automatisch*|Hell|Dunkel', 'auto', null, LIGHT, 'false', 'auto'], ['Automatisch|Hell|Dunkel*', 'dark', 'dark', DARK, 'true', 'dark']])
+      && J(r.en) === J(['Appearance', 'Automatic*|Light|Dark', r.site ? 'Automatic follows your device. The D key switches between light and dark at any time.' : 'Automatic follows your device and, inside Claude, the appearance chosen there. The D key switches between light and dark at any time.', 'Dark', 'Switch to the dark look (D key)', 'Switch to the light look (D key)']), J(r));
+
+    // ---- remembered, and set before anything is drawn: no flash of the other look when the page loads
+    {
+      const early = () => { const o = new MutationObserver(() => { if (document.getElementById('app')) { o.disconnect(); window.__early = { attr: document.documentElement.getAttribute('data-app-theme'), bg: getComputedStyle(document.body).backgroundColor, app: typeof SET }; } }); o.observe(document, { childList: true, subtree: true }); };
+      const visit = async (scheme, stored) => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme, deviceScaleFactor: 1 }), pg = await ctx.newPage(), errs = [];
+        pg.on('pageerror', e => errs.push(String(e.message).slice(0, 200))); pg.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 200)); });
+        await pg.goto(url); await pg.waitForTimeout(300);
+        await pg.evaluate(s => { save = () => {}; if (s === null) localStorage.removeItem('pokertrainer1'); else localStorage.setItem('pokertrainer1', s); }, stored);
+        await pg.addInitScript(early); await pg.reload(); await pg.waitForTimeout(500);
+        const o = await pg.evaluate(() => ({ early: window.__early, theme: SET.theme, attr: document.documentElement.getAttribute('data-app-theme'), bg: getComputedStyle(document.body).backgroundColor, pressed: $('btnLook').getAttribute('aria-pressed'), game: !!G && G.players.length }));
+        await ctx.close(); return Object.assign(o, { errs });
+      };
+      const set = t => JSON.stringify({ set: { theme: t, seen: 9, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} });
+      const a = await visit('light', set('dark')), b = await visit('dark', set('light')), c = await visit('dark', set('auto')), d = await visit('light', '{broken'), e = await visit('dark', set('purple')), f = await visit('light', null);
+      const ok = (x, attr, bg, pressed, theme) => x.early && x.early.attr === attr && x.early.bg === bg && x.early.app === 'undefined' && x.attr === attr && x.bg === bg && x.pressed === pressed && x.theme === theme && x.game === 6 && x.errs.length === 0;
+      T('the next visit: a stored "dark" is on before the table is drawn and before the page\'s script runs, on a light device too, and a stored "light" likewise on a dark device; "automatic", nothing stored, a look that does not exist and a memory that cannot be read leave it to the device, without an error',
+        ok(a, 'dark', DARK, 'true', 'dark') && ok(b, 'light', LIGHT, 'false', 'light') && ok(c, null, DARK, 'true', 'auto') && ok(d, null, LIGHT, 'false', 'auto') && ok(e, null, DARK, 'true', 'auto') && ok(f, null, LIGHT, 'false', 'auto'), J([a, b, c, d, e, f]));
+    }
+
+    // ---- narrow windows: no third switch in the top bar (the name of the game would be cut short), the settings have it
+    {
+      const out = [], bad = [];
+      for (const lang of ['de', 'en']) {
+        await k.setViewportSize({ width: 1280, height: 860 }); await scene(k, { variant: 'holdem', lang }); await k.waitForTimeout(150);
+        const widths = [408, 409, 641, 701, 1121]; for (let w = 320; w <= 1440; w += 20) widths.push(w); widths.sort((a, b2) => a - b2);
+        for (const ww of widths) for (const dark of [false, true]) {
+          await k.setViewportSize({ width: ww, height: 860 }); await k.evaluate(dk => { SET.theme = dk ? 'dark' : 'auto'; applyTheme(); renderFx(); }, dark); await k.waitForTimeout(20);
+          const m = await k.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), b = $('btnLook'), fx = q('.fx'), lang = q('.seg.lang'), brand = document.querySelector('.brand > span:last-child'), pill = $('pill'), name = pill.querySelector('b').getBoundingClientRect(), pq = pill.getBoundingClientRect(), pad = parseFloat(getComputedStyle(pill).paddingRight);
+            return { shown: b.offsetWidth > 0, bw: b.offsetWidth, label: b.querySelector('.wide').offsetWidth > 0, inFx: b.offsetWidth === 0 || (b.getBoundingClientRect().left >= fx.left - 0.5 && b.getBoundingClientRect().right <= fx.right + 0.5), gap: lang.left - fx.right, over: document.documentElement.scrollWidth - innerWidth,
+              brandCut: brand.scrollWidth - brand.clientWidth, nameCut: name.right - (pq.right - pad), top: Math.round(q('.top').height) }; });
+          if (m.shown !== (ww >= 409)) bad.push(`${lang} ${ww}: the button is ${m.shown ? 'shown' : 'hidden'}`);
+          if (m.shown && m.label !== (ww > 1120)) bad.push(`${lang} ${ww}: its word is ${m.label ? 'shown' : 'hidden'}`);
+          if (!m.inFx || m.gap < 6 || m.over > 0) bad.push(`${lang} ${ww}: out of place (${J(m)})`);
+          if (ww >= 373 && m.brandCut > 1) bad.push(`${lang} ${ww}: the name of the page is cut by ${m.brandCut}`);
+          if (ww > 640 && m.nameCut > 0.5) bad.push(`${lang} ${ww}: the name of the game is cut by ${m.nameCut.toFixed(1)}`);
+          if (m.top > (ww <= 640 ? 70 : 44)) bad.push(`${lang} ${ww}: the top bar is ${m.top} px high`);
+          if (!dark && [400, 409, 641, 1280].includes(ww)) out.push([lang, ww, m.shown, m.label ? (m.bw >= 60 ? 'with its word' : 'too narrow') : m.bw]);
+        }
+      }
+      await k.evaluate(() => { SET.theme = 'auto'; applyTheme(); save(); renderFx(); setLang('de'); }); await k.setViewportSize({ width: 1280, height: 860 });
+      T('every 20 px from 320 to 1440 and at the edges 408, 409, 641, 701 and 1121, German and English, light and dark: the moon stands in the top bar from 409 px on, with its word from 1121 px; on a smaller phone there is no room for it. It stays in its group, clear of the language switch, the bar keeps its height, the page never grows wider than its window, and neither the name of the page nor the name of the game is cut short because of it',
+        bad.length === 0 && J(out) === J([['de', 400, false, 0], ['de', 409, true, 34], ['de', 641, true, 30], ['de', 1280, true, 'with its word'], ['en', 400, false, 0], ['en', 409, true, 34], ['en', 641, true, 30], ['en', 1280, true, 'with its word']]), J({ bad: bad.slice(0, 8), out }));
+      const ph = await open(390, 844); await scene(ph, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await ph.waitForTimeout(200);
+      r = await ph.evaluate(async () => { const wait = () => new Promise(q => setTimeout(q, 60)); openSetup(); await wait(); const s = $('setLook'), d = $('dlgSetup').getBoundingClientRect(), q = s.getBoundingClientRect(), tops = new Set([...s.querySelectorAll('button')].map(b => Math.round(b.getBoundingClientRect().top)));
+        s.querySelector('[data-look="dark"]').click(); await wait(); const o = { hidden: $('btnLook').offsetWidth === 0, inside: q.left >= d.left && q.right <= d.right, oneRow: tops.size === 1, bg: getComputedStyle(document.body).backgroundColor, theme: SET.theme, over: document.documentElement.scrollWidth - innerWidth }; return o; });
+      await shot(ph, 'v46-2-phone-settings-dark', false);
+      T('390×844: the top bar is as it was, and the settings offer Automatisch, Hell and Dunkel in one row inside the dialog; "Dunkel" makes the page dark', r.hidden && r.inside && r.oneRow && r.bg === DARK && r.theme === 'dark' && r.over <= 0, J(r));
+      await ph.context().close();
+      const ph2 = await open(430, 932); await scene(ph2, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await ph2.waitForTimeout(200);
+      await ph2.click('#btnLook'); r = await look(ph2);
+      r2 = await ph2.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), b = q('#btnLook'), brand = document.querySelector('.brand > span:last-child'); return { row: Math.abs(b.top - q('#btnMusic').top) < 1 && Math.abs(b.top - q('#btnTalk').top) < 1, after: b.left > q('#btnTalk').right && b.right < q('.seg.lang').left, size: [Math.round(b.width), Math.round(b.height)], brandCut: brand.scrollWidth - brand.clientWidth, over: document.documentElement.scrollWidth - innerWidth }; });
+      await shot(ph2, 'v46-3-phone-moon', false);
+      T('430×932, a large phone: the moon stands in the first row between the remarks and the language, as large as its neighbours; a tap makes the page dark; the name of the page is whole', is(r, { theme: 'dark', bg: DARK, pressed: 'true' }) && r2.row && r2.after && r2.size[0] >= 30 && r2.size[1] >= 30 && r2.brandCut <= 1 && r2.over <= 0, J([r.theme, r2]));
+      await ph2.context().close();
+    }
+    await kd.context().close();
+
+    // ---- a phone as a phone's browser lays it out (mobile viewport, touch): it reports its window size once more while the page loads; the start card and the deal stay
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, colorScheme: 'light' }), pm = await ctx.newPage(), errs = [];
+      pm.on('pageerror', e => errs.push(String(e.message).slice(0, 200))); pm.on('console', x => { if (x.type() === 'error' && !/fonts\.g|ERR_|Failed to load resource/.test(x.text())) errs.push(x.text().slice(0, 200)); });
+      await pm.addInitScript(() => { window.__sizes = [innerWidth]; window.addEventListener('resize', () => window.__sizes.push(innerWidth)); });
+      await pm.goto(url); await pm.waitForTimeout(450);
+      r = await pm.evaluate(() => ({ dealing: !!UI.dealing, intro: !!DEAL.intro, card: !$('go').hidden, sizes: window.__sizes, w: innerWidth, portrait: $('table').classList.contains('portrait'), over: document.documentElement.scrollWidth - innerWidth, moon: $('btnLook').offsetWidth }));
+      await pm.tap('#goBtn'); await pm.waitForFunction(() => !UI.dealing, null, { timeout: 9000 }).catch(() => {});
+      r2 = await pm.evaluate(() => ({ dealing: !!UI.dealing, cards: document.querySelectorAll('#dockMain .hand .card').length, wait: document.querySelectorAll('.card.wait').length, over: document.documentElement.scrollWidth - innerWidth, panel: $('hold').classList.contains('panel') }));
+      await pm.evaluate(() => { stopTimer(); newGame(); }); await pm.setViewportSize({ width: 844, height: 390 }); await pm.waitForFunction(() => !UI.dealing, null, { timeout: 3000 }).catch(() => {});
+      const turned = await pm.evaluate(() => ({ dealing: !!UI.dealing, portrait: $('table').classList.contains('portrait'), over: document.documentElement.scrollWidth - innerWidth }));
+      await shot(pm, 'v46-4-phone-turned', false);
+      T('an emulated phone (mobile viewport of 390 px, touch): the browser reports its size while loading, and the start card still shows, laid out for the phone; a tap deals the two cards into the panel; nothing scrolls sideways. Turning the phone on its side is a real change: it ends the deal and lays the table out anew',
+        r.dealing && r.intro && r.card && r.w === 390 && r.portrait && r.over <= 0 && r.moon === 0 && !r2.dealing && r2.cards === 2 && r2.wait === 0 && r2.over <= 0 && r2.panel && !turned.dealing && !turned.portrait && turned.over <= 0 && errs.length === 0, J([r, r2, turned, errs]));
+      await ctx.close();
+    }
+
+    // ---- the music opens with a boogie-woogie
+    {
+      const m = await open(1280, 860), wait = ms => m.waitForTimeout(ms);
+      const playing = async () => { await m.waitForFunction(() => MUSIC.on && MUSIC.info() && MUSIC.state === 'running', null, { timeout: 5000 }); return m.evaluate(() => { const i = MUSIC.info(); return [i.name, i.solo, MUSIC.count]; }); };
+      const round = async n => { const out = []; for (let i = 0; i < n; i++) { await m.evaluate(() => MUSIC.skip()); await wait(120); out.push(await m.evaluate(() => MUSIC.info().name)); } return out; };
+      const runs = [];
+      for (let i = 0; i < 6; i++) {
+        if (i % 3 === 0) await m.click('#btnMusic'); else if (i % 3 === 1) await m.keyboard.press('m'); else await m.evaluate(async () => { openSetup(); await new Promise(q => setTimeout(q, 60)); document.querySelector('#setMusic [data-music="1"]').click(); });
+        const first = await playing(), line = i % 3 === 2 ? await m.evaluate(() => $('muNow').textContent) : await m.evaluate(() => musicLine()), rest = await round(i < 3 ? 3 : i);      // sometimes the round is not played out before the music goes off again
+        if (i % 3 === 2) await m.evaluate(() => closeDlg('dlgSetup'));
+        runs.push({ first, line, rest });
+        await m.click('#btnMusic'); await wait(i % 2 ? 60 : 650);      // off, and on again at once or after the sound device has gone to sleep
+        if (await m.evaluate(() => MUSIC.on)) { runs.push('still on'); break; }
+      }
+      T('the standard programme, switched on six times (by the button, the M key and the settings; after a full round, in the middle of one, at once and after a pause): the first piece is a boogie-woogie for the piano alone every time, and the line in the settings says so; the three other styles follow, each once, before a boogie can come again',
+        runs.length === 6 && runs.every(x => x.first && x.first[0] === 'boogie' && x.first[1] === true && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+, Klavier allein\.$/.test(x.line) && new Set(x.rest.slice(0, 3)).size === 3 && !x.rest.slice(0, 3).includes('boogie') && x.rest.every(n => ['saloon', 'rag', 'boogie', 'prairie'].includes(n)) && x.rest.every((n, j) => j === 0 || n !== x.rest[j - 1])), J(runs));
+      const withStyle = async (style, times, more) => { const out = []; await m.evaluate(s => { SET.musicStyle = s; cleanSet(); save(); }, style);
+        for (let i = 0; i < times; i++) { await m.click('#btnMusic'); const f = await playing(); out.push([f[0], f[1], await m.evaluate(() => musicLine()), more ? await round(more) : []]); await m.click('#btnMusic'); await wait(80); } return out; };
+      const mix = await withStyle('mix', 3, 9), west = await withStyle('west', 6, 0), tango = await withStyle('tango', 2, 0), boogie = await withStyle('boogie', 1, 0);
+      T('"Alles gemischt, mit Band" opens with a boogie-woogie too, played by the band, and the nine other styles follow before the next; "Nur Western" opens with one of its own four and a single style with itself',
+        mix.length === 3 && mix.every(x => x[0] === 'boogie' && x[1] === false && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+\.$/.test(x[2]) && new Set(x[3]).size === 9 && !x[3].includes('boogie'))
+        && west.length === 6 && west.every(x => ['saloon', 'rag', 'gallop', 'prairie'].includes(x[0])) && tango.every(x => x[0] === 'tango') && boogie[0][0] === 'boogie', J({ mix: mix.map(x => [x[0], x[1], x[3].length]), west: west.map(x => x[0]), tango: tango.map(x => x[0]) }));
+      r = await m.evaluate(async () => { SET.musicStyle = 'auto'; cleanSet(); save(); MUSIC.setStyle('auto'); const out = {}; openSetup(); await new Promise(q => setTimeout(q, 60)); out.de = $('setupBody').innerText.includes('Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie, auch bei „Alles gemischt“. Wer eine Band möchte');
+        setLang('en'); renderSetup(); out.en = $('setupBody').innerText.includes('Ragtime, boogie-woogie and a cowboy waltz come on the same piano. Switched on, the music always opens with a boogie-woogie, with “Everything mixed” too. If you would like a band'); closeDlg('dlgSetup'); setLang('de'); out.on = MUSIC.on; return out; });
+      T('the settings say so under the music, in German and in English', r.de && r.en && !r.on, J(r));
+      await m.context().close();
+    }
+    await k.context().close();
   }
   if (p) await p.context().close();
   console.log('ERRORS:', errors.length ? '\n' + errors.slice(0, 20).join('\n') : 'none');

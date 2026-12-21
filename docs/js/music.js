@@ -132,6 +132,7 @@ const MUSIC = (() => {
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
   const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
+  const OPENER = 'boogie';                                   // switched on, the music opens with a boogie-woogie, wherever the chosen programme has one
 
   /* ---------- writing a piece ---------- */
   function compose(seed, want, opt) {              // opt.piano: for the saloon piano alone, whatever the style
@@ -625,15 +626,26 @@ const MUSIC = (() => {
   }
 
   /* ---------- playing ---------- */
-  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '';
+  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '', opening = false;
   const level = v => v * v * 1.15;
+  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE);      // the styles the chosen programme draws from
+  const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
-    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
+    if (!bag.length) { bag = shuffled(pool()); if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
     return bag.pop();
   }
+  /* The first piece after switching on. A programme that has a boogie-woogie opens with it, every time; the rest of the round follows
+     in a random order, so the boogie comes again only when every other style has had its turn. A single style, or a choice without a
+     boogie (Western only), is what the listener asked for: it opens with its own. */
+  function firstStyle() {
+    if (STYLE_KEYS.includes(pref) || !pool().includes(OPENER)) return nextStyle();
+    bag = shuffled(pool().filter(x => x !== OPENER));
+    return OPENER;
+  }
   function begin(t0) {
-    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle(), { piano: pref === 'auto' });
+    const first = opening; opening = false;
+    const old = run, sg = compose((Math.random() * 4294967296) | 0, first ? firstStyle() : nextStyle(), { piano: pref === 'auto' });
     run = { sg, rg: rig(AC, lim, undefined, sg.room), t0, i: 0 }; count++; lastName = sg.name;
     if (old) setTimeout(() => drop(old.rg), Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
     if (listener) listener(info());
@@ -652,7 +664,7 @@ const MUSIC = (() => {
     const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!Ctor) return false;
     if (!AC) { AC = new Ctor(); lim = limiter(AC); out = AC.createGain(); out.gain.value = level(vol); lim.connect(out); out.connect(AC.destination); document.addEventListener('visibilitychange', () => { if (on && AC) { if (document.hidden) AC.suspend(); else AC.resume(); } }); }
-    on = true; run = null; AC.resume();
+    on = true; run = null; opening = true; AC.resume();
     out.gain.cancelScheduledValues(AC.currentTime); out.gain.setTargetAtTime(level(vol), AC.currentTime, .05);
     clearInterval(timer); timer = setInterval(tick, 70); tick();
     return true;
@@ -686,8 +698,9 @@ const MUSIC = (() => {
     return { name: sg.name, events: n, peak, rms: Math.sqrt(sum / L.length), bad, quiet, wins, bpm: sg.bpm, left: Array.from(L.subarray(0, Math.min(L.length, sr * 12))), sr };
   }
   return {
-    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, OPENER, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
     _draw() { return (lastName = nextStyle()); },      // for the tests: which style comes next, without playing it
+    _open() { return (lastName = firstStyle()); },     // for the tests: which style opens after switching on
     start, stop, skip, info, toggle() { if (on) stop(); else start(); return on; },
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },

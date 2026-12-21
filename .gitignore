@@ -8,6 +8,4 @@ test/all.js
 test/*.out
 tools/*.out
 shots*/
-# the ZIP is built on demand (sh build.sh site)
-poker-trainer-website.zip
 .DS_Store

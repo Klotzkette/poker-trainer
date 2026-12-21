@@ -14,8 +14,9 @@
 <link rel="icon" href="img/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="css/fonts.css?v=4.5.0">
-<link rel="stylesheet" href="css/style.css?v=4.5.0">
+<link rel="stylesheet" href="css/fonts.css?v=4.6.0">
+<link rel="stylesheet" href="css/style.css?v=4.6.0">
+<script src="js/look.js?v=4.6.0"></script>
 </head>
 <body>
 <noscript><p style="margin:2rem;font:16px/1.5 system-ui,sans-serif">Der Poker Trainer braucht JavaScript. Bitte im Browser einschalten. · The Poker Trainer needs JavaScript. Please switch it on in your browser.</p></noscript>
@@ -36,6 +37,7 @@
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.6" y="6.4" width="9.6" height="13.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(-9 8.4 13.1)"/><rect x="10.8" y="4.4" width="9.6" height="13.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(9 15.6 11.1)"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9.2 17.3V5.9l9.6-2.1v11.4M9.2 9.6l9.6-2.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="6.7" cy="17.5" rx="2.8" ry="2.2"/><ellipse cx="16.3" cy="15.4" rx="2.8" ry="2.2"/></symbol>
   <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4.4 5h15.2A1.9 1.9 0 0 1 21.5 6.9v8.2a1.9 1.9 0 0 1-1.9 1.9h-7.3l-4.7 3.7V17H4.4a1.9 1.9 0 0 1-1.9-1.9V6.9A1.9 1.9 0 0 1 4.4 5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M7.6 9.4h8.8M7.6 12.6h5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.6 13.4A8.6 8.6 0 1 1 10.6 3.4a6.7 6.7 0 0 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M19.3 8.4A8 8 0 0 0 4.5 9.7M4.7 15.6a8 8 0 0 0 14.8-1.3M19.8 4.3v4.3h-4.3M4.2 19.7v-4.3h4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="h-under" viewBox="0 0 90 126"><path d="M4 126 10 96l48 8-6 22z" fill="var(--sleeve)"/><path d="M8.6 103 56.6 111" stroke="var(--plate-brass)" stroke-width="2.4" fill="none"/><path d="M13 100Q6 74 10 50q3-14 14-14l42 4q10 2 10 14l-2 34q-2 16-18 18z" fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"/></symbol>
   <symbol id="h-over" viewBox="0 0 90 126"><g fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"><rect x="-6" y="-21" width="12" height="42" rx="6" transform="translate(21 50) rotate(38)"/><rect x="62" y="30" width="15" height="10.5" rx="5.2"/><rect x="63" y="43" width="15" height="10.5" rx="5.2"/><rect x="63" y="56" width="15" height="10.5" rx="5.2"/><rect x="62" y="69" width="14" height="10" rx="5"/></g></symbol>
@@ -52,6 +54,7 @@
       <div class="fx" role="group">
         <button type="button" class="ibtn" id="btnMusic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span class="wide" data-t="tMusic"></span></button>
         <button type="button" class="ibtn" id="btnTalk" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-talk"/></svg><span class="wide" data-t="tTalk"></span></button>
+        <button type="button" class="ibtn" id="btnLook" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span class="wide" data-t="tLook"></span></button>
       </div>
       <div class="seg lang" id="langSeg" role="group" data-t-aria="tLangAria"><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="en" lang="en" title="English">EN</button></div>
     </div>
@@ -162,10 +165,10 @@
   <div class="dlg-body"><p id="bustText"></p><p class="quip" id="bustQuip" hidden></p><div class="q-actions"><button type="button" class="btn primary" id="bustRebuy" data-t="bustRebuy"></button><button type="button" class="btn" id="bustNew" data-t="bustNew"></button></div></div>
 </dialog>
 
-<script src="js/texts.js?v=4.5.0"></script>
-<script src="js/data.js?v=4.5.0"></script>
-<script src="js/engine.js?v=4.5.0"></script>
-<script src="js/music.js?v=4.5.0"></script>
-<script src="js/app.js?v=4.5.0"></script>
+<script src="js/texts.js?v=4.6.0"></script>
+<script src="js/data.js?v=4.6.0"></script>
+<script src="js/engine.js?v=4.6.0"></script>
+<script src="js/music.js?v=4.6.0"></script>
+<script src="js/app.js?v=4.6.0"></script>
 </body>
 </html>

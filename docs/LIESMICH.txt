@@ -1,7 +1,13 @@
 POKER TRAINER – Website-Ordner (Stand 2026-12-21)
 
 STARTEN
-  index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet.
+  index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet,
+  am Computer wie auf dem Telefon (sie passt sich jeder Bildschirmbreite an).
+
+  Kann ein Gerät oder ein HTML-Leseprogramm nur eine einzelne Datei öffnen (auf Telefonen
+  ist das oft so): poker-trainer-single-file.html nehmen. Diese eine Datei enthält alles, auch
+  das Aussehen, die Schriften und das Programm; sie braucht den Rest des Ordners nicht und
+  lässt sich allein kopieren oder weitergeben. JavaScript muss erlaubt sein.
 
 INS NETZ STELLEN
   Den ganzen Ordner "poker-trainer" auf den Webspace laden, so wie er ist.
@@ -11,6 +17,8 @@ INS NETZ STELLEN
 
 WAS IM ORDNER LIEGT
   index.html          die Seite
+  poker-trainer-single-file.html
+                      dieselbe Seite in einer einzigen Datei, alles eingebaut
   css/style.css       Aussehen; die Farben stehen ganz oben als Variablen (hell, dann dunkel)
   css/fonts.css       bindet die zwei Schriften aus dem Ordner fonts ein
   js/texts.js         alle Texte, deutsch und englisch (hier lassen sich Formulierungen ändern)
@@ -18,6 +26,7 @@ WAS IM ORDNER LIEGT
   js/engine.js        Karten, Mischen, Regeln der acht Spiele, Wahrscheinlichkeiten, Computergegner
   js/music.js         Hintergrundmusik: schreibt jedes Stück neu; es spielt ein Saloon-Klavier oder eine kleine Band
   js/app.js           die Oberfläche: Tisch, Coach, Dialoge, Zurück und Vor
+  js/look.js          hell oder dunkel: stellt die gewählte Darstellung ein, bevor die Seite gezeichnet wird
   fonts/              die Schriften Bodoni Moda und Instrument Sans mit ihren Lizenztexten
   img/                Symbol der Seite (favicon.svg, PNG-Größen) und Vorschaubild (social.jpg)
   site.webmanifest    Name und Symbole, falls jemand die Seite auf den Startbildschirm legt
@@ -48,7 +57,11 @@ GUT ZU WISSEN
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
-    "Alles gemischt, mit Band" oder ein einzelner Stil wählen.
+    "Alles gemischt, mit Band" oder ein einzelner Stil wählen. Nach dem Einschalten kommt zuerst
+    immer ein Boogie-Woogie (außer bei einem einzelnen Stil und bei "Nur Western").
+  - Hell und dunkel: Die Seite richtet sich nach dem Gerät des Besuchers. Der Knopf mit dem Mond
+    oben (Taste D) und "Darstellung" in den Einstellungen wählen fest hell oder dunkel; das merkt
+    sich der Browser. Die Farben beider Darstellungen stehen in css/style.css ganz oben.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
     Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler werden nur im
     Browser des Besuchers gespeichert (localStorage, Eintrag "pokertrainer1").

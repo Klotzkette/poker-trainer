@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside every chance it shows how to work it out in your head (outs × 2 per card to come) and the exact figure. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as a fan of cards, each with its sum. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. German or English.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer players. Beside every chance it shows how to work it out in your head (outs × 2 per card to come) and the exact figure. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as cards, each with its sum. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. Light or dark. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -34,8 +34,11 @@
   --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --r: 10px;
 }
+/* Dark. Three things can ask for it, and the page's own switch has the last word:
+   the device (prefers-color-scheme), the viewer on claude.ai (data-theme on the root, set from outside), and the page's own
+   switch (data-app-theme, set by the page: "dark" or "light"; absent means automatic). The two blocks hold the same values. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-app-theme="light"]) {
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
     --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
@@ -45,7 +48,7 @@
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:not([data-app-theme="light"]), :root[data-app-theme="dark"] {
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
   --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
@@ -981,6 +984,12 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
 /* narrow windows and phones: the toolbar has two tidy rows (on phones the header too, see below) */
 @media (max-width: 700px) and (min-width: 641px) {
   .w7 { display: none; }
+  /* the narrowest top bar in one row: the three switches and the language sit closer and are a little slimmer, so that the third switch (light or dark) does not take its room from the name of the game */
+  .topbar { gap: 8px; }
+  .tinfo { gap: 8px; }
+  .fx { gap: 4px; }
+  .ibtn { padding: 6px; }
+  .seg.lang button { padding: 6px 7px; }
   .play .hold.panel .dock .hand.n5 { --hw: 36px; }      /* five cards in the panel of a narrow, low window: a little smaller, so that the odds keep their room */
 }
 @media (max-width: 700px) {
@@ -1068,6 +1077,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .scene .card { --w: 40px; }
   .rsec h3 { font-size: 18.5px; }
 }
+@media (max-width: 408px) { #btnLook { display: none; } }      /* a small phone: the first row has no room for a third switch beside the name of the page; light or dark is chosen in the settings there */
 @media (max-width: 372px) {
   .toolbar .btn:not(#btnNew):not(#btnRestart) .ic { display: none; }
   .steps .sl { font-size: 9.5px; letter-spacing: 0; overflow-wrap: normal; }
@@ -1085,6 +1095,17 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .pick .card, .btn, .ibtn, .actions, .cat-name::after, .jk-opt, .hposs { transition: none; }
 }
 </style>
+<script>
+/* Light or dark, before anything is drawn: the look chosen on an earlier visit, so that the page does not show the other one first.
+   Without a choice ("automatic"), or in a browser that keeps nothing, the device and the viewer decide. The page itself takes over
+   from here (applyTheme in ui.js). */
+(function () {
+  try {
+    var d = JSON.parse(localStorage.getItem('pokertrainer1') || 'null'), t = d && d.set && d.set.theme;
+    if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-app-theme', t);
+  } catch (e) { /* nothing kept here: the device decides */ }
+})();
+</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="su0" viewBox="0 0 24 24"><path d="M12 2.2C16.6 6.6 21.6 10 21.6 14.4c0 2.7-2 4.6-4.5 4.6-1.6 0-3-.7-4-1.9.2 2 .8 3.4 2 4.5H8.9c1.2-1.1 1.8-2.5 2-4.5-1 1.2-2.4 1.9-4 1.9-2.5 0-4.5-1.9-4.5-4.6C2.4 10 7.4 6.6 12 2.2z"/></symbol>
   <symbol id="su1" viewBox="0 0 24 24"><path d="M12 21.4C6.2 16.6 2.4 13 2.4 8.7c0-3 2.3-5.3 5.2-5.3 1.8 0 3.4.9 4.4 2.4 1-1.5 2.6-2.4 4.4-2.4 2.9 0 5.2 2.3 5.2 5.3 0 4.3-3.8 7.9-9.6 12.7z"/></symbol>
@@ -1102,6 +1123,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.6" y="6.4" width="9.6" height="13.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(-9 8.4 13.1)"/><rect x="10.8" y="4.4" width="9.6" height="13.4" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.9" transform="rotate(9 15.6 11.1)"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9.2 17.3V5.9l9.6-2.1v11.4M9.2 9.6l9.6-2.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="6.7" cy="17.5" rx="2.8" ry="2.2"/><ellipse cx="16.3" cy="15.4" rx="2.8" ry="2.2"/></symbol>
   <symbol id="i-talk" viewBox="0 0 24 24"><path d="M4.4 5h15.2A1.9 1.9 0 0 1 21.5 6.9v8.2a1.9 1.9 0 0 1-1.9 1.9h-7.3l-4.7 3.7V17H4.4a1.9 1.9 0 0 1-1.9-1.9V6.9A1.9 1.9 0 0 1 4.4 5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M7.6 9.4h8.8M7.6 12.6h5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.6 13.4A8.6 8.6 0 1 1 10.6 3.4a6.7 6.7 0 0 0 10 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M19.3 8.4A8 8 0 0 0 4.5 9.7M4.7 15.6a8 8 0 0 0 14.8-1.3M19.8 4.3v4.3h-4.3M4.2 19.7v-4.3h4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="h-under" viewBox="0 0 90 126"><path d="M4 126 10 96l48 8-6 22z" fill="var(--sleeve)"/><path d="M8.6 103 56.6 111" stroke="var(--plate-brass)" stroke-width="2.4" fill="none"/><path d="M13 100Q6 74 10 50q3-14 14-14l42 4q10 2 10 14l-2 34q-2 16-18 18z" fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"/></symbol>
   <symbol id="h-over" viewBox="0 0 90 126"><g fill="var(--glove)" stroke="var(--glove-line)" stroke-linejoin="round"><rect x="-6" y="-21" width="12" height="42" rx="6" transform="translate(21 50) rotate(38)"/><rect x="62" y="30" width="15" height="10.5" rx="5.2"/><rect x="63" y="43" width="15" height="10.5" rx="5.2"/><rect x="63" y="56" width="15" height="10.5" rx="5.2"/><rect x="62" y="69" width="14" height="10" rx="5"/></g></symbol>
@@ -1118,6 +1140,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
       <div class="fx" role="group">
         <button type="button" class="ibtn" id="btnMusic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span class="wide" data-t="tMusic"></span></button>
         <button type="button" class="ibtn" id="btnTalk" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-talk"/></svg><span class="wide" data-t="tTalk"></span></button>
+        <button type="button" class="ibtn" id="btnLook" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><span class="wide" data-t="tLook"></span></button>
       </div>
       <div class="seg lang" id="langSeg" role="group" data-t-aria="tLangAria"><button type="button" data-lang="de" lang="de" title="Deutsch">DE</button><button type="button" data-lang="en" lang="en" title="English">EN</button></div>
     </div>
@@ -1749,6 +1772,7 @@ const WORDS = {
 
   /* ---- music, remarks, restart ---- */
   tMusic: P('Musik', 'Music'), tMusicOn: P('Musik einschalten (Taste M)', 'Switch the music on (M key)'), tMusicOff: P('Musik ausschalten (Taste M)', 'Switch the music off (M key)'),
+  tLook: P('Dunkel', 'Dark'), tLookOn: P('Dunkle Darstellung einschalten (Taste D)', 'Switch to the dark look (D key)'), tLookOff: P('Helle Darstellung einschalten (Taste D)', 'Switch to the light look (D key)'),
   tTalk: P('Sprüche', 'Remarks'), tTalkOn: P('Sprüche der Gegner einschalten', 'Switch the opponents’ remarks on'), tTalkOff: P('Sprüche der Gegner ausschalten', 'Switch the opponents’ remarks off'),
   tRestart: P('Neustart', 'Restart'), tRestartAria: P('Neustart: ganz von vorn anfangen', 'Restart: begin again from the start'), tDlgRestart: P('Neu anfangen?', 'Start over?'),
   rsText: P('Alle bekommen wieder ihr Startgeld, deine Bilanz steht wieder auf null, und es wird neu gemischt. Spiel, Tisch und Einsätze bleiben, wie du sie eingestellt hast.', 'Everyone gets their starting money back, your balance returns to zero, and the deck is shuffled afresh. The game, the table and the stakes stay as you set them.'),
@@ -1761,8 +1785,8 @@ const WORDS = {
   muKey: P((k, minor) => (minor ? k.toLowerCase() + '-Moll' : k + '-Dur'), (k, minor) => k + (minor ? ' minor' : ' major')),
   muNow: P((st, key, bpm, alone) => `Läuft gerade: ${st} in ${key}, Tempo ${bpm}${alone ? ', Klavier allein' : ''}.`, (st, key, bpm, alone) => `Now playing: ${st} in ${key}, tempo ${bpm}${alone ? ', piano alone' : ''}.`),
   muOff: P('Die Musik ist aus.', 'The music is off.'), muNone: P('Dieser Browser kann hier keinen Ton erzeugen.', 'This browser cannot make sound here.'),
-  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser, jedes Stück wird neu geschrieben; es gibt keine Aufnahme und keine bekannte Melodie. Im Standard spielt ein Saloon-Klavier allein: verstimmt und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Wer eine Band möchte, wählt „Alles gemischt“ oder einen einzelnen Stil: Dann spielen Banjo, Mundharmonika, Bläser und Schlagzeug mit, im Klang der Computerspiele um 1988.',
-    'Off to begin with. The music is made in the browser, and every piece is written afresh; there is no recording and no known tune. By default a saloon piano plays on its own, out of tune and with hard hammers. The left hand jumps between bass and chord, the right hand tinkles in octaves, with grace notes, trills and tremolo. Ragtime, boogie-woogie and a cowboy waltz come on the same piano. If you would like a band, choose “Everything mixed” or a single style: then banjo, harmonica, brass and drums join in, with the sound of computer games around 1988.'),
+  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser, jedes Stück wird neu geschrieben; es gibt keine Aufnahme und keine bekannte Melodie. Im Standard spielt ein Saloon-Klavier allein: verstimmt und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie, auch bei „Alles gemischt“. Wer eine Band möchte, wählt „Alles gemischt“ oder einen einzelnen Stil: Dann spielen Banjo, Mundharmonika, Bläser und Schlagzeug mit, im Klang der Computerspiele um 1988.',
+    'Off to begin with. The music is made in the browser, and every piece is written afresh; there is no recording and no known tune. By default a saloon piano plays on its own, out of tune and with hard hammers. The left hand jumps between bass and chord, the right hand tinkles in octaves, with grace notes, trills and tremolo. Ragtime, boogie-woogie and a cowboy waltz come on the same piano. Switched on, the music always opens with a boogie-woogie, with “Everything mixed” too. If you would like a band, choose “Everything mixed” or a single style: then banjo, harmonica, brass and drums join in, with the sound of computer games around 1988.'),
 
   /* ---- setup ---- */
   suLang: P('Sprache · Language', 'Language · Sprache'), suBanter: P('Sprüche der Gegner', 'Table talk'), suBanters: P(['Aus', 'Manchmal', 'Oft'], ['Off', 'Sometimes', 'Often']),
@@ -1774,6 +1798,8 @@ const WORDS = {
   suWarn: P('Vor klaren Fehlern warnen. Du kannst trotzdem weitermachen.', 'Warn me before clear mistakes. You can go ahead anyway.'),
   suDeal: P('Startkarte und Austeilen zeigen: Zu Beginn jeder Hand fliegen die Karten sichtbar zu den Spielern.', 'Show the start card and the deal: at the start of every hand the cards visibly fly out to the players.'),
   suTheme: P('Darstellung', 'Appearance'), suThemes: P(['Automatisch', 'Hell', 'Dunkel'], ['Automatic', 'Light', 'Dark']),
+  suThemeNote: P(site => `Automatisch richtet sich nach deinem Gerät${site ? '' : ' und, in Claude, nach der Darstellung, die dort gewählt ist'}. Die Taste D wechselt jederzeit zwischen hell und dunkel.`,
+    site => `Automatic follows your device${site ? '' : ' and, inside Claude, the appearance chosen there'}. The D key switches between light and dark at any time.`),
   suName: P('Dein Name', 'Your name'), suVariant: P('Spiel', 'Game'), suPlayers: P('Spieler am Tisch', 'Players at the table'), suBlinds: P('Blinds', 'Blinds'), suBuyin: P('Startgeld (Buy-in)', 'Starting money (buy-in)'),
   suSpeed: P('Tempo der Gegner', 'Speed of the opponents'), suSpeeds: P(['Langsam', 'Normal', 'Schnell'], ['Slow', 'Normal', 'Fast']),
   suOpen: P('Karten der Gegner offen zeigen, zum Lernen', "Show the opponents' cards face up, for learning"),
@@ -1781,8 +1807,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Neu: Neben jeder Chance steht jetzt, wie du sie am Tisch im Kopf ausrechnest: die Faustregel mit ihren Zahlen, daneben die exakte Zahl und worauf sich beides bezieht. Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, als Karten gezeichnet, darunter ihre Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
-    'New: beside every chance you now see how to work it out in your head at the table: the rule of thumb with its numbers, next to it the exact figure, and what both stand for. A click on your cards shows the colourful bouquet: every hand that is still possible, drawn as cards, with its sum underneath. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
+  hint: P('Neu: Die Seite gibt es jetzt auch dunkel. Der Knopf mit dem Mond oben schaltet um (Taste D); in den Einstellungen steht es unter „Darstellung“. Die Musik beginnt nach dem Einschalten immer mit einem Boogie-Woogie. Neben jeder Chance steht, wie du sie am Tisch im Kopf ausrechnest, und die exakte Zahl. Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
+    'New: the page now comes in dark as well. The button with the moon at the top switches it (D key); in the settings it is under “Appearance”. Switched on, the music always opens with a boogie-woogie. Beside every chance you see how to work it out in your head at the table, and the exact figure. A click on your cards shows the colourful bouquet: every hand that is still possible, with its sum. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -3857,6 +3883,7 @@ const MUSIC = (() => {
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
   const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
+  const OPENER = 'boogie';                                   // switched on, the music opens with a boogie-woogie, wherever the chosen programme has one
 
   /* ---------- writing a piece ---------- */
   function compose(seed, want, opt) {              // opt.piano: for the saloon piano alone, whatever the style
@@ -4350,15 +4377,26 @@ const MUSIC = (() => {
   }
 
   /* ---------- playing ---------- */
-  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '';
+  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '', opening = false;
   const level = v => v * v * 1.15;
+  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE);      // the styles the chosen programme draws from
+  const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
-    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
+    if (!bag.length) { bag = shuffled(pool()); if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
     return bag.pop();
   }
+  /* The first piece after switching on. A programme that has a boogie-woogie opens with it, every time; the rest of the round follows
+     in a random order, so the boogie comes again only when every other style has had its turn. A single style, or a choice without a
+     boogie (Western only), is what the listener asked for: it opens with its own. */
+  function firstStyle() {
+    if (STYLE_KEYS.includes(pref) || !pool().includes(OPENER)) return nextStyle();
+    bag = shuffled(pool().filter(x => x !== OPENER));
+    return OPENER;
+  }
   function begin(t0) {
-    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle(), { piano: pref === 'auto' });
+    const first = opening; opening = false;
+    const old = run, sg = compose((Math.random() * 4294967296) | 0, first ? firstStyle() : nextStyle(), { piano: pref === 'auto' });
     run = { sg, rg: rig(AC, lim, undefined, sg.room), t0, i: 0 }; count++; lastName = sg.name;
     if (old) setTimeout(() => drop(old.rg), Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
     if (listener) listener(info());
@@ -4377,7 +4415,7 @@ const MUSIC = (() => {
     const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
     if (!Ctor) return false;
     if (!AC) { AC = new Ctor(); lim = limiter(AC); out = AC.createGain(); out.gain.value = level(vol); lim.connect(out); out.connect(AC.destination); document.addEventListener('visibilitychange', () => { if (on && AC) { if (document.hidden) AC.suspend(); else AC.resume(); } }); }
-    on = true; run = null; AC.resume();
+    on = true; run = null; opening = true; AC.resume();
     out.gain.cancelScheduledValues(AC.currentTime); out.gain.setTargetAtTime(level(vol), AC.currentTime, .05);
     clearInterval(timer); timer = setInterval(tick, 70); tick();
     return true;
@@ -4411,8 +4449,9 @@ const MUSIC = (() => {
     return { name: sg.name, events: n, peak, rms: Math.sqrt(sum / L.length), bad, quiet, wins, bpm: sg.bpm, left: Array.from(L.subarray(0, Math.min(L.length, sr * 12))), sr };
   }
   return {
-    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, OPENER, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
     _draw() { return (lastName = nextStyle()); },      // for the tests: which style comes next, without playing it
+    _open() { return (lastName = firstStyle()); },     // for the tests: which style opens after switching on
     start, stop, skip, info, toggle() { if (on) stop(); else start(); return on; },
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
@@ -4429,7 +4468,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 function setHTML(el, html) { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } }
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const STANDALONE = document.documentElement.hasAttribute('data-site');   // the website copy marks itself; on claude.ai the app sets light or dark
+const STANDALONE = document.documentElement.hasAttribute('data-site');   // the website copy marks itself (it has no "ask the coach" box)
 
 const BLINDS = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [500, 1000]];
 const SPEEDS = [1.7, 1, 0.5];
@@ -4549,10 +4588,19 @@ function cleanSet() {
   if (!['all', 'made', 'draw', 'start'].includes(SET.catKind)) SET.catKind = 'all';
   for (const k of ['right', 'total', 'streak', 'best']) STATS[k] = Math.max(0, STATS[k] | 0);
 }
-function applyTheme() {                     // only the website copy chooses light or dark itself
-  if (!STANDALONE) return;
+/* Light or dark. The page keeps its own choice in an attribute of its own (data-app-theme); data-theme belongs to the viewer on claude.ai,
+   which sets it from outside, and is only read here. 'auto' takes what the viewer says and otherwise what the device says. */
+const DARK_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+function autoDark() { const h = document.documentElement.getAttribute('data-theme'); return h === 'dark' || (h !== 'light' && !!DARK_MQ.matches); }
+function isDark() { return SET.theme === 'dark' || (SET.theme === 'auto' && autoDark()); }
+function applyTheme() {
   const r = document.documentElement;
-  if (SET.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', SET.theme);
+  if (SET.theme === 'auto') r.removeAttribute('data-app-theme'); else r.setAttribute('data-app-theme', SET.theme);
+}
+function toggleLook() {                     // the button and the D key: the other look; back at what the device would show anyway, the choice is "automatic" again
+  const dark = !isDark();
+  SET.theme = dark === autoDark() ? 'auto' : dark ? 'dark' : 'light';
+  save(); applyTheme(); renderFx();
 }
 
 /* ---------- running the game ---------- */
@@ -4676,7 +4724,8 @@ function stageKey() {
    Only for the eye. startHand() has dealt the hand before any of this, and nothing here touches the game. A card that has not
    landed yet is drawn but not shown (class wait), so everything has its final place from the first moment. What would give
    the cards away (the odds, the coach) stays hidden meanwhile. A click on the table or on your corner, or a key, ends it. */
-const DEAL = { got: [], t: [], fx: [], intro: false, motion: true, up: -1 };
+const DEAL = { got: [], t: [], fx: [], intro: false, motion: true, up: -1, size: '' };
+const winSize = () => window.innerWidth + 'x' + window.innerHeight;
 const NOMOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const GO_MS = 2300, AFTER_DEAL = 420;
 function dealList() {                                               // one card each, beginning left of the button, as often as the game has own cards
@@ -4693,7 +4742,7 @@ function dealPlan(intro) {                                          // decides w
   if (!SET.deal || !G || G.phase !== 'betting' || !G.players[0].cards.length || document.hidden || anyDlgOpen()) return 0;
   const motion = !NOMOTION.matches && typeof Element.prototype.animate === 'function';
   if (!intro && !motion) return 0;
-  UI.dealing = true; DEAL.intro = intro; DEAL.motion = motion; DEAL.up = -1;
+  UI.dealing = true; DEAL.intro = intro; DEAL.motion = motion; DEAL.up = -1; DEAL.size = winSize();
   DEAL.got = G.players.map(() => 0);
   $('app').classList.add('dealing');
   return (intro ? GO_MS : 0) + (motion ? dealTimes().total : 0);
@@ -6041,10 +6090,12 @@ function musicLine() {
   const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm, i.solo && i.name !== 'saloon') : '';
 }
 function renderFx() {
-  const m = $('btnMusic'), t = $('btnTalk'), mo = MUSIC.on, to = SET.banter > 0;
+  const m = $('btnMusic'), t = $('btnTalk'), l = $('btnLook'), mo = MUSIC.on, to = SET.banter > 0, dk = isDark();
   m.setAttribute('aria-pressed', mo); m.title = mo ? tr.tMusicOff : tr.tMusicOn; m.setAttribute('aria-label', m.title);
   t.setAttribute('aria-pressed', to); t.title = to ? tr.tTalkOff : tr.tTalkOn; t.setAttribute('aria-label', t.title);
-  const line = $('muNow'), seg = $('setMusic'), sk = $('muSkip'), bs = $('setBanter');
+  l.setAttribute('aria-pressed', dk); l.title = dk ? tr.tLookOff : tr.tLookOn; l.setAttribute('aria-label', l.title);
+  const line = $('muNow'), seg = $('setMusic'), sk = $('muSkip'), bs = $('setBanter'), ls = $('setLook');
+  if (ls) ls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === SET.theme));
   if (line) line.textContent = musicLine();
   if (seg) seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.music === '1') === mo));
   if (sk) sk.disabled = !mo;
@@ -6091,7 +6142,8 @@ function renderSetup() {
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
-    ${STANDALONE ? `<fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>` : ''}
+    <fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>
+    <p class="c-small">${tr.suThemeNote(STANDALONE)}</p>
     <label class="chk"><input type="checkbox" id="setDeal"${SET.deal ? ' checked' : ''}><span>${tr.suDeal}</span></label>
     <label class="chk"><input type="checkbox" id="setWarn"${SET.warn ? ' checked' : ''}><span>${tr.suWarn}</span></label>
     <label class="chk"><input type="checkbox" id="setOpen"${SET.open ? ' checked' : ''}><span>${tr.suOpen}</span></label>
@@ -6118,7 +6170,7 @@ function wireSetup() {
     }
     if (b.dataset.banter !== undefined) { SET.banter = +b.dataset.banter; if (SET.banter) SET.banterOn = SET.banter; cleanSet(); save(); if (!SET.banter) hideTalk(); renderFx(); }
     else if (b.dataset.level !== undefined) { SET.level = +b.dataset.level; cleanSet(); save(); if (G) G.level = SET.level; }
-    else if (b.dataset.look) { SET.theme = b.dataset.look; cleanSet(); save(); applyTheme(); }
+    else if (b.dataset.look) { SET.theme = b.dataset.look; cleanSet(); save(); applyTheme(); renderFx(); }
     else UI.draft.n = +b.dataset.n;
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
@@ -6499,6 +6551,11 @@ function wire() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) dealSkip(); });
   $('btnMusic').addEventListener('click', () => toggleMusic());
   $('btnTalk').addEventListener('click', toggleTalk);
+  $('btnLook').addEventListener('click', toggleLook);
+  // the device or the viewer changes between light and dark while the page is open: the button shows what is on
+  if (DARK_MQ.addEventListener) DARK_MQ.addEventListener('change', renderFx);
+  if (window.MutationObserver) new MutationObserver(renderFx).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('focus', renderFx); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderFx(); });      // and once more on coming back to the page, in case the news was missed
   $('btnRestart').addEventListener('click', openRestart);
   $('rsGo').addEventListener('click', restart);
   MUSIC.onchange = () => renderFx();
@@ -6571,7 +6628,7 @@ function wire() {
     const t = e.target, tag = t && t.tagName, range = tag === 'INPUT' && t.type === 'range';
     if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !range)) return;
     const k = e.key.toLowerCase();
-    if (UI.dealing && k !== 'p' && k !== 'm') {                     // any key of the game ends the deal; it does not play a move as well
+    if (UI.dealing && k !== 'p' && k !== 'm' && k !== 'd') {        // any key of the game ends the deal; it does not play a move as well
       if (k === 'tab' || k === 'shift' || ((k === ' ' || k === 'enter') && tag === 'BUTTON')) return;
       e.preventDefault();
       if (DEAL.intro && (k === ' ' || k === 'enter')) dealGo(); else dealSkip();
@@ -6584,11 +6641,14 @@ function wire() {
     } else if (k === 'z') { if (stepBack()) maybeSay('undo'); }
     else if (k === 'y') stepForward();
     else if (k === 'escape') { if (UI.warn) { UI.warn = null; renderActions(); } }
-    else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic();
+    else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic(); else if (k === 'd') toggleLook();
     else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
   });
   if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(layoutTable)).observe($('table'));   // a frame later: the layout may change the table itself
-  window.addEventListener('resize', () => { dealSkip(); layoutTable(true); });
+  window.addEventListener('resize', () => {
+    if (UI.dealing && DEAL.size === winSize()) return;              // a phone's browser reports its window size once more while the page loads, although nothing has changed since the cards were laid out: no reason to end the start card and the deal
+    dealSkip(); layoutTable(true);
+  });
 }
 function snapshot() {
   return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };
@@ -6596,7 +6656,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 8) { if (![4, 5, 6, 7].includes(SET.seen)) SET.banter = 0; SET.seen = 8; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 9) { if (![4, 5, 6, 7, 8].includes(SET.seen)) SET.banter = 0; SET.seen = 9; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);

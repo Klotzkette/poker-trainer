@@ -1,5 +1,45 @@
 # Änderungen
 
+## 4.6.0 · 21. Dezember 2026
+
+Drei Wünsche: Die Musik soll nach dem Einschalten immer mit dem Boogie-Woogie anfangen, die Seite soll einen dunklen Modus bekommen, und der Trainer soll sich als ZIP herunterladen lassen, auch von GitHub, und nach dem Entpacken sofort laufen, am Computer, in einem HTML-Leseprogramm und auf dem Telefon. An den Regeln, am Mischen, an den Gegnern und an den Rechnungen ändert sich nichts.
+
+### Neu
+
+- **Hell und dunkel, zum Umschalten.** Die dunkle Darstellung gab es schon, aber nur von selbst: Die Seite richtete sich nach dem Gerät und, auf claude.ai, nach der dort gewählten Darstellung. Jetzt lässt sie sich wählen:
+  - **Knopf „Dunkel“ mit dem Mond** oben neben Musik und Sprüchen, und die **Taste D**. Ein Klick zeigt die andere Darstellung. Ist man damit wieder bei dem, was das Gerät ohnehin zeigt, gilt wieder „Automatisch“.
+  - **„Darstellung“ in den Einstellungen** (Automatisch, Hell, Dunkel), jetzt auch in der Fassung auf claude.ai; bisher gab es das nur im Website-Ordner.
+  - **Die Wahl merkt sich der Browser.** Beim nächsten Besuch ist sie eingestellt, bevor die Seite gezeichnet wird; die andere Darstellung blitzt nicht erst auf (`src/look.js`, im Website-Ordner `js/look.js`).
+  - Der Knopf steht in der Leiste oben, wo sie Platz für ihn hat: ab 409 px Fensterbreite. Auf kleineren Telefonen steht die Wahl in den Einstellungen. Zwischen 641 und 700 px rücken die drei Schalter und die Sprachwahl dafür etwas zusammen, damit der Name des Spiels nicht abgeschnitten wird.
+- **Die Musik beginnt mit einem Boogie-Woogie.** Nach jedem Einschalten (Knopf, Taste M oder Einstellungen) ist das erste Stück ein Boogie-Woogie: im Standard für das Saloon-Klavier allein, bei „Alles gemischt“ mit Band. Danach kommen die übrigen Stile, jeder einmal und in zufälliger Reihenfolge, bevor wieder ein Boogie drankommt. Wer einen einzelnen Stil oder „Nur Western“ gewählt hat, hört wie bisher den zuerst. Jedes Stück wird weiterhin neu geschrieben: Es ist jedes Mal ein anderer Boogie.
+- **Der Trainer zum Herunterladen.** `poker-trainer-website.zip` liegt jetzt im Repository und ist aus dem README verlinkt. Entpackt ergibt es einen Ordner `poker-trainer`; darin `index.html` öffnen, und die Seite läuft: ohne Internet, ohne Installation.
+- **Die ganze Seite in einer Datei.** Im selben Ordner liegt `poker-trainer-single-file.html`: dieselbe Seite, aber Aussehen, Schriften und Programm sind eingebaut. Sie braucht keine zweite Datei und kein Netz. Das ist für Telefone und HTML-Leseprogramme, die nur eine einzelne Datei öffnen können und die Nachbardateien eines Ordners nicht nachladen, und zum Weitergeben. Die Urhebervermerke und der Lizenztext der beiden Schriften (SIL Open Font License 1.1) stehen am Ende der Datei.
+
+### Geändert
+
+- Die eigene Wahl der Seite steht in einem eigenen Attribut (`data-app-theme`). Das Attribut `data-theme`, das claude.ai von außen setzt, liest die Seite nur noch und fasst es nicht mehr an (der Website-Ordner hatte es bisher selbst gesetzt). Es gilt: erst die eigene Wahl, dann claude.ai, dann das Gerät.
+- Der Website-Ordner hat zwei Dateien mehr: `js/look.js` und `poker-trainer-single-file.html`.
+- Der kurze Hinweis für Besucher früherer Fassungen erscheint einmal neu und nennt die dunkle Darstellung und den Boogie-Woogie. Sprüche, Musikstil und alles Übrige bleiben, wie sie eingestellt waren.
+
+### Behoben
+
+- **Auf dem Telefon fiel die Startkarte aus.** Der Browser eines Telefons meldet beim Laden der Seite noch einmal seine Fenstergröße, obwohl sich nichts geändert hat. Die Seite nahm das als Größenänderung und brach Startkarte und Austeilen ab, bevor man sie sah. Jetzt endet das Austeilen nur noch, wenn sich die Größe wirklich ändert (etwa beim Drehen des Telefons).
+
+### Geprüft
+
+- **Alle 18 Kombinationen** aus Gerät (hell, dunkel), claude.ai (nichts gesagt, hell, dunkel) und eigener Wahl (automatisch, hell, dunkel): Es gilt die erwartete Darstellung, der Knopf zeigt sie an, und das Attribut von claude.ai bleibt unberührt. Auf welchem Weg „dunkel“ auch zustande kommt, jede der 108 Farben und Schriften der Seite hat denselben Wert; ebenso für „hell“.
+- Schaltet das Gerät oder claude.ai um, während die Seite offen ist, folgt die Seite, und der Knopf zeigt es ohne Klick.
+- Die Taste D lässt die Darstellung in Ruhe, während man in ein Feld tippt, mit gedrückter Strg-Taste und bei offenem Dialog. Während der Startkarte schaltet sie um, ohne das Austeilen zu beenden.
+- Beim Laden steht die gemerkte Darstellung, bevor der Tisch gezeichnet wird und bevor das Skript der Seite läuft, auch entgegen dem Gerät. Ein unlesbarer oder unbekannter Eintrag führt ohne Fehler zu „Automatisch“.
+- Die Leiste oben in jeder Fensterbreite von 320 bis 1440 px, deutsch und englisch, hell und dunkel: Der Knopf erscheint ab 409 px, mit seinem Wort ab 1121 px; die Leiste behält ihre Höhe, nichts ragt aus dem Fenster, und weder der Name der Seite noch der des Spiels wird seinetwegen abgeschnitten.
+- Musik: Sechsmal eingeschaltet (mit Knopf, Taste und Einstellungen; nach einer ganzen Runde, mitten in einer, sofort wieder und nach einer Pause) ist das erste Stück jedes Mal ein Boogie-Woogie für das Klavier allein, und die drei anderen Stile folgen je einmal. In der Engine 600 Mal je Programm, gleich, was vorher lief; was auf den Boogie folgt, ist gleichmäßig aus den übrigen Stilen gezogen. „Nur Western“ und einzelne Stile beginnen mit ihrem eigenen.
+- Die Datei `poker-trainer-single-file.html` allein in einem leeren Ordner, ohne Netz, auf einem nachgestellten Telefon: Es wird nichts außer der Datei selbst geladen, beide Schriften kommen aus der Datei, die Startkarte erscheint, alle acht Spiele laufen, die dunkle Darstellung und die Musik gehen. Sie enthält genau dieselben Stile, Skripte und dieselbe Seite wie der Ordner.
+- Das ZIP entpackt sich in genau einen Ordner und enthält genau die Dateien von `docs/`.
+- Ein nachgestelltes Telefon (mobiler Viewport, 390 px, Berührung): Startkarte und Austeilen laufen, obwohl der Browser beim Laden eine Größe meldet; nichts ragt seitlich heraus. Das Drehen des Telefons beendet das Austeilen und ordnet den Tisch neu.
+- Alle bisherigen Prüfungen laufen weiter: Spiellogik, Chancen und Rechnungen, die Seite mit und ohne Doctype und als Website-Ordner, jede Fensterbreite in allen acht Spielen, Ton.
+- **Nicht geprüft:** echte Telefone und Safari; einzelne HTML-Leseprogramme (manche führen kein JavaScript aus; dann läuft keine der beiden Fassungen); wie die Musik klingt.
+- **Bekannte Grenze:** Auf dem Telefon ist die Seite für das Hochformat gebaut. Im Querformat ist ein Telefon für diesen Tisch niedrig: Das Feld mit den eigenen Karten liegt dann über dem unteren Teil des Tischs, und man muss ein Stück rollen, um den Tisch zu sehen.
+
 ## 4.5.0 · 21. Dezember 2026
 
 Ein Wunsch: Wo immer eine Chance in Prozent steht, soll dabeistehen, wie man sie am Tisch im Kopf überschlägt, welche Zahlen man dafür einsetzt und worauf sie sich beziehen, und daneben die richtige Zahl. Denn am Tisch gibt es den Trainer nicht. An den Regeln, am Mischen, an den Gegnern und an der Musik ändert sich nichts.

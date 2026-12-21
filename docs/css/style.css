@@ -33,8 +33,11 @@ img { max-width: 100%; }
   --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --r: 10px;
 }
+/* Dark. Three things can ask for it, and the page's own switch has the last word:
+   the device (prefers-color-scheme), the viewer on claude.ai (data-theme on the root, set from outside), and the page's own
+   switch (data-app-theme, set by the page: "dark" or "light"; absent means automatic). The two blocks hold the same values. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme="light"]):not([data-app-theme="light"]) {
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
     --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
@@ -44,7 +47,7 @@ img { max-width: 100%; }
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"]:not([data-app-theme="light"]), :root[data-app-theme="dark"] {
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
   --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
@@ -980,6 +983,12 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
 /* narrow windows and phones: the toolbar has two tidy rows (on phones the header too, see below) */
 @media (max-width: 700px) and (min-width: 641px) {
   .w7 { display: none; }
+  /* the narrowest top bar in one row: the three switches and the language sit closer and are a little slimmer, so that the third switch (light or dark) does not take its room from the name of the game */
+  .topbar { gap: 8px; }
+  .tinfo { gap: 8px; }
+  .fx { gap: 4px; }
+  .ibtn { padding: 6px; }
+  .seg.lang button { padding: 6px 7px; }
   .play .hold.panel .dock .hand.n5 { --hw: 36px; }      /* five cards in the panel of a narrow, low window: a little smaller, so that the odds keep their room */
 }
 @media (max-width: 700px) {
@@ -1067,6 +1076,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .scene .card { --w: 40px; }
   .rsec h3 { font-size: 18.5px; }
 }
+@media (max-width: 408px) { #btnLook { display: none; } }      /* a small phone: the first row has no room for a third switch beside the name of the page; light or dark is chosen in the settings there */
 @media (max-width: 372px) {
   .toolbar .btn:not(#btnNew):not(#btnRestart) .ic { display: none; }
   .steps .sl { font-size: 9.5px; letter-spacing: 0; overflow-wrap: normal; }
