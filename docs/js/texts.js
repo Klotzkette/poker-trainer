@@ -239,7 +239,10 @@ const WORDS = {
   /* ---- the sum for your head: beside every chance, how you would reckon it at the table, and what the numbers stand for ---- */
   mcLab: P('Im Kopf', 'In your head'), mcOutsWord: P('Outs', 'outs'),
   mcHit: P((n, u) => (n === 1 ? `nur 1 von ${u} Karten passt` : `${n} von ${u} Karten passen`), (n, u) => (n === 1 ? `only 1 of the ${u} cards fits` : `${n} of the ${u} cards fit`)),
-  mcStay: P((n, u) => (n === 0 ? 'keine Karte macht mehr daraus' : n === 1 ? `1 von ${u} Karten macht mehr daraus` : `${n} von ${u} Karten machen mehr daraus`), (n, u) => (n === 0 ? 'no card makes it more' : n === 1 ? `1 of the ${u} cards makes it more` : `${n} of the ${u} cards make it more`)),
+  mcStay: P((n, u, alone) => (n === 0 ? (alone ? 'keine einzelne Karte macht mehr daraus' : 'keine Karte macht mehr daraus') : n === 1 ? `1 von ${u} Karten macht mehr daraus` : `${n} von ${u} Karten machen mehr daraus`),
+    (n, u, alone) => (n === 0 ? (alone ? 'no single card makes it more' : 'no card makes it more') : n === 1 ? `1 of the ${u} cards makes it more` : `${n} of the ${u} cards make it more`)),
+  mcOnlyBoth: P(x => `Mehr wird es nur, wenn Turn und River beide passen: exakt ${x}. Die Rechnung dafür steht bei den Händen davor.`, x => `It only becomes more if the turn and the river both fit: exact ${x}. The sum for that stands with the hands before it.`),
+  mcOnlyBothShort: P('mehr nur, wenn beide Karten passen', 'more only if both cards fit'),
   mcBoth: P('beide Karten müssen passen', 'both cards have to fit'),
   mcStep: { both: P('beide', 'both'), draw: P('neue Karte', 'new card') },
   mcFirst: P((n, u) => `erst ${n} von ${u}`, (n, u) => `first ${n} of ${u}`), mcThen: P((n, u) => `dann ${n} von ${u}`, (n, u) => `then ${n} of ${u}`),

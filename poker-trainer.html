@@ -1469,7 +1469,10 @@ const WORDS = {
   /* ---- the sum for your head: beside every chance, how you would reckon it at the table, and what the numbers stand for ---- */
   mcLab: P('Im Kopf', 'In your head'), mcOutsWord: P('Outs', 'outs'),
   mcHit: P((n, u) => (n === 1 ? `nur 1 von ${u} Karten passt` : `${n} von ${u} Karten passen`), (n, u) => (n === 1 ? `only 1 of the ${u} cards fits` : `${n} of the ${u} cards fit`)),
-  mcStay: P((n, u) => (n === 0 ? 'keine Karte macht mehr daraus' : n === 1 ? `1 von ${u} Karten macht mehr daraus` : `${n} von ${u} Karten machen mehr daraus`), (n, u) => (n === 0 ? 'no card makes it more' : n === 1 ? `1 of the ${u} cards makes it more` : `${n} of the ${u} cards make it more`)),
+  mcStay: P((n, u, alone) => (n === 0 ? (alone ? 'keine einzelne Karte macht mehr daraus' : 'keine Karte macht mehr daraus') : n === 1 ? `1 von ${u} Karten macht mehr daraus` : `${n} von ${u} Karten machen mehr daraus`),
+    (n, u, alone) => (n === 0 ? (alone ? 'no single card makes it more' : 'no card makes it more') : n === 1 ? `1 of the ${u} cards makes it more` : `${n} of the ${u} cards make it more`)),
+  mcOnlyBoth: P(x => `Mehr wird es nur, wenn Turn und River beide passen: exakt ${x}. Die Rechnung dafür steht bei den Händen davor.`, x => `It only becomes more if the turn and the river both fit: exact ${x}. The sum for that stands with the hands before it.`),
+  mcOnlyBothShort: P('mehr nur, wenn beide Karten passen', 'more only if both cards fit'),
   mcBoth: P('beide Karten müssen passen', 'both cards have to fit'),
   mcStep: { both: P('beide', 'both'), draw: P('neue Karte', 'new card') },
   mcFirst: P((n, u) => `erst ${n} von ${u}`, (n, u) => `first ${n} of ${u}`), mcThen: P((n, u) => `dann ${n} von ${u}`, (n, u) => `then ${n} of ${u}`),
@@ -5282,12 +5285,12 @@ function eqBlock(eq, nOpp, an) {
 /* The price of a call, reckoned in your head: the pot holds r times your call, so you need 1 in r + 1. With cards still to come (`an`)
    also how many outs that asks for: the price in percent divided by what one out is worth. */
 function priceHead(pot, call, an) {
-  const r = pot / call, rs = num(r, Math.abs(r - Math.round(r)) < 0.05 ? 0 : 1), need = Math.round(call / (pot + call) * 100);
+  const r = pot / call, rs = num(r, Math.abs(r - Math.round(r)) < 0.05 ? 0 : 1), x = call / (pot + call) * 100, need = x >= 1 ? Math.round(x) : Math.round(x * 10) / 10;      // a price below one percent keeps a decimal
   let outs = '';
   // both cards: only up to the price that the plain rule reaches without taking anything off (8 outs: 32 %, or 7 outs with the short deck: 42 %)
   if (an && an.toCome > 0 && an.total > 0) {
     const per = an.deck === 36 ? 3 : 2, n1 = x => num(x, x % 1 ? 1 : 0), both = an.toCome === 2 && need <= (an.deck === 36 ? 42 : 32);
-    outs = ' ' + tr.poHeadOuts(nb(`${need} ÷ ${per} ≈ ${n1(need / per)}`), both ? nb(`${need} ÷ ${per * 2} ≈ ${n1(need / (per * 2))}`) : '');
+    outs = ' ' + tr.poHeadOuts(nb(`${n1(need)} ÷ ${per} ≈ ${n1(need / per)}`), both ? nb(`${n1(need)} ÷ ${per * 2} ≈ ${n1(need / (per * 2))}`) : '');
   }
   return `<p class="mc-p"><b class="mc-t">${tm('g:head', tr.mcLab)}</b> ${tr.poHead(rs, nb(`${eur(pot)} ÷ ${eur(call)}`), nb(`1 ÷ (${rs} + 1) ≈ ${rulePct(need)}`))}${outs}</p>`;
 }
@@ -5479,7 +5482,12 @@ function mcRows(info, r, deck, draw) {
   const two = !!m.river, c1 = ruleCalc(m.n, 1, deck), c2 = two ? ruleCalc(m.n, 2, deck) : null, stay = m.type === 'stay';
   // the hand you hold: what becomes more and what stays add up to 100, also as they are printed
   const d = r.p >= 0.00995 ? 1 : 2, more = x => (stay ? num(100 - +(r.p * 100).toFixed(d), d) + tr.pctSign : pct(x));
-  if (stay && m.n === 0) return { m, head: tr.mcStay(0, m.u), rows, notes: [tr.mcStaysSure], short: '', exact: '' };
+  if (stay && m.n === 0) {
+    // No single card makes more of the hand. With two cards to come that is not the end of it: two cards that fit together still can
+    // (three of a suit become a flush). Then the tile says so, with the exact chance, and points to the hands before it for the sum.
+    if (!two || m.river.exact < 5e-7) return { m, head: tr.mcStay(0, m.u, false), rows, notes: [tr.mcStaysSure], short: '', exact: '' };
+    return { m, head: tr.mcStay(0, m.u, true), rows, notes: [tr.mcOnlyBoth(more(0)), tr.mcStays(more(0).replace(tr.pctSign, ''), own())], short: tr.mcOnlyBothShort, plain: true, exact: more(0) };
+  }
   const f1 = `${c1.lhs} = <b>${rulePct(c1.v)}</b>`, f2 = c2 ? (c2.ok ? `${c2.lhs} = <b>${rulePct(c2.v)}</b>` : `<i>${tr.mcTooMany}</i>`) : '';
   rows.push([draw ? tr.mcStep.draw : tr.boardLab[two ? 1 : 2], f1, two ? pct(m.next.exact) : more(m.next.exact)]);
   if (two) rows.push([tr.odRiverShort, f2, more(m.river.exact)]);
@@ -5503,7 +5511,7 @@ function mcTile(info, r, deck, draw) {
 /* in the coach's list: the same sum on one line */
 function mcLine(info, r, deck) {
   const x = mcRows(info, r, deck, false); if (!x) return '';
-  return `<p class="bc-m"><b class="mc-t">${tr.mcLab}</b> ${x.short ? nb(x.short) : x.notes[0]}${x.exact ? ` <span>(${nb(tr.mcExact + ' ' + x.exact)}${x.why ? '; ' + x.why : ''})</span>` : ''}</p>`;
+  return `<p class="bc-m"><b class="mc-t">${tr.mcLab}</b> ${x.short ? (x.plain ? x.short : nb(x.short)) : x.notes[0]}${x.exact ? ` <span>(${nb(tr.mcExact + ' ' + x.exact)}${x.why ? '; ' + x.why : ''})</span>` : ''}</p>`;
 }
 /* above the bouquet: the numbers every sum under it is made of, with their values right now */
 function mcKey(info, V, D) {
