@@ -1,8 +1,8 @@
 {
   "name": "poker-trainer",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "private": true,
-  "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4, exact odds and the same in words; a click on your cards shows what they can still become. German and English.",
+  "description": "A poker trainer with a simulated card table: eight poker games against rule-based computer opponents, with a coach for outs, the rule of 2 and 4, exact odds and the same in words; a click on your cards shows, as a bouquet of fanned cards in ten colours, what they can still become. Optional saloon piano. German and English.",
   "scripts": {
     "build": "sh build.sh",
     "site": "sh build.sh site",

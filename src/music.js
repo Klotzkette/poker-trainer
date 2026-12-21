@@ -1,10 +1,12 @@
 /* =====================================================================
-   MUSIC: background music in the manner of a late-eighties computer game.
+   MUSIC: background music. The standard programme is a saloon piano on its own, out of tune and with hard hammers;
+   on request a small band joins in, in the manner of a late-eighties computer game.
    Nothing is recorded and no existing tune is used. COMPOSE writes a new piece every time (pure functions, so the
    notes can be checked without a browser): ragtime, a saloon piano, a Western gallop, a cowboy waltz, swing, slow
    lounge, bossa nova, tango, boogie-woogie or a musette waltz, in a random key and tempo, with a tune built from a
-   few short motifs. PLAY turns the notes into sound with small synthesizers made of Web Audio oscillators
-   (two-operator FM, pulse, triangle) and noise for the drums. Silent until the listener switches it on.
+   few short motifs. PLAY turns the notes into sound with Web Audio oscillators: the pianos as struck strings (two or
+   three to a key, each with its overtones and its own dying away, and a hammer), the band with small synthesizers
+   (two-operator FM, pulse, triangle), and noise for the drums. Silent until the listener switches it on.
    Time is counted in steps of an eighth note: a bar has 8 steps, a waltz bar 6; quicker notes lie on half steps.
    Pitches are MIDI numbers (60 = middle C).
    ===================================================================== */
@@ -71,8 +73,8 @@ const MUSIC = (() => {
       B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | II7 | V7 | I | I',
         'V7 | V7 | I | I | V7 | V7 | I | I7 | IV | #ivo7 | I | VI7 | II7 | V7 | I | V7'] }],
       cells: ['x-x-x-x-', 'x---x-x-', 'x-xxx-x-', 'xx-xx-x-', 'x-x-xx-x', 'x--xx-x-', '.xxxx-x-', 'x-xx-xx-', 'x---x---', 'xx-x-x-x'], cad: ['x-x-x---', 'x---x---', 'x-------'],
-      leads: ['honky'], leads2: ['honky', 'honky', 'honky', 'banjo'], comps: ['honky'], basses: ['tuba', 'cbass'], bass: ['stride'], comp: [''], drums: 'rag', range: [67, 86],
-      solo: .65, soloBass: 'honky', orn: [.22, .85], hiB: 1 },
+      leads: ['honky'], leads2: ['honky'], comps: ['honky'], basses: ['honky'], bass: ['stride'], comp: [''], drums: 'rag', range: [67, 86],
+      solo: 1, soloBass: 'honky', orn: [.22, .85], hiB: 1 },
     gallop: { bpb: 4, bpm: [124, 148], swing: [.5, .5], end: 'I', forms: ['AABA', 'ABA', 'ABA'], intro: 'I | I | I | I', leap: 1,
       modes: [{ A: ['I | I | IV | I | I | I | V7 | V7 | I | I | IV | I | I | V7 | I | I', 'I | I | I | I | IV | IV | I | I | V7 | V7 | I | vi | IV | V7 | I | I'],
         B: ['IV | IV | I | I | V7 | V7 | I | I | IV | IV | I | vi | II7 | II7 | V7 | V7', 'vi | vi | IV | IV | I | I | V7 | V7 | vi | vi | IV | IV | I | V7 | I | V7'] },
@@ -128,16 +130,18 @@ const MUSIC = (() => {
   const STYLE_KEYS = Object.keys(STYLES);
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
+  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
 
   /* ---------- writing a piece ---------- */
-  function compose(seed, want) {
+  function compose(seed, want, opt) {              // opt.piano: for the saloon piano alone, whatever the style
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
     const name = STYLE_KEYS.includes(want) ? want : pick(STYLE_KEYS), S = STYLES[name], mode = pick(S.modes), minor = !!mode.minor;
     const key = ri(0, 11), bpm = ri(S.bpm[0], S.bpm[1]), SB = S.bpb * 2, stepSec = 30 / bpm, swing = S.swing[0] + R() * (S.swing[1] - S.swing[0]);
     const P = { lead: pick(S.leads), comp: pick(S.comps), bass: pick(S.basses) };
     P.lead2 = S.leads2 ? pick(S.leads2) : pick(S.leads.filter(x => x !== P.lead));      // who plays the second strain; with leads2 it may be the same instrument again
-    const light = !!S.solo && R() < S.solo;      // for the piano alone: no drums, and the bass is the pianist's left hand
-    if (light && S.soloBass) P.bass = S.soloBass;
+    const alone = !!(opt && opt.piano);
+    const light = alone || (!!S.solo && R() < S.solo);      // for the piano alone: no drums, and the bass is the pianist's left hand
+    if (light) P.lead = P.lead2 = P.comp = P.bass = 'honky';      // alone means alone: no clarinet takes the second strain
     const bassPat = pick(S.bass), compPat = S.compBy ? S.compBy[P.comp] : pick(S.comp), boogieRun = pick([[0, 4, 7, 9, 10, 9, 7, 4], [0, 7, 9, 7, 10, 7, 9, 7], [0, 4, 7, 4, 9, 4, 7, 4]]);
     const tonic = chord(minor ? (name === 'lounge' || name === 'bossa' ? 'i7' : 'i') : S.end, key), dom = chord(minor ? 'V7b9' : 'V7', key);
     const lo = S.range[0], hi = P.lead === 'whistle' || P.lead2 === 'whistle' ? Math.min(S.range[1], 77) : S.range[1];      // whistling sounds an octave higher than written: the tune then stays lower, so that it does not get shrill
@@ -164,7 +168,7 @@ const MUSIC = (() => {
       if (p === 'whistle' && g === 'ld' && typeof n === 'number') n += 12;
       ev.push(o ? { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p, o } : { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p });
     };
-    const hit = (k, t, v) => ev.push({ t, d: 0, n: k, v, g: 'dr', p: '' });
+    const hit = (k, t, v) => { if (!light) ev.push({ t, d: 0, n: k, v, g: 'dr', p: '' }); };
     function voic(ch) {                          // a chord for the middle of the keyboard, three or four notes close together
       const t = Q[ch.q].t;
       const pcs = !S.jazz ? t : [t[1], t[3] === undefined ? t[2] : t[3], ch.q === '7b9' ? 1 : ['7', 'M7', '6', 'm7'].includes(ch.q) ? 2 : t[2]];
@@ -177,7 +181,7 @@ const MUSIC = (() => {
         const c0 = at(B, 0), c1 = at(B, 4), r0 = near(c0.pc, 43, 36, 50), t0 = b * SB;
         const second = c1 !== c0 ? near(c1.pc, 43, 36, 50) : near(c0.pc + Q[c0.q].t[2], r0 - 5, 36, 50);
         bassNote(t0, 1.7, r0, .9); bassNote(t0 + 4, 1.7, second, .8);
-        push('cp', P.comp, t0 + 2, 1.2, voic(c0), .62); push('cp', P.comp, t0 + 6, 1.2, voic(c1), .58);
+        push('cp', P.comp, t0 + 2, light ? .9 : 1.2, voic(c0), .62); push('cp', P.comp, t0 + 6, light ? .9 : 1.2, voic(c1), .58);      // alone, the chords are struck short: it bounces
         if (nx && R() < (name === 'saloon' ? .32 : .2)) { const tg = near(nx.pc, second, 36, 50), dir = tg >= second ? -1 : 1; bassNote(t0 + 6, .95, tg + 2 * dir, .7); bassNote(t0 + 7, .95, tg + dir, .74); }
       },
       gallopB(b, B, nx) {                        // the riding figure: a firm step on every beat, root and fifth in turn (banjo, guitar and hooves add the two quick notes before the next beat)
@@ -258,7 +262,7 @@ const MUSIC = (() => {
         for (let k = 0; k < 16; k++) { const v = voic(at(B, k / 2)); push('cp', P.comp, b * SB + k / 2, .5, v[[0, 2, 1, 2][k % 4] % v.length], k % 4 === 0 ? .52 : k % 4 === 1 ? .28 : .42); }
       }
     };
-    const introRun = ri(0, 2);
+    const introRun = alone ? ri(1, 2) : ri(0, 2);
     const DRUMS = {
       rag(t0) { if (light) return; hit('kick', t0, .4); hit('brush', t0 + 2, .5); hit('kick', t0 + 4, .34); hit('brush', t0 + 6, .5); },
       swing(t0, B) {
@@ -335,12 +339,28 @@ const MUSIC = (() => {
             const n = L.n[i], t = b * SB + st, d = sustained ? Math.max(.6, du - .14) : name === 'tango' && du === 1 ? .62 : du;
             const v = o.vel * (st === 0 ? 1 : st % 2 === 0 ? .93 : .85), pn = n + 12 * (o.up || 0);      // three fixed loudnesses, as a sequencer plays them
             if (o.grace && !last && du <= 2 && st % 2 === 0 && R() < o.grace) push('ld', patch, t - .25, .25, pn - 1, v * .6, 1);      // a crushed note: the key a semitone below, struck just before
-            if (o.trem && du >= 3 && at(B, st + du - .5) === ch && R() < o.trem) {      // a long note becomes a tremolo between the octaves of the two hands, the way a saloon pianist holds it (not across a change of chord: a held note may stay, a struck one would clash)
-              for (let k = 0, K = du * 2 - 1; k < K; k++) push('ld', patch, t + k * .5, k === K - 1 ? 1 : .5, k % 2 ? pn - 12 : pn, v * (k === 0 ? 1 : k % 2 ? .6 : .76));
+            else if (o.roll && du >= 2 && st >= 2 && st % 2 === 0 && at(B, st - 1) === ch && R() < o.roll) {      // a rolled chord: the notes of the chord below the tune, one after the other, quickly up into it
+              const below = []; for (let x = i - 1; x >= 0 && below.length < 3 && n - L.n[x] <= 12; x--) if (L.strong[x]) below.unshift(L.n[x]);
+              if (below.length >= 2) below.forEach((m, k) => push('ld', patch, t - (below.length - k) * .25, .25, m, v * (.5 + .08 * k), 2));
+            }
+            if (o.trem && du >= 3 && at(B, st + du - .5) === ch && R() < o.trem) {      // a long note becomes a tremolo between two octaves, the way a saloon pianist holds it (not across a change of chord: a held note may stay, a struck one would clash)
+              const other = o.klimp ? pn + 12 : pn - 12;      // alone: the tune and the key an octave above; with a band: the two hands
+              for (let k = 0, K = du * 2 - 1; k < K; k++) push('ld', patch, t + k * .5, k === K - 1 ? 1 : .5, k % 2 ? other : pn, v * (k === 0 ? 1 : k % 2 ? .6 : .76));
+            } else if (o.trill && du >= 4 && L.n[i + 1] !== undefined && L.n[i + 1] - n <= 2 && at(B, st + 1.5) === ch && R() < o.trill) {      // a trill with the note above, then the note is held
+              for (let k = 0; k < 4; k++) push('ld', patch, t + k * .5, .5, k % 2 ? L.n[i + 1] : pn, v * (k ? .7 : 1));
+              push('ld', patch, t + 2, d - 2, pn, v * .8); push('ld', patch, t + 2, d - 2, pn + 12, v * .4);
             } else {
-              push('ld', patch, t, d, pn, v);
-              if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, pn - 12, v * .5);
+              push('ld', patch, t, d, pn, v * (o.klimp && o.top ? .62 : 1));
+              if (o.klimp) push('ld', patch, t, d, pn + 12, v * (o.top ? 1 : .46));      // the right hand in octaves: the tune and the key an octave above, which glitters; in the second strain the upper one leads
+              else if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, pn - 12, v * .5);
               if (o.harm && du >= 3) { let x = i - 1; while (x > 0 && (!L.strong[x] || n - L.n[x] < 3)) x--; if (L.strong[x] && n - L.n[x] <= 9) push('ld', patch, t, d, L.n[x], v * .5); }
+              if (o.fill && last && du >= 3 && R() < o.fill) {      // the phrase is over and the hand is free: a little run up the chord, high on the keyboard
+                const tones = []; for (let m = n + 13; m <= Math.min(hi + 12, n + 29); m++) if (Q[ch.q].t.includes((((m - ch.pc) % 12) + 12) % 12)) tones.push(m);
+                for (let k = 0, K = Math.min(tones.length, 5, Math.floor((du - 1) * 2)); k < K; k++) {
+                  if (at(B, st + 1 + k * .5) !== ch) break;
+                  push('ld', patch, t + 1 + k * .5, k === K - 1 ? 1 : .5, tones[k], v * (.5 + .07 * k));
+                }
+              }
             }
             prev = n;
           });
@@ -364,7 +384,8 @@ const MUSIC = (() => {
           hit('block', t0, .6); hit('blockLo', t0 + 1, .4); hit('blockLo', t0 + 1.5, .46); hit('block', t0 + 2, .66); hit('kick', t0 + 2, .5); hit('tamb', t0 + 2, .5);
         } else if (name === 'rag' || name === 'boogie' || name === 'saloon') {   // a short tag: home, dominant, home
           push('cp', P.comp, t0, .9, v, .7); bassNote(t0, .9, r, .86); push('cp', P.comp, t0 + 2, .9, voic(dom), .7); bassNote(t0 + 2, .9, near(dom.pc, r, 36, 50), .82);
-          push('cp', P.comp, t0 + 4, 3, v, .82); bassNote(t0 + 4, 3, r, .92); push('ld', P.lead, t0 + 4, 3, top, .85); if (!light) hit('kick', t0 + 4, .6);
+          push('cp', P.comp, t0 + 4, 3, v, .82); bassNote(t0 + 4, 3, r, .92); push('ld', P.lead, t0 + 4, 3, top, .85); hit('kick', t0 + 4, .6);
+          if (light) push('ld', P.lead, t0 + 6, 1.5, Math.min(hi + 12, top + 12), .55);      // and one bright note far up to finish
         } else {
           push('cp', P.comp, t0, SB - 1.5, v, .6); bassNote(t0, SB - 1.5, r, .86); push('ld', P.lead, t0, SB - 1.5, top, .76);
           v.forEach((n, i) => push('ld', P.lead2, t0 + 1 + i, 2.2, n + 12, .42)); if (name !== 'prairie') hit('ride', t0, .5); hit('kick', t0, name === 'prairie' ? .26 : .4);
@@ -392,13 +413,14 @@ const MUSIC = (() => {
         const solo = rep >= 3 || (name === 'boogie' && rep >= 2), id = solo ? B.name + B.sec : B.name;
         if (!tunes[id]) tunes[id] = makeTune(B.len, B.name === 'B' ? 3 : solo ? 2 : 0);
         const patch = B.name === 'B' || (rep === 2 && R() < .6) ? P.lead2 : P.lead;
-        const pno = PIANOS.includes(patch), orn = pno && S.orn ? S.orn : [0, 0];
-        playTune(tunes[id], b, patch, { vel: .8, oct: pno && name !== 'boogie', harm: !first && R() < .6, up: S.hiB && B.name === 'B' && pno ? 1 : 0, grace: orn[0], trem: orn[1] });
+        const pno = PIANOS.includes(patch), orn = pno && (S.orn || alone) ? (S.orn || [.12, .5]) : [0, 0], klimp = light && pno;      // klimp: the piano is alone, and its right hand has more to do
+        playTune(tunes[id], b, patch, { vel: .8, oct: pno && name !== 'boogie', harm: !first && R() < .6, up: !klimp && S.hiB && B.name === 'B' ? 1 : 0, grace: orn[0], trem: orn[1],
+          klimp, top: klimp && (B.name === 'B' || (rep >= 2 && R() < .4)), roll: klimp ? (S.bpb === 3 ? .3 : .24) : 0, trill: klimp ? .4 : 0, fill: klimp ? .8 : 0 });
       }
     }
     ev.sort((x, y) => x.t - y.t);
     const steps = bars.length * SB;
-    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, solo: light, ev, seed,
+    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, solo: light, alone, room: light && PIANOS.includes(P.lead) ? 'saloon' : '', ev, seed,
       grid: bars.map(B => B.ch.map(c => ({ pc: c.pc, q: c.q, t: Q[c.q].t, w: Q[c.q].w }))) };
   }
   // where a step lies in time: an eighth note is stepSec long, and in swing the off-beat one comes late
@@ -415,12 +437,12 @@ const MUSIC = (() => {
      vib: [times a second, cents, seconds before it sets in]. hold: the sound lasts as long as the note is held. g: loudness.
      fall: a held note goes on dying away, as a piano string does (seconds). wild: every key is out of tune by its own amount,
      as on a saloon piano nobody has tuned for years. scoop: [cents, seconds]: the note is reached from below, as on a
-     harmonica. more: further sounds struck together with this one (the hammer of the tack piano, the tine of the e-piano). */
+     harmonica. more: further sounds struck together with this one (the tine of the e-piano). pf: a piano, see below. */
   const PATCH = {
     epiano: { w: 'sine', fm: [1, 2.2, .35, .14], a: .004, dec: .7, sus: .22, rel: .16, g: .42, more: [{ w: 'sine', fm: [14, .9, 0, .05], a: .001, dec: .16, sus: 0, rel: .06, g: .1 }] },      // with the bell-like tine of the FM pianos of the eighties
-    piano: { w: 'sine', fm: [1, 2.1, .3, .09], a: .002, dec: .34, sus: .07, rel: .09, g: .4, twin: 10 },
-    grand: { w: 'sine', fm: [1, 1.9, .28, .11], a: .002, dec: .5, sus: .22, fall: 1.3, rel: .12, g: .46, twin: 5, twinG: .5 },      // for slow pieces: it rings on
-    honky: { w: 'sine', fm: [1, 3.3, .5, .07], a: .002, dec: .36, sus: .09, fall: .9, rel: .09, g: .4, twin: 22, twinG: .62, wild: 1, more: [{ w: 'sine', fm: [7, 2, 0, .014], a: .001, dec: .05, sus: 0, rel: .03, g: .17 }] },      // the saloon piano: two strings to a key, out of tune with each other, and a hard hammer
+    piano: { pf: { apart: 4, sour: 0, three: 0, bright: .5, ring: 1.1, zing: .2, hold: .45, drop: .07, rel: .045, knock: .5, stretch: [3, 6, 10] }, g: .35 },
+    grand: { pf: { apart: 3, sour: 0, three: 0, bright: .4, ring: 3.4, zing: .3, hold: .8, drop: .1, rel: .07, knock: .35, stretch: [3, 6, 10] }, g: .28 },      // for slow pieces: it rings on
+    honky: { pf: { apart: 24, sour: 6, three: 1, bright: 1, ring: 1.15, zing: .2, hold: .5, drop: .06, rel: .04, knock: 1, tack: 2.2, stretch: [6, 12, 18] }, g: .21 },      // the saloon piano: of the three strings of a key one has drifted far away and one a little, every key is off by its own amount, and the hammers are hard
     banjo: { w: 'sine', fm: [3, 2.4, .25, .03], a: .001, dec: .22, sus: 0, rel: .06, g: .44 },
     harmonica: { w: 'pulse', lp: 2500, a: .035, dec: .2, sus: .86, rel: .09, g: .4, twin: 7, twinG: .45, vib: [5.6, 13, .26], scoop: [-45, .08], hold: 1 },
     whistle: { w: 'sine', fm: [1, .14, .14, 1], a: .045, dec: .2, sus: .94, rel: .1, g: .27, vib: [5.8, 15, .22], scoop: [-35, .07], hold: 1 },
@@ -438,7 +460,66 @@ const MUSIC = (() => {
     cbass: { w: 'triangle', a: .004, dec: .3, sus: .85, rel: .04, g: .48, hold: 1 }
   };
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  /* ---------- the piano ----------
+     A struck string is not one sound that fades. The hammer knocks; the high overtones flash up and are gone within a fraction of a
+     second; the low ones stay and die slowly, the sooner the higher the key. Every key has two or three strings. On a piano that is
+     looked after they agree. On a saloon piano they have drifted apart, each key by its own amount, and that jangle is its sound.
+     pf: apart: cents between the strings of a key. sour: how far a whole key may be off. three: three strings from the middle of the
+     keyboard up. bright: how much the high overtones add at the stroke. ring, zing: seconds the low and the high overtones last at
+     the low end of the keyboard. hold, drop: the level the sound falls to right after the stroke, and how fast. rel: the damper.
+     knock: the hammer. tack: the tick of a hammer that has gone hard with the years. stretch: cents by which the high overtones lie above the pure ones (a stiff string), for the low, the middle
+     and the high part of the keyboard. */
+  function pianoWaves(ctx) {
+    // overtone n with strength a; the phases are scattered so that the peaks of the overtones do not all fall on one moment
+    const wave = (from, amps) => { const N = from + amps.length, re = new Float32Array(N), im = new Float32Array(N); amps.forEach((a, i) => { const n = from + i, ph = n * n * .7; re[n] = a * Math.sin(ph); im[n] = a * Math.cos(ph); }); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); };
+    const fall = (from, count, slope, lvl) => Array.from({ length: count }, (_, i) => lvl * Math.pow(from / (from + i), slope) * ((from + i) % 8 === 0 ? .3 : 1));      // every eighth overtone is weak: the hammer strikes the string at an eighth of its length
+    // What rings on (body): low keys have a weak fundamental and many overtones, high keys little more than the fundamental.
+    // What flashes up at the stroke and is gone (ring): everything above that; on the high keys it starts with the second overtone, which is why they go "plink"
+    return { body: [wave(1, [.5, .9, .7, .46, .3, .2, .13]), wave(1, [1, .58, .32, .17, .08]), wave(1, [1, .26, .06])],
+      ring: [wave(8, fall(8, 18, 1, .34)), wave(5, fall(5, 14, 1.1, .32)), wave(2, [.34, .24, .16, .1, .06, .04])] };
+  }
+  const keyHash = (n, k) => Math.abs(Math.sin(n * 12.9898 + k * 78.233) * 43758.5453) % 1;      // a fixed number between 0 and 1 for every key: the same key is always out of tune in the same way
+  function piano(rg, P, notes, t, d, v, dest) {
+    const ctx = rg.ctx, K = P.pf, W = rg.pw || (rg.pw = pianoWaves(ctx)), list = typeof notes === 'number' ? [notes] : notes;
+    const end = t + Math.max(.05, d), stop = end + K.rel * 5.5 + .01, peak = v * P.g / Math.sqrt(list.length), a = .002;      // stop: the damper has taken the sound away (to a 250th); what sounds no longer is not computed any longer
+    for (const n of list) {
+      const f = mtof(n), reg = n < 50 ? 0 : n <= 76 ? 1 : 2, up = Math.max(0, n - 36), tBody = K.ring * Math.pow(2, -up / 22), tRing = K.zing * Math.pow(2, -up / 26);
+      // the strings of this key: how far apart, and how far the whole key is off. On the saloon piano the strings have drifted by so and so
+      // many cents all over the keyboard (less high up, where it would only rattle): the higher the key, the faster it beats. On a piano that
+      // is looked after the tuner leaves less than one beat a second everywhere, and that is fewer cents the higher the key
+      const wide = K.apart >= 10, off = K.sour ? K.sour * (keyHash(n, 1) * 2 - 1) : 0;
+      const spread = K.apart * (.55 + .9 * keyHash(n, 0)) * (wide ? Math.max(.5, Math.min(1.1, 1.25 - (n - 48) / 48)) : Math.min(1.5, 261.6 / f));
+      // [cents, loudness]: one string carries the key and one has drifted far. From the middle of the keyboard up there is a third, which
+      // still agrees with the first but for one beat in two and a half seconds: the way a saloon piano gets out of tune, one string of
+      // three first. The far string is the quieter side, so the two sides beat against each other without cancelling; weighed by
+      // loudness they lie around the note
+      const strings = n < 41 ? [[0, 1]] : K.three && n >= 53 ? [[-.3 * spread, 1], [.7 * spread, .8], [-.3 * spread - 692 / f, .55]] : [[-.35 * spread, 1], [.65 * spread, .55]];
+      const jangle = strings.length > 1 && wide;      // far apart: the high overtones of two strings flutter against each other at the stroke, many times a second
+      const body = ctx.createGain(), ring = ctx.createGain(), rp = peak * K.bright * (.55 + .45 * v) / (jangle ? 1.3 : 1);      // a hard stroke is a bright one
+      body.gain.setValueAtTime(0, t); body.gain.linearRampToValueAtTime(peak, t + a); body.gain.setTargetAtTime(peak * K.hold, t + a, K.drop);
+      if (t + a + K.drop * 3 < end) body.gain.setTargetAtTime(0, t + a + K.drop * 3, tBody);
+      body.gain.setTargetAtTime(0, end, K.rel);
+      ring.gain.setValueAtTime(0, t); ring.gain.linearRampToValueAtTime(rp, t + .0015); ring.gain.setTargetAtTime(0, t + .0015, tRing); ring.gain.setTargetAtTime(0, end, K.rel * .7);
+      body.connect(dest); ring.connect(dest);
+      const part = (to, lvl) => { if (lvl === 1) return to; const g = ctx.createGain(); g.gain.value = lvl; g.connect(to); return g; };
+      for (const [cents, lvl] of strings) { const o = ctx.createOscillator(); o.setPeriodicWave(W.body[reg]); o.frequency.value = f; o.detune.value = off + cents; o.connect(part(body, lvl)); o.start(t); o.stop(stop); }
+      for (const [cents, lvl] of jangle ? strings.slice(0, 2) : strings.slice(0, 1)) {
+        const o = ctx.createOscillator(); o.setPeriodicWave(W.ring[reg]); o.frequency.value = f; o.detune.value = off + cents + K.stretch[reg];
+        o.connect(part(ring, lvl)); o.start(t); o.stop(Math.min(stop, t + .0015 + tRing * 6.5 + .02));
+      }
+    }
+    if (rg.noise) {                              // the hammer (one for a chord: its top note)
+      const hit = (hz, q, lvl, rise, tau) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = rg.noise;
+        fl.type = 'bandpass'; fl.frequency.value = hz; fl.Q.value = q;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * P.g * lvl, t + rise); g.gain.setTargetAtTime(0, t + rise, tau);
+        s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * .8); s.stop(t + rise + tau * 8 + .01); };
+      const top = list[list.length - 1], hz = Math.min(4800, 700 + mtof(top) * 1.5), high = 1 + Math.max(0, top - 60) / 12;
+      if (K.knock) hit(hz, .8, K.knock * high, .001, .005 + 2 / hz);      // felt on string: a short knock, higher for the high keys, and beside their thin sound the louder part
+      if (K.tack) hit(4300, 1.1, K.tack * (.6 + .5 * v), .0004, .0016);      // a hammer gone hard: a tick of a few thousandths of a second, the same for every key
+    }
+  }
   function tone(rg, P, notes, t, d, v, dest) {
+    if (P.pf) return piano(rg, P, notes, t, d, v, dest);
     const ctx = rg.ctx, list = typeof notes === 'number' ? [notes] : notes, peak = v * P.g / Math.sqrt(list.length), end = t + Math.max(.05, d);
     const env = ctx.createGain(), stop = end + P.rel * 1.8 + .03;
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + P.a);
@@ -501,23 +582,27 @@ const MUSIC = (() => {
     else if (k === 'tamb') { noise('highpass', 6500, .8, .001, .028, .3); noise('highpass', 8200, .8, .001, .02, .2, .032); }      // a tambourine: the shake and its jingles
   }
   // the wiring for one piece: lead, chords, bass and drums each with their own level and place between left and right, a short echo for a little room
-  function rig(ctx, dest, solo) {
-    const bus = ctx.createGain(), g = {};
-    for (const [k, lvl, pan] of [['ld', .45, .2], ['cp', .3, -.24], ['bs', .42, 0], ['dr', .42, .1]]) {
+  function rig(ctx, dest, solo, room) {
+    const bus = ctx.createGain(), g = {}, saloon = room === 'saloon';      // saloon: a piano alone in a wooden room. The bass to the left, as the pianist hears it; no chorus; a short slap back from the wall
+    for (const [k, lvl, pan] of (saloon ? [['ld', .5, .24], ['cp', .34, -.08], ['bs', .46, -.3], ['dr', .42, .1]] : [['ld', .45, .2], ['cp', .3, -.24], ['bs', .42, 0], ['dr', .42, .1]])) {
       const gn = ctx.createGain(); gn.gain.value = solo && solo !== k ? 0 : lvl; let node = gn;
       if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gn.connect(p); node = p; }
       node.connect(bus); g[k] = gn;
     }
     const send = ctx.createGain(), dl = ctx.createDelay(.5), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
-    send.gain.value = .15; dl.delayTime.value = .19; fb.gain.value = .24; lp.type = 'lowpass'; lp.frequency.value = 2300;
-    g.ld.connect(send); g.cp.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
+    send.gain.value = saloon ? .2 : .15; dl.delayTime.value = saloon ? .095 : .19; fb.gain.value = saloon ? .16 : .24; lp.type = 'lowpass'; lp.frequency.value = saloon ? 3600 : 2300;
+    g.ld.connect(send); g.cp.connect(send); if (saloon) g.bs.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
     // a chorus, as the keyboards and sound modules of the eighties had it: lead and chords once more, a few milliseconds late and slowly swaying, on the other side
     const cd = ctx.createDelay(.06), lfo = ctx.createOscillator(), depth = ctx.createGain(), wet = ctx.createGain();
-    cd.delayTime.value = .016; lfo.frequency.value = .55; depth.gain.value = .003; wet.gain.value = solo === 'bs' || solo === 'dr' ? 0 : .3;
+    cd.delayTime.value = .016; lfo.frequency.value = .55; depth.gain.value = .003; wet.gain.value = saloon || solo === 'bs' || solo === 'dr' ? 0 : .3;
     lfo.connect(depth); depth.connect(cd.delayTime); g.ld.connect(cd); g.cp.connect(cd); cd.connect(wet);
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = -.5; wet.connect(p); p.connect(bus); } else wet.connect(bus);
     lfo.start();
-    bus.connect(dest);
+    if (saloon) {                                // the case of an upright: boxy in the low middle, a clang around 2.5 kHz, dull at the very top
+      const set = (type, hz, q, db) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; if (db) f.gain.value = db; return f; };
+      const chain = [set('highpass', 70, .7), set('peaking', 420, .9, 2.5), set('peaking', 2500, 1.1, 5), set('lowpass', 7500, .5)];
+      bus.connect(chain[0]); chain.forEach((f, i) => f.connect(chain[i + 1] || dest));
+    } else bus.connect(dest);
     const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate), ch = nb.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     const N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1), duty = .25;   // a pulse wave, a quarter on, three quarters off
@@ -543,12 +628,12 @@ const MUSIC = (() => {
   const level = v => v * v * 1.15;
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
-    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : STYLE_KEYS).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
+    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
     return bag.pop();
   }
   function begin(t0) {
-    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle());
-    run = { sg, rg: rig(AC, lim), t0, i: 0 }; count++; lastName = sg.name;
+    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle(), { piano: pref === 'auto' });
+    run = { sg, rg: rig(AC, lim, undefined, sg.room), t0, i: 0 }; count++; lastName = sg.name;
     if (old) setTimeout(() => drop(old.rg), Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
     if (listener) listener(info());
   }
@@ -582,13 +667,17 @@ const MUSIC = (() => {
     const old = run; if (old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => drop(old.rg), 500); }
     run = null; begin(AC.currentTime + .4); tick();
   }
-  function info() { return run ? { name: run.sg.name, key: run.sg.key, minor: run.sg.minor, bpm: run.sg.bpm } : null; }
-  /* For the tests: plays the first `seconds` of a piece into memory instead of the loudspeaker and measures it. */
-  async function offline(seed, style, seconds, solo) {
-    const sr = 22050, ctx = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), sg = compose(seed, style), l = limiter(ctx), o = ctx.createGain();
+  function info() { return run ? { name: run.sg.name, key: run.sg.key, minor: run.sg.minor, bpm: run.sg.bpm, solo: run.sg.solo } : null; }      // solo: the piano plays alone
+  /* For the tests: plays the first `seconds` of a piece into memory instead of the loudspeaker and measures it.
+     The notes are handed to the audio engine a third of a second before they sound, as tick() does it on the page. So the engine
+     holds only what is sounding, the test measures what the page does, and it is several times faster than with all notes at once. */
+  async function offline(seed, style, seconds, solo, opt) {
+    const sr = 22050, ctx = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), sg = compose(seed, style, opt), l = limiter(ctx), o = ctx.createGain();
     o.gain.value = level(1); l.connect(o); o.connect(ctx.destination);
-    const rg = rig(ctx, l, solo); let n = 0;
-    for (const e of sg.ev) { if (.1 + toSec(sg, e.t) > seconds - .05) break; fire(rg, sg, e, .1); n++; }
+    const rg = rig(ctx, l, solo, sg.room); let n = 0;
+    const feed = now => { while (n < sg.ev.length) { const at = .1 + toSec(sg, sg.ev[n].t); if (at > seconds - .05 || at >= now + .34) break; fire(rg, sg, sg.ev[n++], .1); } };
+    if (ctx.suspend) { feed(0); for (let k = 1; k * .25 < seconds; k++) { const at = Math.floor(k * .25 * sr / 128) * 128 / sr; ctx.suspend(at).then(() => { feed(at); ctx.resume(); }); } }
+    else feed(Infinity);                         // a browser that cannot pause such a rendering gets all notes at once
     const buf = await ctx.startRendering(), L = buf.getChannelData(0), Rr = buf.getChannelData(1);
     let peak = 0, sum = 0, bad = 0, quiet = 0; const win = sr, wins = [];
     for (let i = 0; i < L.length; i++) { const x = (L[i] + Rr[i]) / 2; if (!isFinite(x)) bad++; const a = Math.max(Math.abs(L[i]), Math.abs(Rr[i])); if (a > peak) peak = a; sum += x * x; }
@@ -596,13 +685,14 @@ const MUSIC = (() => {
     return { name: sg.name, events: n, peak, rms: Math.sqrt(sum / L.length), bad, quiet, wins, bpm: sg.bpm, left: Array.from(L.subarray(0, Math.min(L.length, sr * 12))), sr };
   }
   return {
-    STYLE_KEYS, GROUPS, GROUP_KEYS, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
     _draw() { return (lastName = nextStyle()); },      // for the tests: which style comes next, without playing it
     start, stop, skip, info, toggle() { if (on) stop(); else start(); return on; },
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (out && AC) out.gain.setTargetAtTime(level(vol), AC.currentTime, .04); },
-    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) ? s : 'auto'; bag = []; }
+    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'mix' ? s : 'auto'; bag = []; },
+    get pref() { return pref; }
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports.MUSIC = MUSIC;

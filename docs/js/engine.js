@@ -395,9 +395,11 @@ function omahaCan(kind, hole, dead) {
   if (kind === 8) { for (let s = 0; s < 4; s++) for (const w of straightWindows(false)) { let n = 0, d = 0; for (const r of w[1]) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n === 2 && d === 0) return true; } return false; }
   return false;
 }
+const byRankSuit = (a, b) => ((b >> 2) - (a >> 2)) || ((a & 3) - (b & 3));      // the highest rank first; within a rank spades, hearts, diamonds, clubs
 /* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
-   A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (single cards that
-   make it on the next card), eg (the picture is one example), royal (the only straight flush that can still come is the royal flush) }.
+   A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (how many single cards
+   make it on the next card), cards (those cards, highest rank first), eg (the picture is one example), royal (the only straight flush
+   that can still come is the royal flush) }.
    gone: kinds above the present one that can no longer come. */
 function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
@@ -405,7 +407,7 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
   const fk = finalKinds(variant, hole, board, dead, iters, rng, track);
   // Omaha before the flop: no hand of five exists yet. What you are sure of is a pair if two of your cards match (those two count, whatever comes), else nothing
   const cur = two && board.length < 3 ? (hole.some((c, i) => hole.some((d, j) => j > i && (c >> 2) === (d >> 2))) ? 1 : 0) : catId(variant, handScore(variant, hole, board));
-  const fit = new Array(9).fill(0), eg1 = [];
+  const fit = new Array(9).fill(0), eg1 = [], fits = [];
   if (toCome >= 1 && board.length >= 3) {
     const used = new Uint8Array(52);
     for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
@@ -414,7 +416,7 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
       if (used[c]) continue;
       nb[nb.length - 1] = c;
       const sc = handScore(variant, hole, nb), k = catId(variant, sc);
-      fit[k]++; if (!eg1[k] || sc > eg1[k].score) eg1[k] = { score: sc, add: [c] };
+      fit[k]++; (fits[k] = fits[k] || []).push(c); if (!eg1[k] || sc > eg1[k].score) eg1[k] = { score: sc, add: [c] };
     }
   }
   const rows = [], gone = [], K = new Uint8Array(52);
@@ -440,8 +442,8 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
     // (also before the flop, where the number is an estimate over all straight flushes) the row is a straight flush; a royal picture is then one example
     const top = kind === 8 && !!way && (two ? ((bestOf(way.pic) >> 16) & 15) === 12 : !!way.royal);
     const royal = top && fk.exact && fk.royal > 0 && fk.royal >= p - 1e-12;
-    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
-    if (way && way.miss === 1) row.fit = fit[kind];
+    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, cards: [], eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
+    if (way && way.miss === 1) { row.fit = fit[kind]; row.cards = (fits[kind] || []).slice().sort(byRankSuit); }
     if (now && way) row.miss = 0;
     rows.push(row);
   }
@@ -453,14 +455,14 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
 function drawBecome(cards, discardIdx, od) {
   const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length, drop = discardIdx.map(i => cards[i]);
   od = od || drawOdds(cards, discardIdx);
-  const fit = new Array(9).fill(0), by = {};
+  const fit = new Array(9).fill(0), by = {}, fits = [];
   if (k === 1) {
     const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
     const h = keep.concat([0]);
     for (let c = 51; c >= 0; c--) {
       if (used[c]) continue;
       h[h.length - 1] = c; const kind = evalCards(h) >> 20;
-      fit[kind]++; if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
+      fit[kind]++; (fits[kind] = fits[kind] || []).push(c); if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
     }
   }
   const rows = []; let cur = -1;
@@ -472,7 +474,7 @@ function drawBecome(cards, discardIdx, od) {
     if (!(p > 0) && (od.exact || (keep.length > 0 && !way && kind !== 7 && kind > 3))) continue;
     const now = p > 0 && cur < 0 && !!way && way.miss === 0;
     if (now) cur = kind;
-    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
+    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0, cards: way && way.miss === 1 ? (fits[kind] || []).slice().sort(byRankSuit) : [],
       eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
   }
   const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });

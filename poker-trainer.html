@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards shows what they can still become, with the helping cards marked in a picture of the deck. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules, glossary. Optional saloon music. German or English. Green felt table.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as a fan of cards, with the cards that fit. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -24,6 +24,8 @@
   --av0: #b08a2a; --av1: #8f2d3f; --av2: #2c5596; --av3: #bf5f1a; --av4: #4c5964; --av5: #a13b79; --av6: #1c7a76; --av7: #7d721f;
   --term-page: #b3261e; --term-felt: #ffa398; --term: var(--term-page);
   --out1: #1b7548; --out2: #2a5db0; --out3: #7a3fa8; --out4: #b8560f; --out-ink: #ffffff;
+  /* one colour for every kind of hand, from high card (0) to royal flush (9): the tiles of the bouquet, the rings in the picture of the deck */
+  --k0: #6b6557; --k1: #b05c0c; --k2: #6c7a10; --k3: #2c7a34; --k4: #0a7b74; --k5: #1a6ca6; --k6: #3f57c4; --k7: #7345b6; --k8: #a62870; --k9: #93650a;
   --glove: #f6f3ea; --glove-line: #a9a38f; --sleeve: #101a15;
   --bubble: #fffdf5; --bubble-ink: #1b1d20; --bubble-2: #6b6d63; --bubble-line: rgba(0, 0, 0, .13); --veil: rgba(6, 12, 9, .6);
   --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
@@ -35,6 +37,7 @@
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
     --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
     --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
     color-scheme: dark;
@@ -44,6 +47,7 @@
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
   --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
@@ -389,10 +393,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .hposs { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 2px 11px 2px 8px; border: 1px solid var(--plate-brass); border-radius: 99px;
   background: var(--plate-b); color: var(--plate-brass); font: 700 11px/1.45 var(--font-body); white-space: nowrap; box-shadow: 0 2px 7px var(--drop); cursor: pointer; transition: background-color .12s ease, color .12s ease; }
 .hposs .ic { width: 12px; height: 12px; }
+.hposs .s { display: none; }
 .hposs:hover, .dock .hand.can:hover .hposs { background: var(--plate-brass); color: var(--plate-ink); }
 /* while your cards are being picked, and in the panel: a round sign at the corner, out of the way of the marks on the cards */
 .hposs.corner { left: auto; right: -10px; top: -9px; bottom: auto; translate: none; width: 23px; height: 23px; padding: 0; justify-content: center; background: var(--plate-brass); color: var(--plate-ink); }
-.hposs.corner span, .play .hold.panel .hposs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hposs.corner span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .app.dealing .hposs { visibility: hidden; }
 .pick { border: 0; background: none; padding: 0; position: relative; border-radius: 8px; }
 .pick .card { transition: transform .12s ease; }
@@ -424,7 +429,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
 .play .hold.panel .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
 .play .hold.panel .dock .pick.on .card { transform: translateY(-7px); }
-.play .hold.panel .hposs { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; justify-content: center; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); box-shadow: 0 1px 3px var(--btn-shade); }
+/* in the panel the cards are small: the plate lies over their lower edge and says it in two words */
+.play .hold.panel .hposs { bottom: -3px; padding: 1px 9px 1px 7px; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); font-size: 11px; box-shadow: 0 1px 3px var(--btn-shade); }
+.play .hold.panel .hand.n2 .hposs .l, .play .hold.panel .hand.n3 .hposs .l { display: none; }
+.play .hold.panel .hand.n2 .hposs .s, .play .hold.panel .hand.n3 .hposs .s { display: inline; }
+.play .hold.panel .hposs.corner { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; }
 .play .hold.panel .hposs:hover, .play .hold.panel .dock .hand.can:hover .hposs { background: var(--brass-hi); color: var(--brass-ink); }
 .play .hold.panel .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
 .play .hold.panel .dock .me .av { display: none; }
@@ -536,7 +545,7 @@ input[type="range"] { width: 100%; accent-color: var(--brass); margin: 0; min-he
 .card.ghost .ix { top: 50%; transform: translateY(-50%); }
 .card.ghost .ix svg { margin-top: 0; }
 .bc-p .or { font-size: 11.5px; color: var(--muted); margin: 0 3px; }
-.bc-bar { position: absolute; left: 0; bottom: 3px; height: 3px; max-width: 100%; border-radius: 2px; background: var(--brass); opacity: .6; }
+.bc-bar { position: absolute; left: 0; bottom: 3px; height: 3px; max-width: 100%; border-radius: 2px; background: var(--kc, var(--brass)); opacity: .75; }
 .c-small { font-size: 12.5px; color: var(--muted); }
 .c-small .ct { font-size: 12px; }
 .c-off { margin: 0; color: var(--ink-2); }
@@ -617,28 +626,68 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .po-col.one { max-width: 640px; }
 .po-sec { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .po-sec p { margin: 0; }
-.po-bc, .po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.po-bc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; align-items: center; padding: 9px 0 9px; border-top: 1px dashed var(--line); }
-.po-rl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.po-rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
-.po-rh b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.15; }
-.po-rh span { font-size: 12.5px; color: var(--muted); }
-.po-bc li.now .po-rh span { color: var(--good); font-weight: 700; }
-.po-bc .bc-p .card { --w: 31px; }
-.po-rc { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
-.po-rc b { font-size: 19px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.po-rc span { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* the bar under a line of the table of chances */
 .po-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .po-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--brass-hi)); }
 .po-lad li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 10px; border-top: 1px dashed var(--line); color: var(--muted); }
 .po-lad li:first-child { border-top-color: transparent; }
 .po-lad li b { font-weight: 600; font-size: 14.5px; }
-.po-lad li.now { color: var(--ink); background: var(--surface-2); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
+.po-lad li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--kc, var(--muted)); opacity: .55; }
+.po-lad li.now::before { opacity: 1; width: 11px; height: 11px; }
+.po-lad li.now { --kn: color-mix(in srgb, var(--kc) 72%, var(--ink)); color: var(--ink); background: color-mix(in srgb, var(--kc) 13%, var(--surface)); box-shadow: inset 4px 0 0 var(--kc); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
 .po-lad li.now + li { border-top-color: transparent; }
-.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
+.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; color: var(--kn); }
 .po-lad li.now > span { color: var(--good); font-weight: 700; font-size: 12.5px; }
 .po-lad li.now .bc-p { flex-basis: 100%; }
 .po-lad .bc-p .card { --w: 34px; }
+/* the bouquet: every possible hand as a tile in its own colour, its cards held like a hand of cards */
+.kc0 { --kc: var(--k0); } .kc1 { --kc: var(--k1); } .kc2 { --kc: var(--k2); } .kc3 { --kc: var(--k3); } .kc4 { --kc: var(--k4); }
+.kc5 { --kc: var(--k5); } .kc6 { --kc: var(--k6); } .kc7 { --kc: var(--k7); } .kc8 { --kc: var(--k8); } .kc9 { --kc: var(--k9); }
+.bq-grid { list-style: none; margin: 3px 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 214px), 1fr)); gap: 0 10px; }
+.bq { --kn: color-mix(in srgb, var(--kc) 72%, var(--ink)); --kt: color-mix(in srgb, var(--kc) 10%, var(--surface)); position: relative; display: flex; flex-direction: column; min-width: 0; margin-bottom: 10px; padding: 9px 12px 12px; border-radius: 12px;
+  background: var(--kt); border: 1px solid color-mix(in srgb, var(--kc) 34%, var(--surface)); border-top: 4px solid var(--kc); }
+.bq.now { --kt: color-mix(in srgb, var(--kc) 18%, var(--surface)); border-color: var(--kc); box-shadow: 0 0 0 1px var(--kc); }
+.bq-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; align-content: start; gap: 1px 10px; }
+.bq-h b { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.15; color: var(--kn); }
+.bq-h em { justify-self: end; font-style: normal; font-weight: 700; font-size: 18px; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.bq-st, .bq-f { font-size: 12.5px; color: var(--ink-2); }
+.bq-st { font-weight: 600; }
+.bq.now .bq-st { font-weight: 700; color: var(--kn); }
+.bq.now .bq-st::before { content: "\2713\00a0"; }
+.bq-f { justify-self: end; max-width: 9.2em; text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums lining-nums; }      /* "seltener als 1 von 1.000" takes two lines and leaves the name its room */
+.bq-pic { position: relative; margin-top: 2px; }
+.bq-eg { position: absolute; left: 0; top: 3px; font-size: 11.5px; color: var(--muted); }
+.bq-fan { --fw: 46px; display: flex; justify-content: center; align-items: flex-end; padding: 13px 0 7px; }
+.bq-c { flex: none; margin-inline: calc(var(--fw) * -.14); rotate: var(--a); translate: 0 var(--y); transform-origin: 50% 100%; }
+.bq-c .card { --w: var(--fw); display: block; box-shadow: 0 1px 2px var(--btn-shade), 0 3px 8px var(--btn-shade); }
+.bq-c .card.mine { box-shadow: 0 0 0 2px var(--brass), 0 3px 8px var(--btn-shade); }
+.bq-c .card.sm .ix { right: 26%; }      /* the next card lies over the right edge: rank and suit stand in the part that shows */
+.bq-c .card.ghost { background: color-mix(in srgb, var(--kc) 7%, var(--surface)); border-color: var(--kc); color: var(--kn); }
+.bq-c .card.ghost.red { color: var(--bad); }
+.bq-c .card.ghost .ix { top: 8%; transform: none; }
+.bq-alt, .bq-fit { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 3px; font-size: 12.5px; color: var(--ink-2); }
+.bq-alt > span, .bq-fit > span { margin-right: 3px; }
+.bq-alt .card { --w: 24px; }
+.bq-alt .card.ghost { border-color: var(--kc); color: var(--kn); }
+.bq-alt .card.ghost.red { color: var(--bad); }
+.bq-fit .ct { margin: 0; font-size: 12.5px; }
+.bq-bar { display: block; height: 5px; margin-top: auto; border-radius: 99px; background: color-mix(in srgb, var(--kc) 16%, var(--surface)); overflow: hidden; }
+.bq > :nth-last-child(2) { margin-bottom: 8px; }
+/* a browser that cannot mix colours yet (before 2023) shows the tiles plain, with the colour of the kind on the upper edge, the bar and the missing cards */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .bq, .po-lad li.now { --kn: var(--ink); --kt: var(--surface-2); }
+  .bq { border-color: var(--line); border-top-color: var(--kc); }
+  .bq-c .card.ghost { background: var(--surface); }
+  .bq-bar, .po-lad li.now { background: var(--surface-2); }
+}
+/* the tiles of a row share their lines: the fans stand at one height, and so do the lists and the bars */
+@supports (grid-template-rows: subgrid) {
+  .bq { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; }
+  .bq-h { grid-row: 1; } .bq-pic { grid-row: 2; } .bq-alt { grid-row: 3; } .bq-fit { grid-row: 4; } .bq-bar { grid-row: 5; align-self: end; margin-top: 8px; }
+  .bq > :nth-last-child(2) { margin-bottom: 0; }
+}
+.bq-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--kc); }
 /* the whole deck, suit by suit: what helps is ringed and numbered, the rest is pale */
 .dkp { --dw: clamp(16px, calc((100vw - 98px) / 13), 28px); display: grid; grid-template-columns: repeat(13, var(--dw)); gap: 4px 3px; justify-content: start; padding: 3px 4px 4px 3px; }
 .dkp.short { grid-template-columns: repeat(9, var(--dw)); }
@@ -647,8 +696,7 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .dkp .dkp-gone::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 1.5px solid var(--card-ink); rotate: -32deg; }
 .dkp .dkp-mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
 .dkp .dkp-on { box-shadow: 0 0 0 2px var(--muted), 0 1px 2px var(--btn-shade); }
-.dkp .dkp-out, .dkp-key { --oc: var(--out1); }
-.dkp .g2, .dkp-key.g2 { --oc: var(--out2); } .dkp .g3, .dkp-key.g3 { --oc: var(--out3); } .dkp .g4, .dkp-key.g4 { --oc: var(--out4); }
+.dkp .dkp-out, .dkp-key { --oc: var(--kc, var(--out1)); }
 .dkp .dkp-out { box-shadow: 0 0 0 2.5px var(--oc), 0 2px 5px var(--btn-shade); }
 .dkp .dkp-out.side { box-shadow: none; outline: 2px dashed var(--oc); opacity: .8; }
 .dkp .dkp-out > i { position: absolute; right: -4px; bottom: -4px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/13px var(--font-body); text-align: center; }
@@ -671,7 +719,12 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .po-t .po-br td { padding: 0 0 5px; }
 .po-foot { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 860px) { .po-cols { grid-template-columns: minmax(0, 1fr); } .po-col.one { max-width: none; } }
-@media (max-width: 640px) { .po-top { --pw: 38px; } .po-top .scene { padding: 10px 12px; } .po-rh b, .po-rc b { font-size: 17.5px; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
+@media (max-width: 520px) { .bq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; margin-bottom: -6px; } .bq { margin-bottom: 8px; padding: 8px 9px 10px; } .bq-h b { font-size: 17.5px; } .bq-h em { font-size: 16px; } .bq-st, .bq-f, .bq-alt, .bq-fit { font-size: 12px; } .bq-fan { --fw: 32px; padding-top: 12px; } .bq-c { margin-inline: calc(var(--fw) * -.16); }
+  .bq-h { column-gap: 6px; } .bq-f { grid-area: 2 / 1 / 3 / -1; } .bq-st { grid-area: 3 / 1 / 4 / -1; }      /* narrow tiles: the words under the number, what is missing on a line of its own */ .bq-fit .ct { font-size: 12px; padding: 0 3px 0 4px; } }
+@media (max-width: 345px) { .bq-grid { grid-template-columns: minmax(0, 1fr); } .bq-fan { --fw: 42px; }
+  .po-t { font-size: 12.5px; } .po-t th, .po-t td { padding-right: 5px; } .po-t thead th { font-size: 10.5px; letter-spacing: .05em; } .po-t td b { font-size: 14px; } }      /* the narrowest phones: four columns with long English headings still fit */
+/* on a phone your two cards and the five places of the table share one row where they can: the bouquet below starts higher */
+@media (max-width: 640px) { .po-top { --pw: clamp(30px, calc((100vw - 124px) / 7.9), 38px); } .po-top .scene { padding: 10px 12px; gap: 10px 16px; } .po-top .scene .lab { font-size: 10.5px; letter-spacing: .07em; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -1337,7 +1390,7 @@ const WORDS = {
   fqRarer: P(s => `seltener als ${s}`, s => `less often than ${s}`),
 
   /* ---- the sheet "what is possible?", opened by a click on your cards ---- */
-  poTitle: P('Was ist möglich?', 'What is possible?'), poBtn: P('Was ist möglich?', "What's possible?"),
+  poTitle: P('Was ist möglich?', 'What is possible?'), poBtn: P('Was ist möglich?', "What's possible?"), poShort: P('Was geht?', 'Possible?'),
   poBtnTip: P('Zeigt groß, was aus deinen Karten noch werden kann und wie oft', 'Shows at full size what your cards can still become, and how often'),
   poCardsTip: P('Karten anklicken: Was ist möglich?', 'Click your cards: what is possible?'),
   poBig: P('Groß ansehen', 'Full view'),
@@ -1354,20 +1407,21 @@ const WORDS = {
   poKeep: P('Du behältst', 'You keep'), poDrop: P('Du tauschst', 'You swap'),
   poMid: P('In der Mitte', 'On the table'),
   poBecome: P('Das kann daraus werden', 'What it can become'),
-  poBecomeIntro: P('Die stärkste Hand steht oben. Rechts steht, wie oft du am Ende genau damit dastehst.', 'The strongest hand is at the top. On the right: how often you end up with exactly that.'),
+  poBecomeIntro: P('Jede Hand hat ihre Farbe, die stärkste steht vorn. Die Zahl sagt, wie oft du am Ende genau damit dastehst.', 'Every hand has its colour, the strongest comes first. The number says how often you end up with exactly that.'),
+  bqFits: P(n => (n === 1 ? 'Nur diese Karte passt:' : `Diese ${n} passen:`), n => (n === 1 ? 'Only this card fits:' : `These ${n} fit:`)),
   poLadder: P('Wo deine Hand steht', 'Where your hand stands'),
   poLadderIntro: P('Die Rangfolge von oben nach unten. Was über deiner Hand steht, schlägt dich. Was darunter steht, schlägst du.', 'The ranking from top to bottom. Whatever stands above your hand beats you. Whatever stands below it, you beat.'),
   poHere: P('das hast du', 'this is yours'),
   poHelp: P('Diese Karten helfen dir als Nächstes', 'The cards that help you next'),
   poHelpPre: P(pair => (pair ? 'Diese Karten machen am Flop einen Drilling' : 'Diese Karten geben dir am Flop ein Paar'), pair => (pair ? 'The cards that make three of a kind on the flop' : 'The cards that give you a pair on the flop')),
   poHelpDraw: P('Diese Karten verbessern dich beim Tausch', 'The cards that improve you in the draw'),
-  poHelpIntro: P('Das ganze Kartenspiel auf einen Blick. Farbig umrandet sind die Karten, die dir helfen. Blass sind alle, die nichts ändern.', 'The whole deck at a glance. The cards ringed in colour help you. The pale ones change nothing.'),
+  poHelpIntro: P('Das ganze Kartenspiel auf einen Blick. Umrandet sind die Karten, die dir helfen, in der Farbe der Hand, die sie machen. Blass sind alle, die nichts ändern.', 'The whole deck at a glance. The cards that help you are ringed in the colour of the hand they make. The pale ones change nothing.'),
   poHelpSum: P((o, u) => `<b>${o} von ${u}</b> Karten, die du nicht siehst, ${o === 1 ? 'hilft' : 'helfen'} dir.`, (o, u) => `<b>${o} of the ${u}</b> cards you cannot see ${o === 1 ? 'helps' : 'help'} you.`),
   poLg: { mine: P('deine Karten', 'your cards'), board: P('liegen in der Mitte', 'on the table'), dead: P('gehen weg', 'will go'), deadDone: P('abgeworfen', 'thrown away'), rest: P('blass: hilft nicht', 'pale: no help'),
     out: P((n, what) => `${n} × ${what}`, (n, what) => `${n} × ${what}`), side: P('nicht mitgezählt', 'not counted'), pairUp: P('Paar am Flop', 'a pair on the flop'), setUp: P('Drilling am Flop', 'three of a kind on the flop') },
   poGridAria: P((o, u) => `Kartenbild: ${o} von ${u} unbekannten Karten helfen.`, (o, u) => `Picture of the deck: ${o} of ${u} unknown cards help.`),
   poNum: P('So groß ist die Chance', 'How big the chance is'),
-  poNumNote: P('Gezählt sind hier nur Karten, die allein schon helfen. Wege, für die Turn und River beide passen müssen (Backdoor), zählt die Liste „Das kann daraus werden“ mit. Deshalb kann sie etwas höher liegen.', 'Only cards that help on their own are counted here. Ways that need both the turn and the river to fit (backdoor) are counted in the list “What it can become”. That is why it can come out a little higher.'),
+  poNumNote: P('Gezählt sind hier nur Karten, die allein schon helfen. Wege, für die Turn und River beide passen müssen (Backdoor), sind oben unter „Das kann daraus werden“ mitgezählt. Deshalb können die Zahlen dort etwas höher liegen.', 'Only cards that help on their own are counted here. Ways that need both the turn and the river to fit (backdoor) are counted above, under “What it can become”. That is why the numbers there can come out a little higher.'),
   poWin: P('Und gewinnst du damit?', 'And will you win with it?'),
   poFoot: P('„1 von 5“ heißt: In fünf solchen Lagen klappt es im Schnitt einmal. Die Prozentzahl sagt dasselbe, nur genauer.', '"1 in 5" means: out of five such spots it works out once on average. The percentage says the same thing, only more precisely.'),
 
@@ -1610,15 +1664,15 @@ const WORDS = {
   rsText: P('Alle bekommen wieder ihr Startgeld, deine Bilanz steht wieder auf null, und es wird neu gemischt. Spiel, Tisch und Einsätze bleiben, wie du sie eingestellt hast.', 'Everyone gets their starting money back, your balance returns to zero, and the deck is shuffled afresh. The game, the table and the stakes stay as you set them.'),
   rsGo: P('Neu anfangen', 'Start over'), rsNo: P('Weiterspielen', 'Keep playing'),
   suMusic: P('Musik', 'Music'), suOnOff: P(['Aus', 'An'], ['Off', 'On']), suVol: P('Lautstärke', 'Volume'), suStyle: P('Stil', 'Style'), suSkip: P('Nächstes Stück', 'Next piece'),
-  suStyles: { auto: P('Gemischt, immer wieder anders', 'Mixed, different every time'), west: P('Nur Western, vier Stile im Wechsel', 'Western only, four styles in turn'),
+  suStyles: { auto: P('Saloon-Klavier allein (Standard)', 'Saloon piano on its own (default)'), mix: P('Alles gemischt, mit Band', 'Everything mixed, with a band'), west: P('Nur Western, vier Stile im Wechsel', 'Western only, four styles in turn'),
     rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano (Honky-Tonk)', 'Saloon piano (honky-tonk)'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge, langsam', 'Slow lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Musette-Walzer', 'Musette waltz') },
   muStyle: { rag: P('Ragtime', 'Ragtime'), saloon: P('Saloon-Piano', 'Saloon piano'), gallop: P('Western-Galopp', 'Western gallop'), prairie: P('Cowboy-Walzer', 'Cowboy waltz'), swing: P('Swing', 'Swing'), lounge: P('Lounge', 'Lounge'), bossa: P('Bossa nova', 'Bossa nova'), tango: P('Tango', 'Tango'), boogie: P('Boogie-Woogie', 'Boogie-woogie'), waltz: P('Walzer', 'Waltz') },
   muKeys: P(['C', 'Des', 'D', 'Es', 'E', 'F', 'Fis', 'G', 'As', 'A', 'B', 'H'], ['C', 'D flat', 'D', 'E flat', 'E', 'F', 'F sharp', 'G', 'A flat', 'A', 'B flat', 'B']),
   muKey: P((k, minor) => (minor ? k.toLowerCase() + '-Moll' : k + '-Dur'), (k, minor) => k + (minor ? ' minor' : ' major')),
-  muNow: P((st, key, bpm) => `Läuft gerade: ${st} in ${key}, Tempo ${bpm}.`, (st, key, bpm) => `Now playing: ${st} in ${key}, tempo ${bpm}.`),
+  muNow: P((st, key, bpm, alone) => `Läuft gerade: ${st} in ${key}, Tempo ${bpm}${alone ? ', Klavier allein' : ''}.`, (st, key, bpm, alone) => `Now playing: ${st} in ${key}, tempo ${bpm}${alone ? ', piano alone' : ''}.`),
   muOff: P('Die Musik ist aus.', 'The music is off.'), muNone: P('Dieser Browser kann hier keinen Ton erzeugen.', 'This browser cannot make sound here.'),
-  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser: Kleine Synthesizer im Klang der Computerspiele um 1988 spielen Stücke, die jedes Mal neu geschrieben werden: Saloon-Piano und Ragtime auf einem verstimmten Klavier, Western-Galopp, Cowboy-Walzer mit Mundharmonika, dazu Swing, Lounge, Bossa nova, Tango, Boogie-Woogie und Musette-Walzer. Es gibt keine Aufnahme und keine bekannte Melodie.',
-    'Off to begin with. The music is made in the browser: small synthesizers with the sound of computer games around 1988 play pieces that are written afresh every time: saloon piano and ragtime on an out-of-tune piano, a Western gallop, a cowboy waltz with harmonica, and swing, lounge, bossa nova, tango, boogie-woogie and a musette waltz. There is no recording and no known tune.'),
+  suMusicNote: P('Zuerst aus. Die Musik entsteht im Browser, jedes Stück wird neu geschrieben; es gibt keine Aufnahme und keine bekannte Melodie. Im Standard spielt ein Saloon-Klavier allein: verstimmt und mit harten Hämmern. Die linke Hand springt zwischen Bass und Akkord, die rechte klimpert in Oktaven, mit Vorschlägen, Trillern und Tremolo. Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Wer eine Band möchte, wählt „Alles gemischt“ oder einen einzelnen Stil: Dann spielen Banjo, Mundharmonika, Bläser und Schlagzeug mit, im Klang der Computerspiele um 1988.',
+    'Off to begin with. The music is made in the browser, and every piece is written afresh; there is no recording and no known tune. By default a saloon piano plays on its own, out of tune and with hard hammers. The left hand jumps between bass and chord, the right hand tinkles in octaves, with grace notes, trills and tremolo. Ragtime, boogie-woogie and a cowboy waltz come on the same piano. If you would like a band, choose “Everything mixed” or a single style: then banjo, harmonica, brass and drums join in, with the sound of computer games around 1988.'),
 
   /* ---- setup ---- */
   suLang: P('Sprache · Language', 'Language · Sprache'), suBanter: P('Sprüche der Gegner', 'Table talk'), suBanters: P(['Aus', 'Manchmal', 'Oft'], ['Off', 'Sometimes', 'Often']),
@@ -1637,8 +1691,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Neu: Klick auf deine Karten, dann siehst du groß, was daraus noch werden kann und wie oft. Jede Chance steht jetzt auch in Worten da, zum Beispiel „1 von 5“. Bei deinen Karten stehen wie bisher die Faustregel, die exakte Chance und darunter kurz, warum. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die ganze Lage, „Zurück“ nimmt jeden Schritt zurück. Musik und die Sprüche der Gegner sind aus, bis du sie oben einschaltest.',
-    'New: click your cards to see at full size what they can still become, and how often. Every chance is now given in words as well, for example “1 in 5”. With your cards you see, as before, the rule of thumb, the exact chance and, below them, briefly why. Terms underlined in red can be tapped. “Pause” explains the whole situation, “Back” takes back any step. Music and the opponents’ remarks stay off until you switch them on at the top.'),
+  hint: P('Neu: Ein Klick auf deine Karten zeigt jetzt einen bunten Strauß. Jede Hand, die noch möglich ist, hat ihre Farbe und ist als Karten gezeichnet: was schon liegt, was noch fehlt und welche Karten genau passen. Die Musik ist jetzt ein Saloon-Klavier, verstimmt und klimperig. Sie und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Bei deinen Karten stehen die Faustregel, die exakte Chance und kurz, warum. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
+    'New: a click on your cards now shows a colourful bouquet. Every hand that is still possible has its own colour and is drawn as cards: what is there already, what is still missing, and exactly which cards fit. The music is now a saloon piano, out of tune and tinkling. It and the opponents’ remarks stay off until you switch them on at the top. Your cards come with the rule of thumb, the exact chance and briefly why. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -2771,9 +2825,11 @@ function omahaCan(kind, hole, dead) {
   if (kind === 8) { for (let s = 0; s < 4; s++) for (const w of straightWindows(false)) { let n = 0, d = 0; for (const r of w[1]) { n += mine[r * 4 + s]; d += off[r * 4 + s]; } if (n === 2 && d === 0) return true; } return false; }
   return false;
 }
+const byRankSuit = (a, b) => ((b >> 2) - (a >> 2)) || ((a & 3) - (b & 3));      // the highest rank first; within a rank spades, hearts, diamonds, clubs
 /* All of it together, strongest kind first: { toCome, exact, n, cur, rows, gone }.
-   A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (single cards that
-   make it on the next card), eg (the picture is one example), royal (the only straight flush that can still come is the royal flush) }.
+   A row: { kind, p (how often you end with exactly this), now (you hold it already), miss, pic, alts, fit (how many single cards
+   make it on the next card), cards (those cards, highest rank first), eg (the picture is one example), royal (the only straight flush
+   that can still come is the royal flush) }.
    gone: kinds above the present one that can no longer come. */
 function becomeInfo(variant, hole, board, dead, iters, rng) {
   const V = rulesOf(variant), short = V.deck === 36, two = V.use === 'two', toCome = Math.max(0, 5 - board.length);
@@ -2781,7 +2837,7 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
   const fk = finalKinds(variant, hole, board, dead, iters, rng, track);
   // Omaha before the flop: no hand of five exists yet. What you are sure of is a pair if two of your cards match (those two count, whatever comes), else nothing
   const cur = two && board.length < 3 ? (hole.some((c, i) => hole.some((d, j) => j > i && (c >> 2) === (d >> 2))) ? 1 : 0) : catId(variant, handScore(variant, hole, board));
-  const fit = new Array(9).fill(0), eg1 = [];
+  const fit = new Array(9).fill(0), eg1 = [], fits = [];
   if (toCome >= 1 && board.length >= 3) {
     const used = new Uint8Array(52);
     for (const c of hole) used[c] = 1; for (const c of board) used[c] = 1; if (dead) for (const c of dead) used[c] = 1;
@@ -2790,7 +2846,7 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
       if (used[c]) continue;
       nb[nb.length - 1] = c;
       const sc = handScore(variant, hole, nb), k = catId(variant, sc);
-      fit[k]++; if (!eg1[k] || sc > eg1[k].score) eg1[k] = { score: sc, add: [c] };
+      fit[k]++; (fits[k] = fits[k] || []).push(c); if (!eg1[k] || sc > eg1[k].score) eg1[k] = { score: sc, add: [c] };
     }
   }
   const rows = [], gone = [], K = new Uint8Array(52);
@@ -2816,8 +2872,8 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
     // (also before the flop, where the number is an estimate over all straight flushes) the row is a straight flush; a royal picture is then one example
     const top = kind === 8 && !!way && (two ? ((bestOf(way.pic) >> 16) & 15) === 12 : !!way.royal);
     const royal = top && fk.exact && fk.royal > 0 && fk.royal >= p - 1e-12;
-    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
-    if (way && way.miss === 1) row.fit = fit[kind];
+    const row = { kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: 0, cards: [], eg: eg || !!(way && way.eg) || (top && !royal && way.miss > 0 && !way.alts.length), royal };
+    if (way && way.miss === 1) { row.fit = fit[kind]; row.cards = (fits[kind] || []).slice().sort(byRankSuit); }
     if (now && way) row.miss = 0;
     rows.push(row);
   }
@@ -2829,14 +2885,14 @@ function becomeInfo(variant, hole, board, dead, iters, rng) {
 function drawBecome(cards, discardIdx, od) {
   const keep = cards.filter((c, k) => !discardIdx.includes(k)), k = discardIdx.length, drop = discardIdx.map(i => cards[i]);
   od = od || drawOdds(cards, discardIdx);
-  const fit = new Array(9).fill(0), by = {};
+  const fit = new Array(9).fill(0), by = {}, fits = [];
   if (k === 1) {
     const used = new Uint8Array(52); for (const c of cards) used[c] = 1;
     const h = keep.concat([0]);
     for (let c = 51; c >= 0; c--) {
       if (used[c]) continue;
       h[h.length - 1] = c; const kind = evalCards(h) >> 20;
-      fit[kind]++; if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
+      fit[kind]++; (fits[kind] = fits[kind] || []).push(c); if (kind > od.cur) (by[kind] = by[kind] || []).push(c);
     }
   }
   const rows = []; let cur = -1;
@@ -2848,7 +2904,7 @@ function drawBecome(cards, discardIdx, od) {
     if (!(p > 0) && (od.exact || (keep.length > 0 && !way && kind !== 7 && kind > 3))) continue;
     const now = p > 0 && cur < 0 && !!way && way.miss === 0;
     if (now) cur = kind;
-    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0,
+    rows.push({ kind, p, now, miss: way ? way.miss : -1, pic: way ? way.pic : null, alts: way ? way.alts : [], fit: way && way.miss === 1 ? fit[kind] : 0, cards: way && way.miss === 1 ? (fits[kind] || []).slice().sort(byRankSuit) : [],
       eg: !!way && way.miss > 0 && (way.eg || k >= 2), royal: kind === 8 && !!(way && way.royal) && od.exact && od.royal > 0 && od.royal >= p - 1e-12 });      // as in becomeInfo
   }
   const help = []; for (let kind = 8; kind >= 1; kind--) if (by[kind]) help.push({ cat: kind, cards: by[kind] });
@@ -3513,12 +3569,14 @@ if (typeof module !== 'undefined' && module.exports) {
     rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome };
 }
 /* =====================================================================
-   MUSIC: background music in the manner of a late-eighties computer game.
+   MUSIC: background music. The standard programme is a saloon piano on its own, out of tune and with hard hammers;
+   on request a small band joins in, in the manner of a late-eighties computer game.
    Nothing is recorded and no existing tune is used. COMPOSE writes a new piece every time (pure functions, so the
    notes can be checked without a browser): ragtime, a saloon piano, a Western gallop, a cowboy waltz, swing, slow
    lounge, bossa nova, tango, boogie-woogie or a musette waltz, in a random key and tempo, with a tune built from a
-   few short motifs. PLAY turns the notes into sound with small synthesizers made of Web Audio oscillators
-   (two-operator FM, pulse, triangle) and noise for the drums. Silent until the listener switches it on.
+   few short motifs. PLAY turns the notes into sound with Web Audio oscillators: the pianos as struck strings (two or
+   three to a key, each with its overtones and its own dying away, and a hammer), the band with small synthesizers
+   (two-operator FM, pulse, triangle), and noise for the drums. Silent until the listener switches it on.
    Time is counted in steps of an eighth note: a bar has 8 steps, a waltz bar 6; quicker notes lie on half steps.
    Pitches are MIDI numbers (60 = middle C).
    ===================================================================== */
@@ -3585,8 +3643,8 @@ const MUSIC = (() => {
       B: ['IV | IV | I | I | V7 | V7 | I | I7 | IV | IV | I | VI7 | II7 | V7 | I | I',
         'V7 | V7 | I | I | V7 | V7 | I | I7 | IV | #ivo7 | I | VI7 | II7 | V7 | I | V7'] }],
       cells: ['x-x-x-x-', 'x---x-x-', 'x-xxx-x-', 'xx-xx-x-', 'x-x-xx-x', 'x--xx-x-', '.xxxx-x-', 'x-xx-xx-', 'x---x---', 'xx-x-x-x'], cad: ['x-x-x---', 'x---x---', 'x-------'],
-      leads: ['honky'], leads2: ['honky', 'honky', 'honky', 'banjo'], comps: ['honky'], basses: ['tuba', 'cbass'], bass: ['stride'], comp: [''], drums: 'rag', range: [67, 86],
-      solo: .65, soloBass: 'honky', orn: [.22, .85], hiB: 1 },
+      leads: ['honky'], leads2: ['honky'], comps: ['honky'], basses: ['honky'], bass: ['stride'], comp: [''], drums: 'rag', range: [67, 86],
+      solo: 1, soloBass: 'honky', orn: [.22, .85], hiB: 1 },
     gallop: { bpb: 4, bpm: [124, 148], swing: [.5, .5], end: 'I', forms: ['AABA', 'ABA', 'ABA'], intro: 'I | I | I | I', leap: 1,
       modes: [{ A: ['I | I | IV | I | I | I | V7 | V7 | I | I | IV | I | I | V7 | I | I', 'I | I | I | I | IV | IV | I | I | V7 | V7 | I | vi | IV | V7 | I | I'],
         B: ['IV | IV | I | I | V7 | V7 | I | I | IV | IV | I | vi | II7 | II7 | V7 | V7', 'vi | vi | IV | IV | I | I | V7 | V7 | vi | vi | IV | IV | I | V7 | I | V7'] },
@@ -3642,16 +3700,18 @@ const MUSIC = (() => {
   const STYLE_KEYS = Object.keys(STYLES);
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
+  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
 
   /* ---------- writing a piece ---------- */
-  function compose(seed, want) {
+  function compose(seed, want, opt) {              // opt.piano: for the saloon piano alone, whatever the style
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
     const name = STYLE_KEYS.includes(want) ? want : pick(STYLE_KEYS), S = STYLES[name], mode = pick(S.modes), minor = !!mode.minor;
     const key = ri(0, 11), bpm = ri(S.bpm[0], S.bpm[1]), SB = S.bpb * 2, stepSec = 30 / bpm, swing = S.swing[0] + R() * (S.swing[1] - S.swing[0]);
     const P = { lead: pick(S.leads), comp: pick(S.comps), bass: pick(S.basses) };
     P.lead2 = S.leads2 ? pick(S.leads2) : pick(S.leads.filter(x => x !== P.lead));      // who plays the second strain; with leads2 it may be the same instrument again
-    const light = !!S.solo && R() < S.solo;      // for the piano alone: no drums, and the bass is the pianist's left hand
-    if (light && S.soloBass) P.bass = S.soloBass;
+    const alone = !!(opt && opt.piano);
+    const light = alone || (!!S.solo && R() < S.solo);      // for the piano alone: no drums, and the bass is the pianist's left hand
+    if (light) P.lead = P.lead2 = P.comp = P.bass = 'honky';      // alone means alone: no clarinet takes the second strain
     const bassPat = pick(S.bass), compPat = S.compBy ? S.compBy[P.comp] : pick(S.comp), boogieRun = pick([[0, 4, 7, 9, 10, 9, 7, 4], [0, 7, 9, 7, 10, 7, 9, 7], [0, 4, 7, 4, 9, 4, 7, 4]]);
     const tonic = chord(minor ? (name === 'lounge' || name === 'bossa' ? 'i7' : 'i') : S.end, key), dom = chord(minor ? 'V7b9' : 'V7', key);
     const lo = S.range[0], hi = P.lead === 'whistle' || P.lead2 === 'whistle' ? Math.min(S.range[1], 77) : S.range[1];      // whistling sounds an octave higher than written: the tune then stays lower, so that it does not get shrill
@@ -3678,7 +3738,7 @@ const MUSIC = (() => {
       if (p === 'whistle' && g === 'ld' && typeof n === 'number') n += 12;
       ev.push(o ? { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p, o } : { t, d, n, v: Math.max(.05, Math.min(1, v)), g, p });
     };
-    const hit = (k, t, v) => ev.push({ t, d: 0, n: k, v, g: 'dr', p: '' });
+    const hit = (k, t, v) => { if (!light) ev.push({ t, d: 0, n: k, v, g: 'dr', p: '' }); };
     function voic(ch) {                          // a chord for the middle of the keyboard, three or four notes close together
       const t = Q[ch.q].t;
       const pcs = !S.jazz ? t : [t[1], t[3] === undefined ? t[2] : t[3], ch.q === '7b9' ? 1 : ['7', 'M7', '6', 'm7'].includes(ch.q) ? 2 : t[2]];
@@ -3691,7 +3751,7 @@ const MUSIC = (() => {
         const c0 = at(B, 0), c1 = at(B, 4), r0 = near(c0.pc, 43, 36, 50), t0 = b * SB;
         const second = c1 !== c0 ? near(c1.pc, 43, 36, 50) : near(c0.pc + Q[c0.q].t[2], r0 - 5, 36, 50);
         bassNote(t0, 1.7, r0, .9); bassNote(t0 + 4, 1.7, second, .8);
-        push('cp', P.comp, t0 + 2, 1.2, voic(c0), .62); push('cp', P.comp, t0 + 6, 1.2, voic(c1), .58);
+        push('cp', P.comp, t0 + 2, light ? .9 : 1.2, voic(c0), .62); push('cp', P.comp, t0 + 6, light ? .9 : 1.2, voic(c1), .58);      // alone, the chords are struck short: it bounces
         if (nx && R() < (name === 'saloon' ? .32 : .2)) { const tg = near(nx.pc, second, 36, 50), dir = tg >= second ? -1 : 1; bassNote(t0 + 6, .95, tg + 2 * dir, .7); bassNote(t0 + 7, .95, tg + dir, .74); }
       },
       gallopB(b, B, nx) {                        // the riding figure: a firm step on every beat, root and fifth in turn (banjo, guitar and hooves add the two quick notes before the next beat)
@@ -3772,7 +3832,7 @@ const MUSIC = (() => {
         for (let k = 0; k < 16; k++) { const v = voic(at(B, k / 2)); push('cp', P.comp, b * SB + k / 2, .5, v[[0, 2, 1, 2][k % 4] % v.length], k % 4 === 0 ? .52 : k % 4 === 1 ? .28 : .42); }
       }
     };
-    const introRun = ri(0, 2);
+    const introRun = alone ? ri(1, 2) : ri(0, 2);
     const DRUMS = {
       rag(t0) { if (light) return; hit('kick', t0, .4); hit('brush', t0 + 2, .5); hit('kick', t0 + 4, .34); hit('brush', t0 + 6, .5); },
       swing(t0, B) {
@@ -3849,12 +3909,28 @@ const MUSIC = (() => {
             const n = L.n[i], t = b * SB + st, d = sustained ? Math.max(.6, du - .14) : name === 'tango' && du === 1 ? .62 : du;
             const v = o.vel * (st === 0 ? 1 : st % 2 === 0 ? .93 : .85), pn = n + 12 * (o.up || 0);      // three fixed loudnesses, as a sequencer plays them
             if (o.grace && !last && du <= 2 && st % 2 === 0 && R() < o.grace) push('ld', patch, t - .25, .25, pn - 1, v * .6, 1);      // a crushed note: the key a semitone below, struck just before
-            if (o.trem && du >= 3 && at(B, st + du - .5) === ch && R() < o.trem) {      // a long note becomes a tremolo between the octaves of the two hands, the way a saloon pianist holds it (not across a change of chord: a held note may stay, a struck one would clash)
-              for (let k = 0, K = du * 2 - 1; k < K; k++) push('ld', patch, t + k * .5, k === K - 1 ? 1 : .5, k % 2 ? pn - 12 : pn, v * (k === 0 ? 1 : k % 2 ? .6 : .76));
+            else if (o.roll && du >= 2 && st >= 2 && st % 2 === 0 && at(B, st - 1) === ch && R() < o.roll) {      // a rolled chord: the notes of the chord below the tune, one after the other, quickly up into it
+              const below = []; for (let x = i - 1; x >= 0 && below.length < 3 && n - L.n[x] <= 12; x--) if (L.strong[x]) below.unshift(L.n[x]);
+              if (below.length >= 2) below.forEach((m, k) => push('ld', patch, t - (below.length - k) * .25, .25, m, v * (.5 + .08 * k), 2));
+            }
+            if (o.trem && du >= 3 && at(B, st + du - .5) === ch && R() < o.trem) {      // a long note becomes a tremolo between two octaves, the way a saloon pianist holds it (not across a change of chord: a held note may stay, a struck one would clash)
+              const other = o.klimp ? pn + 12 : pn - 12;      // alone: the tune and the key an octave above; with a band: the two hands
+              for (let k = 0, K = du * 2 - 1; k < K; k++) push('ld', patch, t + k * .5, k === K - 1 ? 1 : .5, k % 2 ? other : pn, v * (k === 0 ? 1 : k % 2 ? .6 : .76));
+            } else if (o.trill && du >= 4 && L.n[i + 1] !== undefined && L.n[i + 1] - n <= 2 && at(B, st + 1.5) === ch && R() < o.trill) {      // a trill with the note above, then the note is held
+              for (let k = 0; k < 4; k++) push('ld', patch, t + k * .5, .5, k % 2 ? L.n[i + 1] : pn, v * (k ? .7 : 1));
+              push('ld', patch, t + 2, d - 2, pn, v * .8); push('ld', patch, t + 2, d - 2, pn + 12, v * .4);
             } else {
-              push('ld', patch, t, d, pn, v);
-              if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, pn - 12, v * .5);
+              push('ld', patch, t, d, pn, v * (o.klimp && o.top ? .62 : 1));
+              if (o.klimp) push('ld', patch, t, d, pn + 12, v * (o.top ? 1 : .46));      // the right hand in octaves: the tune and the key an octave above, which glitters; in the second strain the upper one leads
+              else if (o.oct && (du >= 2 || st % 2 === 0)) push('ld', patch, t, d, pn - 12, v * .5);
               if (o.harm && du >= 3) { let x = i - 1; while (x > 0 && (!L.strong[x] || n - L.n[x] < 3)) x--; if (L.strong[x] && n - L.n[x] <= 9) push('ld', patch, t, d, L.n[x], v * .5); }
+              if (o.fill && last && du >= 3 && R() < o.fill) {      // the phrase is over and the hand is free: a little run up the chord, high on the keyboard
+                const tones = []; for (let m = n + 13; m <= Math.min(hi + 12, n + 29); m++) if (Q[ch.q].t.includes((((m - ch.pc) % 12) + 12) % 12)) tones.push(m);
+                for (let k = 0, K = Math.min(tones.length, 5, Math.floor((du - 1) * 2)); k < K; k++) {
+                  if (at(B, st + 1 + k * .5) !== ch) break;
+                  push('ld', patch, t + 1 + k * .5, k === K - 1 ? 1 : .5, tones[k], v * (.5 + .07 * k));
+                }
+              }
             }
             prev = n;
           });
@@ -3878,7 +3954,8 @@ const MUSIC = (() => {
           hit('block', t0, .6); hit('blockLo', t0 + 1, .4); hit('blockLo', t0 + 1.5, .46); hit('block', t0 + 2, .66); hit('kick', t0 + 2, .5); hit('tamb', t0 + 2, .5);
         } else if (name === 'rag' || name === 'boogie' || name === 'saloon') {   // a short tag: home, dominant, home
           push('cp', P.comp, t0, .9, v, .7); bassNote(t0, .9, r, .86); push('cp', P.comp, t0 + 2, .9, voic(dom), .7); bassNote(t0 + 2, .9, near(dom.pc, r, 36, 50), .82);
-          push('cp', P.comp, t0 + 4, 3, v, .82); bassNote(t0 + 4, 3, r, .92); push('ld', P.lead, t0 + 4, 3, top, .85); if (!light) hit('kick', t0 + 4, .6);
+          push('cp', P.comp, t0 + 4, 3, v, .82); bassNote(t0 + 4, 3, r, .92); push('ld', P.lead, t0 + 4, 3, top, .85); hit('kick', t0 + 4, .6);
+          if (light) push('ld', P.lead, t0 + 6, 1.5, Math.min(hi + 12, top + 12), .55);      // and one bright note far up to finish
         } else {
           push('cp', P.comp, t0, SB - 1.5, v, .6); bassNote(t0, SB - 1.5, r, .86); push('ld', P.lead, t0, SB - 1.5, top, .76);
           v.forEach((n, i) => push('ld', P.lead2, t0 + 1 + i, 2.2, n + 12, .42)); if (name !== 'prairie') hit('ride', t0, .5); hit('kick', t0, name === 'prairie' ? .26 : .4);
@@ -3906,13 +3983,14 @@ const MUSIC = (() => {
         const solo = rep >= 3 || (name === 'boogie' && rep >= 2), id = solo ? B.name + B.sec : B.name;
         if (!tunes[id]) tunes[id] = makeTune(B.len, B.name === 'B' ? 3 : solo ? 2 : 0);
         const patch = B.name === 'B' || (rep === 2 && R() < .6) ? P.lead2 : P.lead;
-        const pno = PIANOS.includes(patch), orn = pno && S.orn ? S.orn : [0, 0];
-        playTune(tunes[id], b, patch, { vel: .8, oct: pno && name !== 'boogie', harm: !first && R() < .6, up: S.hiB && B.name === 'B' && pno ? 1 : 0, grace: orn[0], trem: orn[1] });
+        const pno = PIANOS.includes(patch), orn = pno && (S.orn || alone) ? (S.orn || [.12, .5]) : [0, 0], klimp = light && pno;      // klimp: the piano is alone, and its right hand has more to do
+        playTune(tunes[id], b, patch, { vel: .8, oct: pno && name !== 'boogie', harm: !first && R() < .6, up: !klimp && S.hiB && B.name === 'B' ? 1 : 0, grace: orn[0], trem: orn[1],
+          klimp, top: klimp && (B.name === 'B' || (rep >= 2 && R() < .4)), roll: klimp ? (S.bpb === 3 ? .3 : .24) : 0, trill: klimp ? .4 : 0, fill: klimp ? .8 : 0 });
       }
     }
     ev.sort((x, y) => x.t - y.t);
     const steps = bars.length * SB;
-    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, solo: light, ev, seed,
+    return { name, key, minor, bpm, bpb: S.bpb, SB, stepSec, swing, lag: (swing - .5) * 2 * stepSec, steps, dur: steps * stepSec + 1.1, bars: bars.length, intro: bars.findIndex(B => B.sec >= 0), form: form.join(''), patches: P, solo: light, alone, room: light && PIANOS.includes(P.lead) ? 'saloon' : '', ev, seed,
       grid: bars.map(B => B.ch.map(c => ({ pc: c.pc, q: c.q, t: Q[c.q].t, w: Q[c.q].w }))) };
   }
   // where a step lies in time: an eighth note is stepSec long, and in swing the off-beat one comes late
@@ -3929,12 +4007,12 @@ const MUSIC = (() => {
      vib: [times a second, cents, seconds before it sets in]. hold: the sound lasts as long as the note is held. g: loudness.
      fall: a held note goes on dying away, as a piano string does (seconds). wild: every key is out of tune by its own amount,
      as on a saloon piano nobody has tuned for years. scoop: [cents, seconds]: the note is reached from below, as on a
-     harmonica. more: further sounds struck together with this one (the hammer of the tack piano, the tine of the e-piano). */
+     harmonica. more: further sounds struck together with this one (the tine of the e-piano). pf: a piano, see below. */
   const PATCH = {
     epiano: { w: 'sine', fm: [1, 2.2, .35, .14], a: .004, dec: .7, sus: .22, rel: .16, g: .42, more: [{ w: 'sine', fm: [14, .9, 0, .05], a: .001, dec: .16, sus: 0, rel: .06, g: .1 }] },      // with the bell-like tine of the FM pianos of the eighties
-    piano: { w: 'sine', fm: [1, 2.1, .3, .09], a: .002, dec: .34, sus: .07, rel: .09, g: .4, twin: 10 },
-    grand: { w: 'sine', fm: [1, 1.9, .28, .11], a: .002, dec: .5, sus: .22, fall: 1.3, rel: .12, g: .46, twin: 5, twinG: .5 },      // for slow pieces: it rings on
-    honky: { w: 'sine', fm: [1, 3.3, .5, .07], a: .002, dec: .36, sus: .09, fall: .9, rel: .09, g: .4, twin: 22, twinG: .62, wild: 1, more: [{ w: 'sine', fm: [7, 2, 0, .014], a: .001, dec: .05, sus: 0, rel: .03, g: .17 }] },      // the saloon piano: two strings to a key, out of tune with each other, and a hard hammer
+    piano: { pf: { apart: 4, sour: 0, three: 0, bright: .5, ring: 1.1, zing: .2, hold: .45, drop: .07, rel: .045, knock: .5, stretch: [3, 6, 10] }, g: .35 },
+    grand: { pf: { apart: 3, sour: 0, three: 0, bright: .4, ring: 3.4, zing: .3, hold: .8, drop: .1, rel: .07, knock: .35, stretch: [3, 6, 10] }, g: .28 },      // for slow pieces: it rings on
+    honky: { pf: { apart: 24, sour: 6, three: 1, bright: 1, ring: 1.15, zing: .2, hold: .5, drop: .06, rel: .04, knock: 1, tack: 2.2, stretch: [6, 12, 18] }, g: .21 },      // the saloon piano: of the three strings of a key one has drifted far away and one a little, every key is off by its own amount, and the hammers are hard
     banjo: { w: 'sine', fm: [3, 2.4, .25, .03], a: .001, dec: .22, sus: 0, rel: .06, g: .44 },
     harmonica: { w: 'pulse', lp: 2500, a: .035, dec: .2, sus: .86, rel: .09, g: .4, twin: 7, twinG: .45, vib: [5.6, 13, .26], scoop: [-45, .08], hold: 1 },
     whistle: { w: 'sine', fm: [1, .14, .14, 1], a: .045, dec: .2, sus: .94, rel: .1, g: .27, vib: [5.8, 15, .22], scoop: [-35, .07], hold: 1 },
@@ -3952,7 +4030,66 @@ const MUSIC = (() => {
     cbass: { w: 'triangle', a: .004, dec: .3, sus: .85, rel: .04, g: .48, hold: 1 }
   };
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  /* ---------- the piano ----------
+     A struck string is not one sound that fades. The hammer knocks; the high overtones flash up and are gone within a fraction of a
+     second; the low ones stay and die slowly, the sooner the higher the key. Every key has two or three strings. On a piano that is
+     looked after they agree. On a saloon piano they have drifted apart, each key by its own amount, and that jangle is its sound.
+     pf: apart: cents between the strings of a key. sour: how far a whole key may be off. three: three strings from the middle of the
+     keyboard up. bright: how much the high overtones add at the stroke. ring, zing: seconds the low and the high overtones last at
+     the low end of the keyboard. hold, drop: the level the sound falls to right after the stroke, and how fast. rel: the damper.
+     knock: the hammer. tack: the tick of a hammer that has gone hard with the years. stretch: cents by which the high overtones lie above the pure ones (a stiff string), for the low, the middle
+     and the high part of the keyboard. */
+  function pianoWaves(ctx) {
+    // overtone n with strength a; the phases are scattered so that the peaks of the overtones do not all fall on one moment
+    const wave = (from, amps) => { const N = from + amps.length, re = new Float32Array(N), im = new Float32Array(N); amps.forEach((a, i) => { const n = from + i, ph = n * n * .7; re[n] = a * Math.sin(ph); im[n] = a * Math.cos(ph); }); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); };
+    const fall = (from, count, slope, lvl) => Array.from({ length: count }, (_, i) => lvl * Math.pow(from / (from + i), slope) * ((from + i) % 8 === 0 ? .3 : 1));      // every eighth overtone is weak: the hammer strikes the string at an eighth of its length
+    // What rings on (body): low keys have a weak fundamental and many overtones, high keys little more than the fundamental.
+    // What flashes up at the stroke and is gone (ring): everything above that; on the high keys it starts with the second overtone, which is why they go "plink"
+    return { body: [wave(1, [.5, .9, .7, .46, .3, .2, .13]), wave(1, [1, .58, .32, .17, .08]), wave(1, [1, .26, .06])],
+      ring: [wave(8, fall(8, 18, 1, .34)), wave(5, fall(5, 14, 1.1, .32)), wave(2, [.34, .24, .16, .1, .06, .04])] };
+  }
+  const keyHash = (n, k) => Math.abs(Math.sin(n * 12.9898 + k * 78.233) * 43758.5453) % 1;      // a fixed number between 0 and 1 for every key: the same key is always out of tune in the same way
+  function piano(rg, P, notes, t, d, v, dest) {
+    const ctx = rg.ctx, K = P.pf, W = rg.pw || (rg.pw = pianoWaves(ctx)), list = typeof notes === 'number' ? [notes] : notes;
+    const end = t + Math.max(.05, d), stop = end + K.rel * 5.5 + .01, peak = v * P.g / Math.sqrt(list.length), a = .002;      // stop: the damper has taken the sound away (to a 250th); what sounds no longer is not computed any longer
+    for (const n of list) {
+      const f = mtof(n), reg = n < 50 ? 0 : n <= 76 ? 1 : 2, up = Math.max(0, n - 36), tBody = K.ring * Math.pow(2, -up / 22), tRing = K.zing * Math.pow(2, -up / 26);
+      // the strings of this key: how far apart, and how far the whole key is off. On the saloon piano the strings have drifted by so and so
+      // many cents all over the keyboard (less high up, where it would only rattle): the higher the key, the faster it beats. On a piano that
+      // is looked after the tuner leaves less than one beat a second everywhere, and that is fewer cents the higher the key
+      const wide = K.apart >= 10, off = K.sour ? K.sour * (keyHash(n, 1) * 2 - 1) : 0;
+      const spread = K.apart * (.55 + .9 * keyHash(n, 0)) * (wide ? Math.max(.5, Math.min(1.1, 1.25 - (n - 48) / 48)) : Math.min(1.5, 261.6 / f));
+      // [cents, loudness]: one string carries the key and one has drifted far. From the middle of the keyboard up there is a third, which
+      // still agrees with the first but for one beat in two and a half seconds: the way a saloon piano gets out of tune, one string of
+      // three first. The far string is the quieter side, so the two sides beat against each other without cancelling; weighed by
+      // loudness they lie around the note
+      const strings = n < 41 ? [[0, 1]] : K.three && n >= 53 ? [[-.3 * spread, 1], [.7 * spread, .8], [-.3 * spread - 692 / f, .55]] : [[-.35 * spread, 1], [.65 * spread, .55]];
+      const jangle = strings.length > 1 && wide;      // far apart: the high overtones of two strings flutter against each other at the stroke, many times a second
+      const body = ctx.createGain(), ring = ctx.createGain(), rp = peak * K.bright * (.55 + .45 * v) / (jangle ? 1.3 : 1);      // a hard stroke is a bright one
+      body.gain.setValueAtTime(0, t); body.gain.linearRampToValueAtTime(peak, t + a); body.gain.setTargetAtTime(peak * K.hold, t + a, K.drop);
+      if (t + a + K.drop * 3 < end) body.gain.setTargetAtTime(0, t + a + K.drop * 3, tBody);
+      body.gain.setTargetAtTime(0, end, K.rel);
+      ring.gain.setValueAtTime(0, t); ring.gain.linearRampToValueAtTime(rp, t + .0015); ring.gain.setTargetAtTime(0, t + .0015, tRing); ring.gain.setTargetAtTime(0, end, K.rel * .7);
+      body.connect(dest); ring.connect(dest);
+      const part = (to, lvl) => { if (lvl === 1) return to; const g = ctx.createGain(); g.gain.value = lvl; g.connect(to); return g; };
+      for (const [cents, lvl] of strings) { const o = ctx.createOscillator(); o.setPeriodicWave(W.body[reg]); o.frequency.value = f; o.detune.value = off + cents; o.connect(part(body, lvl)); o.start(t); o.stop(stop); }
+      for (const [cents, lvl] of jangle ? strings.slice(0, 2) : strings.slice(0, 1)) {
+        const o = ctx.createOscillator(); o.setPeriodicWave(W.ring[reg]); o.frequency.value = f; o.detune.value = off + cents + K.stretch[reg];
+        o.connect(part(ring, lvl)); o.start(t); o.stop(Math.min(stop, t + .0015 + tRing * 6.5 + .02));
+      }
+    }
+    if (rg.noise) {                              // the hammer (one for a chord: its top note)
+      const hit = (hz, q, lvl, rise, tau) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = rg.noise;
+        fl.type = 'bandpass'; fl.frequency.value = hz; fl.Q.value = q;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * P.g * lvl, t + rise); g.gain.setTargetAtTime(0, t + rise, tau);
+        s.connect(fl); fl.connect(g); g.connect(dest); s.start(t, Math.random() * .8); s.stop(t + rise + tau * 8 + .01); };
+      const top = list[list.length - 1], hz = Math.min(4800, 700 + mtof(top) * 1.5), high = 1 + Math.max(0, top - 60) / 12;
+      if (K.knock) hit(hz, .8, K.knock * high, .001, .005 + 2 / hz);      // felt on string: a short knock, higher for the high keys, and beside their thin sound the louder part
+      if (K.tack) hit(4300, 1.1, K.tack * (.6 + .5 * v), .0004, .0016);      // a hammer gone hard: a tick of a few thousandths of a second, the same for every key
+    }
+  }
   function tone(rg, P, notes, t, d, v, dest) {
+    if (P.pf) return piano(rg, P, notes, t, d, v, dest);
     const ctx = rg.ctx, list = typeof notes === 'number' ? [notes] : notes, peak = v * P.g / Math.sqrt(list.length), end = t + Math.max(.05, d);
     const env = ctx.createGain(), stop = end + P.rel * 1.8 + .03;
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(peak, t + P.a);
@@ -4015,23 +4152,27 @@ const MUSIC = (() => {
     else if (k === 'tamb') { noise('highpass', 6500, .8, .001, .028, .3); noise('highpass', 8200, .8, .001, .02, .2, .032); }      // a tambourine: the shake and its jingles
   }
   // the wiring for one piece: lead, chords, bass and drums each with their own level and place between left and right, a short echo for a little room
-  function rig(ctx, dest, solo) {
-    const bus = ctx.createGain(), g = {};
-    for (const [k, lvl, pan] of [['ld', .45, .2], ['cp', .3, -.24], ['bs', .42, 0], ['dr', .42, .1]]) {
+  function rig(ctx, dest, solo, room) {
+    const bus = ctx.createGain(), g = {}, saloon = room === 'saloon';      // saloon: a piano alone in a wooden room. The bass to the left, as the pianist hears it; no chorus; a short slap back from the wall
+    for (const [k, lvl, pan] of (saloon ? [['ld', .5, .24], ['cp', .34, -.08], ['bs', .46, -.3], ['dr', .42, .1]] : [['ld', .45, .2], ['cp', .3, -.24], ['bs', .42, 0], ['dr', .42, .1]])) {
       const gn = ctx.createGain(); gn.gain.value = solo && solo !== k ? 0 : lvl; let node = gn;
       if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; gn.connect(p); node = p; }
       node.connect(bus); g[k] = gn;
     }
     const send = ctx.createGain(), dl = ctx.createDelay(.5), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
-    send.gain.value = .15; dl.delayTime.value = .19; fb.gain.value = .24; lp.type = 'lowpass'; lp.frequency.value = 2300;
-    g.ld.connect(send); g.cp.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
+    send.gain.value = saloon ? .2 : .15; dl.delayTime.value = saloon ? .095 : .19; fb.gain.value = saloon ? .16 : .24; lp.type = 'lowpass'; lp.frequency.value = saloon ? 3600 : 2300;
+    g.ld.connect(send); g.cp.connect(send); if (saloon) g.bs.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(bus);
     // a chorus, as the keyboards and sound modules of the eighties had it: lead and chords once more, a few milliseconds late and slowly swaying, on the other side
     const cd = ctx.createDelay(.06), lfo = ctx.createOscillator(), depth = ctx.createGain(), wet = ctx.createGain();
-    cd.delayTime.value = .016; lfo.frequency.value = .55; depth.gain.value = .003; wet.gain.value = solo === 'bs' || solo === 'dr' ? 0 : .3;
+    cd.delayTime.value = .016; lfo.frequency.value = .55; depth.gain.value = .003; wet.gain.value = saloon || solo === 'bs' || solo === 'dr' ? 0 : .3;
     lfo.connect(depth); depth.connect(cd.delayTime); g.ld.connect(cd); g.cp.connect(cd); cd.connect(wet);
     if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = -.5; wet.connect(p); p.connect(bus); } else wet.connect(bus);
     lfo.start();
-    bus.connect(dest);
+    if (saloon) {                                // the case of an upright: boxy in the low middle, a clang around 2.5 kHz, dull at the very top
+      const set = (type, hz, q, db) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; if (db) f.gain.value = db; return f; };
+      const chain = [set('highpass', 70, .7), set('peaking', 420, .9, 2.5), set('peaking', 2500, 1.1, 5), set('lowpass', 7500, .5)];
+      bus.connect(chain[0]); chain.forEach((f, i) => f.connect(chain[i + 1] || dest));
+    } else bus.connect(dest);
     const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 1.5), ctx.sampleRate), ch = nb.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
     const N = 24, re = new Float32Array(N + 1), im = new Float32Array(N + 1), duty = .25;   // a pulse wave, a quarter on, three quarters off
@@ -4057,12 +4198,12 @@ const MUSIC = (() => {
   const level = v => v * v * 1.15;
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
-    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : STYLE_KEYS).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
+    if (!bag.length) { bag = (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE).slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (bag.length > 1 && bag[bag.length - 1] === lastName) bag.unshift(bag.pop()); }      // never the style that has just been played (also not after "next piece", when nothing is playing at that moment)
     return bag.pop();
   }
   function begin(t0) {
-    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle());
-    run = { sg, rg: rig(AC, lim), t0, i: 0 }; count++; lastName = sg.name;
+    const old = run, sg = compose((Math.random() * 4294967296) | 0, nextStyle(), { piano: pref === 'auto' });
+    run = { sg, rg: rig(AC, lim, undefined, sg.room), t0, i: 0 }; count++; lastName = sg.name;
     if (old) setTimeout(() => drop(old.rg), Math.max(0, (old.t0 + old.sg.dur - AC.currentTime + 3) * 1000));
     if (listener) listener(info());
   }
@@ -4096,13 +4237,17 @@ const MUSIC = (() => {
     const old = run; if (old) { old.rg.bus.gain.setTargetAtTime(0, AC.currentTime, .06); setTimeout(() => drop(old.rg), 500); }
     run = null; begin(AC.currentTime + .4); tick();
   }
-  function info() { return run ? { name: run.sg.name, key: run.sg.key, minor: run.sg.minor, bpm: run.sg.bpm } : null; }
-  /* For the tests: plays the first `seconds` of a piece into memory instead of the loudspeaker and measures it. */
-  async function offline(seed, style, seconds, solo) {
-    const sr = 22050, ctx = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), sg = compose(seed, style), l = limiter(ctx), o = ctx.createGain();
+  function info() { return run ? { name: run.sg.name, key: run.sg.key, minor: run.sg.minor, bpm: run.sg.bpm, solo: run.sg.solo } : null; }      // solo: the piano plays alone
+  /* For the tests: plays the first `seconds` of a piece into memory instead of the loudspeaker and measures it.
+     The notes are handed to the audio engine a third of a second before they sound, as tick() does it on the page. So the engine
+     holds only what is sounding, the test measures what the page does, and it is several times faster than with all notes at once. */
+  async function offline(seed, style, seconds, solo, opt) {
+    const sr = 22050, ctx = new OfflineAudioContext(2, Math.floor(sr * seconds), sr), sg = compose(seed, style, opt), l = limiter(ctx), o = ctx.createGain();
     o.gain.value = level(1); l.connect(o); o.connect(ctx.destination);
-    const rg = rig(ctx, l, solo); let n = 0;
-    for (const e of sg.ev) { if (.1 + toSec(sg, e.t) > seconds - .05) break; fire(rg, sg, e, .1); n++; }
+    const rg = rig(ctx, l, solo, sg.room); let n = 0;
+    const feed = now => { while (n < sg.ev.length) { const at = .1 + toSec(sg, sg.ev[n].t); if (at > seconds - .05 || at >= now + .34) break; fire(rg, sg, sg.ev[n++], .1); } };
+    if (ctx.suspend) { feed(0); for (let k = 1; k * .25 < seconds; k++) { const at = Math.floor(k * .25 * sr / 128) * 128 / sr; ctx.suspend(at).then(() => { feed(at); ctx.resume(); }); } }
+    else feed(Infinity);                         // a browser that cannot pause such a rendering gets all notes at once
     const buf = await ctx.startRendering(), L = buf.getChannelData(0), Rr = buf.getChannelData(1);
     let peak = 0, sum = 0, bad = 0, quiet = 0; const win = sr, wins = [];
     for (let i = 0; i < L.length; i++) { const x = (L[i] + Rr[i]) / 2; if (!isFinite(x)) bad++; const a = Math.max(Math.abs(L[i]), Math.abs(Rr[i])); if (a > peak) peak = a; sum += x * x; }
@@ -4110,13 +4255,14 @@ const MUSIC = (() => {
     return { name: sg.name, events: n, peak, rms: Math.sqrt(sum / L.length), bad, quiet, wins, bpm: sg.bpm, left: Array.from(L.subarray(0, Math.min(L.length, sr * 12))), sr };
   }
   return {
-    STYLE_KEYS, GROUPS, GROUP_KEYS, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
+    STYLE_KEYS, GROUPS, GROUP_KEYS, HOUSE, PIANOS, compose, toSec, cellNotes, offline, STYLES, PATCH, _tone: tone,
     _draw() { return (lastName = nextStyle()); },      // for the tests: which style comes next, without playing it
     start, stop, skip, info, toggle() { if (on) stop(); else start(); return on; },
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (out && AC) out.gain.setTargetAtTime(level(vol), AC.currentTime, .04); },
-    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) ? s : 'auto'; bag = []; }
+    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'mix' ? s : 'auto'; bag = []; },
+    get pref() { return pref; }
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports.MUSIC = MUSIC;
@@ -4227,7 +4373,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'mix') SET.musicStyle = 'auto';
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -4783,7 +4929,7 @@ function renderDock() {
     const inner = card(c, cls);
     return picking ? `<button type="button" class="pick${sel ? ' on' : ''}" data-k="${k}" aria-pressed="${sel}">${inner}${sel ? `<span class="outmark">${tr.swapMark}</span>` : ''}</button>` : inner;
   }).join('');
-  const poss = h.cards.length ? `<button type="button" class="hposs${picking ? ' corner' : ''}" data-act="poss" title="${tr.poBtnTip}">${ic('zoom')}<span>${tr.poBtn}</span></button>` : '';      // while cards are being picked they are buttons themselves: then this is the way in
+  const poss = h.cards.length ? `<button type="button" class="hposs${picking ? ' corner' : ''}" data-act="poss" title="${tr.poBtnTip}" aria-label="${tr.poBtn}">${ic('zoom')}<span class="l">${tr.poBtn}</span><span class="s">${tr.poShort}</span></button>` : '';      // while cards are being picked they are buttons themselves: then this is the way in
   setHTML($('dockMain'), `<div class="me${turn ? ' turn' : ''}${h.folded ? ' folded' : ''}"><span class="av" aria-hidden="true"><b>${initial(h.name)}</b></span><span class="who"><span class="nm">${esc(h.name)}</span><span class="st">${eur(h.stack)}</span></span>${posBadge(0)}${sayBadge(h, over)}</div><div class="hand n${h.cards.length}${picking || !h.cards.length ? '' : ' can'}"${picking || !h.cards.length ? '' : ` title="${tr.poCardsTip}"`}>${cards}${poss}</div>`);
   renderInfo();
   UI.shownHand = G.handNo;
@@ -5090,7 +5236,7 @@ function becomeSec() {
   if (!open) return `<section class="c-sec become">${head}</section>`;
   if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
   const info = d.info, mine = new Set(G.players[0].cards);
-  const row = r => `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
+  const row = r => `<li class="kc${r.royal ? 9 : r.kind}${r.now ? ' now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
     + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
   return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro} <button type="button" class="link bc-more" data-act="poss" title="${tr.poBtnTip}">${tr.poBig}</button></p>`
     + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
@@ -5114,29 +5260,41 @@ function deckGrid(o) {
   let cells = '';
   for (let su = 0; su < 4; su++) for (let r = 12; r >= (o.short ? 4 : 0); r--) {
     const c = r * 4 + su, gi = at.get(c), g = gi === undefined ? null : o.groups[gi];
-    const cls = o.mine.has(c) ? 'mine' : o.board.has(c) ? 'on' : o.dead.has(c) ? 'gone' : g ? `out g${Math.min(gi, 3) + 1}${g.side ? ' side' : ''}` : 'no';
+    const cls = o.mine.has(c) ? 'mine' : o.board.has(c) ? 'on' : o.dead.has(c) ? 'gone' : g ? `out kc${g.cat}${g.side ? ' side' : ''}` : 'no';
     cells += `<span class="card sm${su === 1 || su === 2 ? ' red' : ''} dkp-${cls}"><span class="ix">${RANK_CH[r]}<svg aria-hidden="true"><use href="#su${su}"/></svg></span>${cls.startsWith('out') ? `<i>${gi + 1}</i>` : ''}</span>`;
   }
   return `<div class="dkp${o.short ? ' short' : ''}" role="img" aria-label="${esc(o.aria)}">${cells}</div>`;
 }
-function possRow(info, r, mine) {
-  const st = bcState(info, r);
-  return `<li class="${r.now ? 'now' : ''}"><div class="po-rl"><div class="po-rh"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b>${st ? `<span>${st}</span>` : ''}</div>${r.pic ? `<div class="bc-p">${bcPic(r, mine)}</div>` : ''}</div>`
-    + `<div class="po-rc"><b>${bcPct(info, r.p)}</b>${bcFq(info, r.p) ? `<span>${bcFq(info, r.p)}</span>` : ''}</div><i class="po-bar"><i style="width:${Math.max(0.6, r.p * 100).toFixed(1)}%"></i></i></li>`;
+/* ---------- the bouquet ----------
+   Every kind of hand that is still possible is a tile in its own colour (the same colour rings its cards in the picture of the deck).
+   The hand is drawn as a fan of cards: your own ringed in gold, the cards on the table as they lie there, the ones still missing as
+   dashed outlines. Under a hand that is one card away stand the cards that make it. */
+function bqFan(r, mine) {
+  const n = r.pic.length, step = n >= 5 ? 7 : n === 4 ? 8 : 9, mid = (n - 1) / 2;
+  return `<div class="bq-fan">` + r.pic.map((x, i) => `<span class="bq-c" style="--a:${((i - mid) * step).toFixed(1)}deg;--y:${((i - mid) * (i - mid) * 1.6).toFixed(1)}px">${x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x)}</span>`).join('') + `</div>`;
+}
+function bqTile(info, r, mine) {
+  const k = r.royal ? 9 : r.kind, f = bcFq(info, r.p);
+  const st = r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : '';
+  return `<li class="bq kc${k}${r.now ? ' now' : ''}"><div class="bq-h"><b>${tr.cat[k]}</b><em>${bcPct(info, r.p)}</em><span class="bq-st">${st}</span>${f ? `<span class="bq-f">${f}</span>` : ''}</div>`
+    + (r.pic ? `<div class="bq-pic">${r.eg ? `<span class="bq-eg">${tr.bcEg}</span>` : ''}${bqFan(r, mine)}</div>` : '')
+    + (r.alts.length ? `<p class="bq-alt"><span>${tr.bcOr}</span>${r.alts.map(ghost).join('')}</p>` : '')
+    + (r.cards && r.cards.length ? `<p class="bq-fit"><span>${tr.bqFits(r.cards.length)}</span>${cts(r.cards)}</p>` : '')
+    + `<i class="bq-bar"><i style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></i></li>`;
 }
 /* where a finished hand stands in the ranking: all kinds from the top, yours marked and drawn */
 function possLadder(variant, score, five) {
   const short = rulesOf(variant).deck === 36, cur = catId(variant, score), royal = cur === 8 && ((score >> 16) & 15) === 12, mine = new Set(G.players[0].cards);
-  const order = short ? [8, 7, 5, 6, 4, 3, 2, 1, 0] : [8, 7, 6, 5, 4, 3, 2, 1, 0]; let li = royal ? '' : `<li><b>${tr.cat[9]}</b></li>`;
+  const order = short ? [8, 7, 5, 6, 4, 3, 2, 1, 0] : [8, 7, 6, 5, 4, 3, 2, 1, 0]; let li = royal ? '' : `<li class="kc9"><b>${tr.cat[9]}</b></li>`;
   for (const k of order) {
     const now = k === cur;
-    li += `<li class="${now ? 'now' : ''}"><b>${now && royal ? tr.cat[9] : tr.cat[k]}</b>${now ? `<span>${tr.poHere}</span><div class="bc-p">${five.map(c => card(c, 'sm' + (mine.has(c) ? ' mine' : ''))).join('')}</div>` : ''}</li>`;
+    li += `<li class="kc${now && royal ? 9 : k}${now ? ' now' : ''}"><b>${now && royal ? tr.cat[9] : tr.cat[k]}</b>${now ? `<span>${tr.poHere}</span><div class="bc-p">${five.map(c => card(c, 'sm' + (mine.has(c) ? ' mine' : ''))).join('')}</div>` : ''}</li>`;
   }
   return `<ol class="po-lad">${li}</ol>`;
 }
 function possHTML() {
   const h = G.players[0], V = rulesOf(G.variant), over = G.phase === 'over', live = heroIn() && !over, quiz = quizOpen(), bl = G.board.length;
-  const S = (title, inner, term) => `<section class="po-sec"><h3>${title}${term ? qm(term) : ''}</h3>${inner}</section>`;
+  const S = (title, inner, term, cls) => `<section class="po-sec${cls ? ' ' + cls : ''}"><h3>${title}${term ? qm(term) : ''}</h3>${inner}</section>`;
   const D = live && !quiz ? oddsData(true) : null, mine = new Set(h.cards);
   /* the cards on show, and what they are right now */
   let rows, name = '', sub = '', come, final = null;                // final: { score, five } once nothing more can come
@@ -5163,45 +5321,47 @@ function possHTML() {
   let s = `<div class="po-top"><div class="scene mini">${rows}</div><div class="po-now"><span class="po-k">${tr.vname[G.variant]} · ${tr.stageName[stageKey()]}</span>`
     + `${name ? `<p class="c-hand">${name}</p>` : ''}${sub}${come ? `<p class="c-note">${come}</p>` : ''}</div></div>`;
   if (quiz) return s + `<p class="c-off">${tr.poQuiz}</p>`;
-  /* what it can become: every kind of hand that is still possible, or, once nothing more comes, where the hand stands */
-  let left = '', right = '';
+  /* what it can become: every kind of hand that is still possible, as a bouquet across the sheet; or, once nothing more comes, where the hand stands */
+  let bouquet = '', left = '', right = '';
   if (D && D.on && !final) {
     let info = null, wait = false;
     if (V.board) { const d = becomeData(); info = d && d.info; wait = !!d && !d.info; } else info = drawBecome(h.cards, D.sel, D.od);
-    if (wait) left = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`);
-    else if (info) left = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
+    if (wait) bouquet = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`, '', 'po-bq');
+    else if (info) bouquet = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
       + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span>${V.board ? `<span><i></i>${tr.bcLegend.board}</span>` : ''}<span><i class="g"></i>${tr.bcLegend.need}</span></p>`
-      + `<ol class="po-bc">${info.rows.map(r => possRow(info, r, mine)).join('')}</ol>`
+      + `<ol class="bq-grid">${info.rows.map(r => bqTile(info, r, mine)).join('')}</ol>`
       + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
-      + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`);
-    /* the cards that help next, in the picture of the whole deck */
+      + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`, '', 'po-bq');
+    /* the cards that help next, in the picture of the whole deck: ringed in the colour of the hand they make */
     let groups = null, title = tr.poHelp, unseen = 0, gmine = mine, gdead = new Set(), done = false;      // done: the cards are thrown away already
+    const royal = !!info && info.rows.some(r => r.royal), kc = c => (c === 8 && royal ? 9 : c), kn = c => (c === 8 && royal ? tr.cat[9] : tr.catShort[c]);      // where the tile says "Royal Flush", the picture of the deck says so too, in the same colour
     if (V.board && bl >= 3 && D.an && D.an.toCome > 0) {
-      groups = D.an.groups.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], side: true })));
+      groups = D.an.groups.map(g => ({ cards: g.cards, name: kn(g.cat), cat: kc(g.cat) })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], cat: g.cat, side: true })));
       unseen = D.an.unseen; if (D.two) { if (D.two.picked) gmine = new Set(D.two.hole); else done = true; gdead = new Set(D.two.dead); }
     } else if (V.board && bl < 3 && D.fo && D.fo.outs > 0) {
-      groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
+      groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp, cat: D.fo.pair ? 3 : 1 }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
       if (D.two.picked) { gmine = new Set(D.two.hole); gdead = new Set(D.two.dead); }
     } else if (!V.board && D.sel && D.sel.length === 1) {
       const db = drawBecome(h.cards, D.sel, D.od);
-      groups = db.help.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })); title = tr.poHelpDraw; unseen = db.unseen;
+      groups = db.help.map(g => ({ cards: g.cards, name: kn(g.cat), cat: kc(g.cat) })); title = tr.poHelpDraw; unseen = db.unseen;
       gdead = new Set(db.drop); gmine = new Set(db.keep);
     }
     if (groups) {
       const total = groups.reduce((n, g) => n + (g.side ? 0 : g.cards.length), 0);
       if (total > 0) {
-        const lg = groups.map((g, i) => `<li><i class="dkp-key g${Math.min(i, 3) + 1}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
+        const lg = groups.map((g, i) => `<li><i class="dkp-key kc${g.cat}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
           + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (bl ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (gdead.size ? `<li><i class="dkp-key gone"></i>${done ? tr.poLg.deadDone : tr.poLg.dead}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
-        right += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
+        left += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
           + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
-      } else right += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
+      } else left += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
     }
     if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
-      + (D.an && D.an.toCome === 2 && left ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
+      + (D.an && D.an.toCome === 2 && bouquet ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
     else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
   }
   if (final && (!V.board || bl >= 3)) left = S(tr.poLadder, `<p class="c-what">${tr.poLadderIntro}</p>` + possLadder(G.variant, final.score, final.five), '');
   if (D && D.on && D.nOpp >= 1) right += S(tr.poWin, D.eq == null ? `<p class="c-note">${tr.calc}</p>` : eqBlock(D.eq, D.nOpp), 'equity');
+  s += bouquet;
   if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
   return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
 }
@@ -5625,7 +5785,7 @@ function useJoker(k) {
 /* ---------- music and remarks: both stay off until switched on ---------- */
 function musicLine() {
   if (UI.noSound) return tr.muNone;
-  const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm) : '';
+  const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm, i.solo && i.name !== 'saloon') : '';
 }
 function renderFx() {
   const m = $('btnMusic'), t = $('btnTalk'), mo = MUSIC.on, to = SET.banter > 0;
@@ -5674,7 +5834,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto', 'mix'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
@@ -6183,7 +6343,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 6) { if (SET.seen !== 4 && SET.seen !== 5) SET.banter = 0; SET.seen = 6; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 7) { if (![4, 5, 6].includes(SET.seen)) SET.banter = 0; SET.seen = 7; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);

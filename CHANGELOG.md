@@ -1,5 +1,45 @@
 # Änderungen
 
+## 4.4.0 · 21. Dezember 2026
+
+Zwei Wünsche: Ein Klick auf die eigenen Karten soll alle Möglichkeiten in Karten zeigen, als bunter Strauß mit den Karten, die schon liegen, und denen, die noch nicht liegen. Und die Musik soll mehr nach Klavier klingen, klimperiger, und wirklich nach Saloon. An den Regeln, am Mischen, an den Zahlen und an den Gegnern ändert sich nichts.
+
+### Neu
+
+- **Der Strauß.** Die Ansicht „Was ist möglich?“ (Klick auf die eigenen Karten) zeigt die möglichen Hände jetzt als Kacheln über die ganze Breite statt als Liste:
+  - **Jede Art von Hand hat ihre Farbe,** von High Card (grau) über Paar (orange), Zwei Paare (oliv), Drilling (grün), Straße (türkis), Flush (blau), Full House (indigo), Vierling (violett) und Straight Flush (magenta) bis Royal Flush (gold). Die stärkste Hand steht vorn.
+  - **Die Hand ist als Fächer von Karten gezeichnet,** wie man Karten in der Hand hält: die eigenen mit Goldrand, die Karten vom Tisch, wie sie liegen, und gestrichelt in der Farbe der Kachel die, die noch fehlen.
+  - **Welche Karten passen.** Fehlt einer Hand nur noch eine Karte, stehen unter dem Fächer genau die Karten, die sie machen: „Diese 9 passen: Q♥ J♥ 10♥ …“, „Nur diese Karte passt: 10♥“. Das ist die Liste der Engine, Karte für Karte.
+  - Dazu wie bisher die Chance als Zahl, in Worten und als Balken, und was fehlt („1 Karte fehlt“, „2 Karten fehlen, beide müssen kommen“). Was man schon hält, ist abgehakt und umrahmt.
+  - Die Kacheln einer Reihe teilen ihre Zeilen: Fächer, Kartenlisten und Balken stehen auf einer Höhe. Auf dem Telefon stehen zwei Kacheln nebeneinander, auf sehr schmalen Bildschirmen eine.
+- **Dieselben Farben im Bild des Kartenspiels.** Die Karten, die als Nächstes helfen, sind dort in der Farbe der Hand umrandet, die sie machen: die neun Herz blau wie die Flush-Kachel. Auch die kurze Liste beim Coach und die Rangfolge am River benutzen diese Farben.
+- **Das Schild an den Karten auf dem Telefon.** Dort hing bisher nur ein kleines rundes Zeichen an der Ecke. Jetzt liegt über dem unteren Rand der Karten ein Schild mit Worten: „Was geht?“ bei zwei oder drei Karten, „Was ist möglich?“ bei vier oder fünf. Rang und Farbe der Karten bleiben frei.
+- **Das Saloon-Klavier.** Die Klaviere sind neu gebaut: nicht mehr ein Synthesizer-Ton, der ausklingt, sondern angeschlagene Saiten.
+  - Jede Taste hat zwei oder drei Saiten. Beim Saloon-Klavier ist eine davon weit verstimmt, jede Taste um ihr eigenes Maß: Ein gehaltener Ton schwebt, und im Anschlag flattern die hohen Obertöne gegeneinander. Das ist der scheppernde Klang.
+  - Die hohen Obertöne blitzen beim Anschlag auf und sind sofort weg, die tiefen bleiben; hohe Töne verklingen schneller als tiefe. Der Hammer ist zu hören, beim Saloon-Klavier hart und mit einem Tick.
+  - Das Klavier steht in einem kleinen hölzernen Raum (kurzes Echo von der Wand, der Kasten eines aufrechten Klaviers), ohne den Chorus der Achtziger.
+- **Klimpern.** Spielt das Klavier allein, hat die rechte Hand mehr zu tun: Oktaven über der Melodie, gebrochene Akkorde vor betonten Tönen, Triller auf langen Tönen, Tremolo zwischen den Oktaven, kleine Läufe am Ende einer Phrase und ein heller Schlusston. Die linke Hand springt zwischen Bass und kurzem Akkord.
+- **Das Standardprogramm ist jetzt das Saloon-Klavier allein:** Saloon-Stücke, Ragtime, Boogie-Woogie und ein Cowboy-Walzer im Wechsel, alle auf demselben verstimmten Klavier. In den Einstellungen heißt das „Saloon-Klavier allein (Standard)“. Neu daneben: **„Alles gemischt, mit Band“** spielt wie bisher alle zehn Stile. „Nur Western“ und die einzelnen Stile bleiben. Die Zeile „Läuft gerade“ sagt dazu, wenn das Klavier allein spielt.
+
+### Geändert
+
+- Der Stil „Saloon-Piano“ ist immer das Klavier allein (bisher in etwa zwei von drei Stücken).
+- Der Hinweis für Besucher, die die Seite schon kennen, erscheint einmal neu und nennt den Strauß und das Klavier. Die Musik bleibt aus, bis man sie einschaltet.
+- Wo eine Kachel „Royal Flush“ heißt, heißt die Karte im Bild des Kartenspiels genauso und hat dieselbe Farbe (bisher dort „Straight Flush“).
+- Der Satz unter der Tabelle der Chancen verweist auf den Strauß oben statt auf eine Liste.
+
+### Behoben
+
+- Auf den schmalsten Telefonen (320 px) ragte die Tabelle der Chancen in der Ansicht „Was ist möglich?“ auf Englisch drei Pixel über den Rand, wenn die Überschrift lang war („19 OUTS“). Das war schon in 4.3.0 so und ist beim Durchmessen aller Breiten aufgefallen.
+
+### Geprüft
+
+- Die Engine gibt zu jeder Hand, der eine Karte fehlt, die Karten, die sie machen. Geprüft in fünf Spielen an über 9.000 Zeilen und bei Five Card Draw: Jede aufgeführte Karte macht genau diese Hand, und jede Karte, die sie macht, ist aufgeführt.
+- Die zehn Farben in beiden Farbschemata: keine zwei gleich; Name, kleine Schrift und Zahl sind auf jeder Kachel lesbar (Kontrast mindestens 4,5), ebenso die Nummer im Bild des Kartenspiels.
+- Der Strauß in fünf Lagen, deutsch und englisch, in jeder Fensterbreite von 320 bis 1440 px in Schritten von 16 px: Nichts ragt aus der Ansicht, keine Karte aus ihrer Kachel, kein Fächer in die Schrift darüber.
+- In allen acht Spielen, jeder Phase und beiden Sprachen stimmen Farbe, Fächer und Kartenliste jeder Kachel mit der Engine überein.
+- Die Musik ist nach Messwerten abgestimmt, nicht nach Gehör (siehe README): 3.000 Stücke Note für Note, jedes Programm im Browser gespielt und gemessen. Das Klavier allein ist so laut wie die Stücke mit Band und übersteuert auch bei voller Lautstärke nicht. Die Prüfung übergibt dem Browser die Töne jetzt wie die Seite selbst erst kurz vor ihrem Einsatz. So gemessen rechnet der Prüfrechner ein Klavierstück rund 15- bis 25-mal so schnell, wie es spielt (die Stücke mit Band rund 30- bis 40-mal).
+
 ## 4.3.0 · 18. Dezember 2026
 
 Zwei Wünsche: die Chancen verständlicher zeigen, und ein Klick auf die eigenen Karten zeigt, was daraus noch werden kann. An den Regeln, am Mischen und an der Musik ändert sich nichts. Die Gegner spielen wie bisher; bei Crazy Pineapple, Irish Poker und Five Card Draw rechnen sie, wie der Trainer jetzt auch, ohne die Karten, die sie selbst abgeworfen oder getauscht haben.

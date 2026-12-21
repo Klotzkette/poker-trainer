@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -560,26 +560,33 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 6 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 7 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 6 && r.hint && r.saved.banter === 0 && r.saved.seen === 6, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 7 && r.hint && r.saved.banter === 0 && r.saved.seen === 7, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 6));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 7));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 6 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /„1 von 5“/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 7 && r.hint && /unterstrichene Begriffe/.test(r.text) && /kurz, warum/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
     // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
-    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new in 4.3', r.banter === 2 && r.seen === 6 && r.hint && /^Neu: Klick auf deine Karten/.test(r.text), JSON.stringify(r));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 7 && r.hint && /^Neu: Ein Klick auf deine Karten/.test(r.text), JSON.stringify(r));
+    // and a visitor of version 4.3: the same once more, for the bouquet and the saloon piano
+    await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 6, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }, lang: 'de', stats: {} })); });
+    await v2.reload(); await v2.waitForTimeout(400);
+    r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }));
+    T('a visitor of version 4.3: the remarks stay as they were, the note names the bouquet and the saloon piano, and the music is still off', r.banter === 1 && r.seen === 7 && r.hint && /bunten Strauß/.test(r.text) && /Saloon-Klavier, verstimmt und klimperig/.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
+    await v2.evaluate(() => { setLang('en'); }); r = await v2.evaluate(() => $('hint').textContent); await v2.evaluate(() => { setLang('de'); });
+    T('the note in English', /^New: a click on your cards now shows a colourful bouquet\./.test(r) && /saloon piano, out of tune and tinkling/.test(r), r);
     await ctx2.close();
 
     // the numbers beside the cards
@@ -694,10 +701,21 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       const sal = await pickStyle('saloon'), gal = await pickStyle('gallop'), pra = await pickStyle('prairie'), west = [];
       await pickStyle('west'); west.push(MUSIC.info().name); for (let i = 0; i < 7; i++) { $('muSkip').click(); await wait(350); west.push(MUSIC.info().name); }
       const saved = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, back = await pickStyle('tango');
-      return { opts, labels, sal, gal, pra, west, saved, back: back.name, state: MUSIC.state, note: $('setupBody').innerText.includes('Saloon-Piano und Ragtime auf einem verstimmten Klavier') }; });
+      return { opts, labels, sal, gal, pra, west, saved, back: back.name, state: MUSIC.state, note: $('setupBody').innerText.includes('Im Standard spielt ein Saloon-Klavier allein') }; });
     T('music 4.2: saloon piano, Western gallop and cowboy waltz are in the list, each plays and is named; "Western only" draws its four styles in turn',
-      r.opts.join() === 'auto,west,rag,saloon,gallop,prairie,swing,lounge,bossa,tango,boogie,waltz' && /Saloon-Piano/.test(r.labels[3]) && r.sal.name === 'saloon' && /Saloon-Piano/.test(r.sal.line) && r.gal.name === 'gallop' && /Western-Galopp/.test(r.gal.line) && r.pra.name === 'prairie' && /Cowboy-Walzer/.test(r.pra.line)
+      r.opts.join() === 'auto,mix,west,rag,saloon,gallop,prairie,swing,lounge,bossa,tango,boogie,waltz' && /Saloon-Piano/.test(r.labels[4]) && r.sal.name === 'saloon' && /Saloon-Piano/.test(r.sal.line) && r.gal.name === 'gallop' && /Western-Galopp/.test(r.gal.line) && r.pra.name === 'prairie' && /Cowboy-Walzer/.test(r.pra.line)
       && r.west.length === 8 && r.west.every(x => ['saloon', 'rag', 'gallop', 'prairie'].includes(x)) && new Set(r.west).size === 4 && r.west.every((x, i) => i === 0 || x !== r.west[i - 1]) && new Set(r.west.slice(0, 4)).size === 4 && new Set(r.west.slice(4)).size === 4 && r.saved === 'west' && r.back === 'tango' && r.state === 'running' && r.note, JSON.stringify(r));
+    // 4.4: the standard programme is the saloon piano on its own; "everything mixed" brings the band back
+    r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), sel = $('setStyle'), labels = [...sel.options].map(o => o.textContent);
+      const pick = async x => { sel.value = x; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(450); };
+      await pick('auto'); const house = []; for (let i = 0; i < 8; i++) { const inf = MUSIC.info(); house.push([inf.name, inf.solo, $('muNow').textContent]); $('muSkip').click(); await wait(330); }
+      const savedAuto = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle;
+      await pick('mix'); const mix = []; for (let i = 0; i < 10; i++) { mix.push(MUSIC.info().name); $('muSkip').click(); await wait(300); }
+      const savedMix = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle; SET.musicStyle = 'mix'; cleanSet(); const kept = SET.musicStyle;
+      await pick('tango'); return { labels: labels.slice(0, 3), house, savedAuto, mix, savedMix, kept, pref: MUSIC.pref, state: MUSIC.state }; });
+    T('music 4.4: the standard programme is the saloon piano on its own (saloon, ragtime, boogie-woogie and cowboy waltz in turn, "Klavier allein" where the name does not say it); "Alles gemischt, mit Band" plays all ten styles and is kept',
+      r.labels.join('|') === 'Saloon-Klavier allein (Standard)|Alles gemischt, mit Band|Nur Western, vier Stile im Wechsel' && r.house.length === 8 && r.house.every(x => ['saloon', 'rag', 'boogie', 'prairie'].includes(x[0]) && x[1] === true) && new Set(r.house.slice(0, 4).map(x => x[0])).size === 4
+      && r.house.every((x, i) => i === 0 || x[0] !== r.house[i - 1][0]) && r.house.every(x => /^Läuft gerade: /.test(x[2]) && (x[0] === 'saloon') === !/, Klavier allein\.$/.test(x[2])) && r.savedAuto === 'auto' && new Set(r.mix).size === 10 && r.savedMix === 'mix' && r.kept === 'mix' && r.pref === 'tango' && r.state === 'running', JSON.stringify(r));
     r = await v.evaluate(() => { const out = []; for (const odd of ['constructor', '__proto__', 'toString', 'polka']) { SET.musicStyle = odd; cleanSet(); out.push(SET.musicStyle); MUSIC.setStyle(odd); } SET.musicStyle = 'west'; cleanSet(); out.push(SET.musicStyle); SET.musicStyle = 'tango'; cleanSet(); MUSIC.setStyle('tango'); return out.concat(MUSIC.state); });
     T('music 4.2: a stored style that does not exist falls back to the mixed programme, also one named like something every object has', r.join() === 'auto,auto,auto,auto,west,running', r.join());
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)); document.querySelector('#setMusic [data-music="0"]').click(); await wait(700); const off = { on: MUSIC.on, state: MUSIC.state, line: $('muNow').textContent, pressed: $('btnMusic').getAttribute('aria-pressed'), skip: $('muSkip').disabled }; closeDlg('dlgSetup'); return off; });
@@ -1126,11 +1144,11 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('a click on a card opens "Was ist möglich?" and the game rests', r.open && r.paused && r.title === 'Was ist möglich?' && r.focus === 'dlgPoss' && r.over <= 0, JSON.stringify(r));
     await shot(k, 'v43-1-sheet-flush-draw', false);
     r = await k.evaluate(() => {
-      const sp = x => x.replace(/\s+/g, ' ').trim(), b = $('possBody'), rows = [...b.querySelectorAll('.po-bc > li')].map(li => [li.querySelector('.po-rh b').textContent, sp(li.querySelector('.po-rc b').textContent), (li.querySelector('.po-rc span') || {}).textContent, li.classList.contains('now'), li.querySelectorAll('.bc-p .card:not(.ghost)').length, li.querySelectorAll('.bc-p .ghost').length, Math.round(parseFloat(li.querySelector('.po-bar > i').style.width))]);
+      const sp = x => x.replace(/\s+/g, ' ').trim(), b = $('possBody'), rows = [...b.querySelectorAll('.bq-grid > li')].map(li => [li.querySelector('.bq-h b').textContent, sp(li.querySelector('.bq-h em').textContent), (li.querySelector('.bq-f') || {}).textContent, li.classList.contains('now'), li.querySelectorAll('.bq-fan .card:not(.ghost)').length, li.querySelectorAll('.ghost').length, Math.round(parseFloat(li.querySelector('.bq-bar > i').style.width))]);
       const g = b.querySelector('.dkp'), cells = [...g.children], n = sel => g.querySelectorAll(sel).length, an = analyzeOuts('holdem', G.players[0].cards, G.board);
-      const hearts = [...g.querySelectorAll('.dkp-out.g1')].every(c => c.querySelector('use').getAttribute('href') === '#su1');
+      const hearts = [...g.querySelectorAll('.dkp-out.kc5')].every(c => c.querySelector('use').getAttribute('href') === '#su1');
       const t = b.querySelector('.po-t'), dock = document.querySelector('#dockInfo .o-t');
-      return { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, scene: b.querySelectorAll('.po-top .scene .card').length, rows, cells: cells.length, out1: n('.dkp-out.g1'), side: n('.dkp-out.side'), mine: n('.dkp-mine'), on: n('.dkp-on'), no: n('.dkp-no'), hearts,
+      return { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, scene: b.querySelectorAll('.po-top .scene .card').length, rows, cells: cells.length, out1: n('.dkp-out.kc5'), side: n('.dkp-out.side'), mine: n('.dkp-mine'), on: n('.dkp-on'), no: n('.dkp-no'), hearts,
         lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), sum: b.querySelector('.po-sum').innerText, same: [...t.tBodies[0].querySelectorAll('tr:not(.po-br)')].map(x => sp(x.innerText)).join('#') === [...dock.tBodies[0].rows].map(x => sp(x.querySelector('th .l-long').textContent + ' ' + [...x.cells].slice(1).map(c => c.innerText).join(' '))).join('#'),
         bars: [...t.querySelectorAll('.po-bar > i')].map(i => Math.round(parseFloat(i.style.width))), win: sp(b.querySelector('.eq .big').textContent), winWords: /Das ist etwa \d+ von \d+ Mal\./.test(b.querySelector('.eq-r .c-note').textContent), foot: b.querySelector('.po-foot').textContent, anTotal: an.total, colsH: [...b.querySelectorAll('.po-sec h3')].map(h => h.textContent.replace('?', '').trim()) };
     });
@@ -1141,7 +1159,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       && /1 9 × Flush 2 3 × Paar \(nicht mitgezählt\) deine Karten liegen in der Mitte blass: hilft nicht/.test(r.lg) && /^9 von 47 Karten, die du nicht siehst, helfen dir\.$/.test(r.sum), JSON.stringify([r.cells, r.out1, r.side, r.mine, r.on, r.no, r.lg, r.sum]));
     T('the same numbers as beside your cards, here with bars, and the chance to win in words', r.same && r.bars.join() === '19,35' && /^\d+ %$/.test(r.win) && r.winWords && /1 von 5.*im Schnitt einmal/.test(r.foot) && r.colsH.join('|') === 'Das kann daraus werden|Diese Karten helfen dir als Nächstes|So groß ist die Chance|Und gewinnst du damit?', JSON.stringify([r.same, r.bars, r.win, r.winWords, r.colsH]));
     // terms inside the sheet are marked and explained; "more" goes to the reference on top
-    r = await k.evaluate(async () => { await new Promise(q => setTimeout(q, 60)); const d = $('possBody').querySelector('.po-bc dfn.term[data-k="h:5"]'); d.click(); const o = { marks: $('possBody').querySelectorAll('dfn.term').length, tip: TIP.open, host: TIP.el.parentElement.id, t: TIP.el.querySelector('#gtipT').textContent }; tipClose(); return o; });
+    r = await k.evaluate(async () => { await new Promise(q => setTimeout(q, 60)); const d = $('possBody').querySelector('.bq-grid dfn.term[data-k="h:5"]'); d.click(); const o = { marks: $('possBody').querySelectorAll('dfn.term').length, tip: TIP.open, host: TIP.el.parentElement.id, t: TIP.el.querySelector('#gtipT').textContent }; tipClose(); return o; });
     T('key terms in the sheet are underlined and explained there', r.marks >= 12 && r.tip && r.host === 'dlgPoss' && r.t === 'Flush', JSON.stringify(r));
     await k.keyboard.press('Escape'); await k.waitForTimeout(250);
     r = await k.evaluate(() => ({ open: $('dlgPoss').open, paused, hold: UI.hold }));
@@ -1156,20 +1174,20 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('the coach: "also etwa 1 von 5 Mal" under the chance to hit, words beside every hand that can still come, and with the chance to win', /Also: mit der nächsten Karte etwa 1 von 5 Mal, bis zum River etwa 1 von 3 Mal\./.test(r.hit) && r.bc.length === 5 && r.bc[0] === 'etwa 1 von 3' && /Das ist etwa \d+ von \d+ Mal\./.test(r.eq), JSON.stringify(r));
     // ---- before the flop: the cards that pair you
     await scene(k, { variant: 'holdem', hero: 'As Kd', board: '' }); await k.waitForTimeout(300);
-    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'); const o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, rows: [...b.querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent), out: g.querySelectorAll('.dkp-out').length, ranks: [...new Set([...g.querySelectorAll('.dkp-out .ix')].map(x => x.textContent.trim()))].sort().join(),
-      h: [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()), sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), note: [...b.querySelectorAll('.po-col:first-child .c-small')].map(x => x.textContent).join(' ') }; closeDlg('dlgPoss'); return o; });
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'); const o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), slots: b.querySelectorAll('.po-slot').length, rows: [...b.querySelectorAll('.bq-grid > li .bq-h b')].map(x => x.textContent), out: g.querySelectorAll('.dkp-out').length, ranks: [...new Set([...g.querySelectorAll('.dkp-out .ix')].map(x => x.textContent.trim()))].sort().join(),
+      h: [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()), sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), note: [...b.querySelectorAll('.po-bq .c-small')].map(x => x.textContent).join(' ') }; closeDlg('dlgPoss'); return o; });
     T('before the flop: five cards still to come, nine hands possible (estimated), and the six cards that pair you ringed', /Ass und König in zwei Farben \(offsuit\).*Stark.*Es kommen noch 5 Karten in die Mitte/.test(r.top) && r.slots === 5 && r.rows.join() === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card'
       && r.out === 6 && r.ranks === 'A,K' && r.h[1] === 'Diese Karten geben dir am Flop ein Paar' && /^6 von 50 /.test(r.sum) && /Paar am Flop 6 × 6 = 36 % 32,4 % 1 von 3/.test(r.row) && /geschätzt aus 40\.000/.test(r.note), JSON.stringify(r));
     // ---- all cards out: where the hand stands
     await scene(k, { variant: 'holdem', hero: 'Jh Jd', board: '9c 8s 2h Jc 2d' }); await k.waitForTimeout(300);
     r = await k.evaluate(() => { openPoss(); const b = $('possBody'); const o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: [...b.querySelectorAll('.po-lad > li')].map(li => li.querySelector('b').textContent + (li.classList.contains('now') ? '*' : '')), five: b.querySelectorAll('.po-lad .now .card').length, mine: b.querySelectorAll('.po-lad .now .card.mine').length,
-      win: b.querySelectorAll('.po-top .scene .card.win').length, dim: b.querySelectorAll('.po-top .scene .card.dim').length, bc: b.querySelectorAll('.po-bc').length, grid: b.querySelectorAll('.dkp').length, eq: !!b.querySelector('.eq .big'), ink: [...b.querySelectorAll('.po-lad .now .card')].every(c => { const twin = [...b.querySelectorAll('.po-top .scene .card')].find(x => x.getAttribute('aria-label') === c.getAttribute('aria-label')); return twin && getComputedStyle(c).color === getComputedStyle(twin).color; }) }; closeDlg('dlgPoss'); return o; });
+      win: b.querySelectorAll('.po-top .scene .card.win').length, dim: b.querySelectorAll('.po-top .scene .card.dim').length, bc: b.querySelectorAll('.bq-grid').length, grid: b.querySelectorAll('.dkp').length, eq: !!b.querySelector('.eq .big'), ink: [...b.querySelectorAll('.po-lad .now .card')].every(c => { const twin = [...b.querySelectorAll('.po-top .scene .card')].find(x => x.getAttribute('aria-label') === c.getAttribute('aria-label')); return twin && getComputedStyle(c).color === getComputedStyle(twin).color; }) }; closeDlg('dlgPoss'); return o; });
     T('at the river: nothing more can come, so the sheet shows the ranking with your hand in its place, drawn with its five cards', /Full House: drei Buben, zwei Zweien Alle fünf Karten liegen/.test(r.top) && r.lad.join() === 'Royal Flush,Straight Flush,Vierling,Full House*,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card'
       && r.five === 5 && r.mine === 2 && r.win === 5 && r.dim === 2 && r.bc === 0 && r.grid === 0 && r.eq && r.ink, JSON.stringify(r));
     // ---- Crazy Pineapple before the cards go: the card you will throw away cannot come
     await scene(k, { variant: 'pineapple', hero: 'Ah 9h 4h', board: 'Kh 7h 2c', anyPhase: true }); await k.waitForTimeout(300);
     r = await k.evaluate(async () => { const n = heroNumbers(true); render(); openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'); const gone = [...g.querySelectorAll('.dkp-gone')];
-      const o = { dead: n.two.dead.length, outs: n.an.total, unseen: n.an.unseen, cells: g.querySelectorAll('.dkp-out.g1').length, gone: gone.length, goneHeart: gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1', sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '),
+      const o = { dead: n.two.dead.length, outs: n.an.total, unseen: n.an.unseen, cells: g.querySelectorAll('.dkp-out.kc5').length, gone: gone.length, goneHeart: gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1', sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '),
         best: /Gerechnet mit deinen besten zwei Karten/.test(b.querySelector('.po-now').innerText), dim: b.querySelectorAll('.po-top .scene .card.dim').length, dock: document.querySelector('#dockInfo .o-t thead th').textContent.trim(), why: $('dockWhy').textContent }; closeDlg('dlgPoss'); return o; });
     T('Crazy Pineapple before the discard: the heart that will go is no out (8, not 9), and nobody divides by it (46 unknown)', r.dead === 1 && r.outs === 8 && r.unseen === 46 && r.cells === 8 && r.gone === 1 && r.goneHeart && /^8 von 46 /.test(r.sum) && /gehen weg/.test(r.lg) && r.best && r.dim === 1 && r.dock === '8 Outs' && /8 Herz.*1 von 46/.test(r.why), JSON.stringify(r));
     // ---- and after the cards went: the game remembers what you threw away. On the turn the four of hearts is still no out, and 45 cards are unknown, not 46
@@ -1181,31 +1199,31 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       Object.assign(o, { phase: G.phase, board: G.board.length, cards: h.cards.length, gone: h.gone.join(), four: parseCards('4h').join(), outs: n.an.total, unseen: n.an.unseen, dock: document.querySelector('#dockInfo .o-t thead th').textContent.trim(), why: $('dockWhy').textContent,
         row: document.querySelector('#dockInfo .o-t tbody tr').innerText.replace(/\s+/g, ' ') });
       openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'), gone = [...g.querySelectorAll('.dkp-gone')];
-      Object.assign(o, { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), cells: g.querySelectorAll('.dkp-out.g1').length, goneN: gone.length, goneHeart: !!gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1' && gone[0].querySelector('.ix').textContent.trim() === '4',
-        sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), flush: [...b.querySelectorAll('.po-bc > li')].map(li => (li.querySelector('.po-rh b').textContent + ' ' + li.querySelector('.po-rc b').textContent).replace(/\s+/g, ' '))[0] });
+      Object.assign(o, { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), cells: g.querySelectorAll('.dkp-out.kc5').length, goneN: gone.length, goneHeart: !!gone[0] && gone[0].querySelector('use').getAttribute('href') === '#su1' && gone[0].querySelector('.ix').textContent.trim() === '4',
+        sum: b.querySelector('.po-sum').innerText, lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), flush: [...b.querySelectorAll('.bq-grid > li')].map(li => (li.querySelector('.bq-h b').textContent + ' ' + li.querySelector('.bq-h em').textContent).replace(/\s+/g, ' '))[0] });
       closeDlg('dlgPoss'); return o; });
     T('Crazy Pineapple after the discard, on the turn: the four of hearts you threw away is remembered; 8 outs among 45 unknown cards, the sheet says what went and marks it in the picture of the deck', r.phase0 === 'toss' && r.cards0 === 3 && r.phase === 'betting' && r.board === 4 && r.cards === 2
       && r.gone === r.four && r.outs === 8 && r.unseen === 45 && r.dock === '8 Outs' && /8 Herz.*1 von 45/.test(r.why) && /8 × 2 = 16 % 17,8 %/.test(r.row) && /Du hast 4 ?abgeworfen\. Die Karte kann nicht mehr kommen/.test(r.now) && r.cells === 8 && r.goneN === 1 && r.goneHeart
       && /^8 von 45 /.test(r.sum) && /abgeworfen/.test(r.lg) && !/gehen weg/.test(r.lg) && r.flush === 'Flush 17,8 %', JSON.stringify(r));
     // ---- Five Card Draw: the cards are buttons for swapping, so the round sign at their corner is the way in
     await scene(k, { variant: 'draw', hero: 'Ah 9h Kh 7h 2c', board: '', anyPhase: true }); await k.waitForTimeout(200);
-    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), keep: b.querySelectorAll('.po-top .scene > div:nth-child(1) .card').length, drop: b.querySelectorAll('.po-top .scene > div:nth-child(2) .card.dim').length, rows: [...b.querySelectorAll('.po-bc > li')].map(li => (li.querySelector('.po-rh b').textContent + ' ' + li.querySelector('.po-rc b').textContent).replace(/\s+/g, ' ')),
-      out: [b.querySelectorAll('.dkp-out.g1').length, b.querySelectorAll('.dkp-out.g2').length], gone: b.querySelectorAll('.dkp-gone').length, sum: b.querySelector('.po-sum').innerText, row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' ') }; closeDlg('dlgPoss'); return o; });
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), o = { top: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), keep: b.querySelectorAll('.po-top .scene > div:nth-child(1) .card').length, drop: b.querySelectorAll('.po-top .scene > div:nth-child(2) .card.dim').length, rows: [...b.querySelectorAll('.bq-grid > li')].map(li => (li.querySelector('.bq-h b').textContent + ' ' + li.querySelector('.bq-h em').textContent).replace(/\s+/g, ' ')),
+      out: [b.querySelectorAll('.dkp-out.kc5').length, b.querySelectorAll('.dkp-out.kc1').length], gone: b.querySelectorAll('.dkp-gone').length, sum: b.querySelector('.po-sum').innerText, row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' ') }; closeDlg('dlgPoss'); return o; });
     T('Five Card Draw before the swap: what you keep and what goes, three hands it can become, the 9 hearts and the 12 pairing cards in the picture', /Du tauschst 1 Karte und bekommst 1 neue\. Das ist der Vorschlag des Coachs/.test(r.top) && r.keep === 4 && r.drop === 1 && r.rows.join() === 'Flush 19,1 %,Ein Paar 25,5 %,High Card 55,3 %'
       && r.out.join() === '9,12' && r.gone === 1 && /^21 von 47 /.test(r.sum) && /Besser nach 1 neuen Karte 21 × 2 = 42 % 44,7 % 2 von 5/.test(r.row), JSON.stringify(r));
     r = await k.evaluate(() => { window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Kh Kd 9s 7h 2c'); UI.discard = []; render();
       const h = document.querySelector('#dock .hand'), b = h.querySelector('.hposs'), o = { phase: G.phase, picks: h.querySelectorAll('.pick').length, can: h.classList.contains('can'), corner: b.classList.contains('corner'), round: Math.round(b.getBoundingClientRect().width) };
       h.querySelector('.pick[data-k="2"]').click(); o.afterPick = [UI.discard.join(), $('dlgPoss').open];
-      document.querySelector('#dock .hposs').click(); o.open = $('dlgPoss').open; o.top = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.rows = [...$('possBody').querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(); closeDlg('dlgPoss');
-      document.querySelector('#dock .pick[data-k="2"]').click(); document.querySelector('#dock .hposs').click(); o.plan = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.planRows = [...$('possBody').querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(); closeDlg('dlgPoss'); return o; });
+      document.querySelector('#dock .hposs').click(); o.open = $('dlgPoss').open; o.top = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.rows = [...$('possBody').querySelectorAll('.bq-grid > li .bq-h b')].map(x => x.textContent).join(); closeDlg('dlgPoss');
+      document.querySelector('#dock .pick[data-k="2"]').click(); document.querySelector('#dock .hposs').click(); o.plan = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.planRows = [...$('possBody').querySelectorAll('.bq-grid > li .bq-h b')].map(x => x.textContent).join(); closeDlg('dlgPoss'); return o; });
     T('in the drawing round a click on a card still marks it for swapping; the round sign opens the sheet, which works with your choice, or with the coach\'s plan while nothing is picked', r.phase === 'draw' && r.picks === 5 && !r.can && r.corner && r.round <= 24 && r.afterPick.join() === '2,false' && r.open
       && /Du tauschst 1 Karte.*Gerechnet mit den Karten, die du zum Tauschen ausgesucht hast/.test(r.top) && /Du tauschst 3 Karten.*Vorschlag des Coachs/.test(r.plan) && r.planRows === 'Vierling,Full House,Drilling,Zwei Paare,Ein Paar', JSON.stringify(r));
     // a card that is swapped cannot come back: no picture asks for it, and no royal flush is promised without its ace (found in review)
     r = await k.evaluate(() => { const look = (cards, idx) => { window.__t.giveHero(cards); UI.discard = idx; render(); document.querySelector('#dock .hposs').click();
-        const b = $('possBody'), li = b.querySelector('.po-bc > li'), g = b.querySelector('.dkp'), lab = x => x.getAttribute('aria-label').replace(/^.*: /, '');
-        const o = { names: [...b.querySelectorAll('.po-bc > li .po-rh b')].map(x => x.textContent).join(), pct: li.querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), words: (li.querySelector('.po-rc span') || {}).textContent,
+        const b = $('possBody'), li = b.querySelector('.bq-grid > li'), g = b.querySelector('.dkp'), lab = x => x.getAttribute('aria-label').replace(/^.*: /, '');
+        const o = { names: [...b.querySelectorAll('.bq-grid > li .bq-h b')].map(x => x.textContent).join(), pct: li.querySelector('.bq-h em').textContent.replace(/\s+/g, ' '), words: (li.querySelector('.bq-f') || {}).textContent,
           num: ((b.querySelector('.po-t tbody tr') || {}).innerText || '').replace(/\s+/g, ' '),
-          ghost: [...li.querySelectorAll('.bc-p .ghost')].map(lab).sort().join(), drop: [...b.querySelectorAll('.po-top .scene > div:nth-child(2) .card')].map(lab).join(), asked: [...b.querySelectorAll('.po-bc .ghost')].map(lab).join('|'),
+          ghost: [...li.querySelectorAll('.ghost')].map(lab).sort().join(), drop: [...b.querySelectorAll('.po-top .scene > div:nth-child(2) .card')].map(lab).join(), asked: [...b.querySelectorAll('.bq-grid .ghost')].map(lab).join('|'),
           gone: g ? [...g.querySelectorAll('.dkp-gone')].map(c => c.querySelector('.ix').textContent.trim() + c.querySelector('use').getAttribute('href').slice(3)).join() : null, sum: (b.querySelector('.po-sum') || {}).innerText };
         closeDlg('dlgPoss'); return o; };
       window.__t.toHero(() => G.phase === 'draw');
@@ -1217,9 +1235,9 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('four to a royal flush with only the ten missing: here "Royal Flush" is the right name, 1 of 47', r.c.names === 'Royal Flush,Flush,Straße,Ein Paar,High Card' && r.c.pct === '2,1 %' && r.c.ghost === 'Zehn Herz' && r.c.gone === '23', JSON.stringify(r.c));
     // ---- four or five new cards are estimated from random draws: a hand that no draw hit is still in the list while it can come (found in review)
     await scene(k, { variant: 'draw', hero: 'Ah 9c 8d 7s 2c', board: '', anyPhase: true }); await k.waitForTimeout(200);
-    r = await k.evaluate(() => { const read = () => { const b = $('possBody'), lis = [...b.querySelectorAll('.po-bc > li')]; return { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), names: lis.map(li => li.querySelector('.po-rh b').textContent).join(),
-        top: lis[0] ? [lis[0].querySelector('.po-rc b').textContent.replace(/\s+/g, ' '), (lis[0].querySelector('.po-rc span') || {}).textContent, lis[0].querySelectorAll('.bc-p .ghost').length, lis[0].querySelectorAll('.bc-p .card:not(.ghost)').length, /z\. B\./.test(lis[0].innerText)].join('|') : '',
-        pics: b.querySelectorAll('.po-bc .bc-p').length, scene: [...b.querySelectorAll('.po-top .scene > div')].map(d => d.querySelector('.lab').textContent.trim() + ' ' + d.querySelectorAll('.card').length).join(), est: /Näherung aus 40\.000 Zufallsziehungen/.test(b.querySelector('.po-col').innerText) }; };
+    r = await k.evaluate(() => { const read = () => { const b = $('possBody'), lis = [...b.querySelectorAll('.bq-grid > li')]; return { now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), names: lis.map(li => li.querySelector('.bq-h b').textContent).join(),
+        top: lis[0] ? [lis[0].querySelector('.bq-h em').textContent.replace(/\s+/g, ' '), (lis[0].querySelector('.bq-f') || {}).textContent, lis[0].querySelectorAll('.ghost').length, lis[0].querySelectorAll('.bq-fan .card:not(.ghost)').length, /z\. B\./.test(lis[0].innerText)].join('|') : '',
+        pics: b.querySelectorAll('.bq-grid .bq-fan').length, scene: [...b.querySelectorAll('.po-top .scene > div')].map(d => d.querySelector('.lab').textContent.trim() + ' ' + d.querySelectorAll('.card').length).join(), est: /Näherung aus 40\.000 Zufallsziehungen/.test(b.querySelector('.po-bq').innerText) }; };
       openPoss(); const o = { four: read() }; closeDlg('dlgPoss');
       window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Ah 9c 8d 7s 2c'); UI.discard = [0, 1, 2, 3, 4]; render(); document.querySelector('#dock .hposs').click(); o.five = read(); closeDlg('dlgPoss'); UI.discard = []; render(); return o; });
     T('Five Card Draw, the coach would swap four cards: the straight flush with the ace heads the list although the estimate hardly ever hits it ("< 0,1 %", "seltener als 1 von 1.000"), drawn as an example with its four missing hearts',
@@ -1233,7 +1251,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       const h = G.players[0], o = { ok, phase: G.phase, street: G.street, turn: G.drawIdx, drew: h.drew, gone: h.gone.join(), two: parseCards('2c').join(), picks: document.querySelectorAll('#dock .pick').length,
         dockRows: document.querySelectorAll('#dockInfo .o-t tbody tr').length, plan: document.querySelectorAll('#coachBody table.dist').length, coach: $('coachBody').innerText.replace(/\s+/g, ' ').slice(0, 160) };
       document.querySelector('#dock .hposs').click(); const b = $('possBody');
-      Object.assign(o, { open: $('dlgPoss').open, now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: b.querySelectorAll('.po-lad').length, five: b.querySelectorAll('.po-lad .now .card').length, list: b.querySelectorAll('.po-bc').length, grid: b.querySelectorAll('.dkp').length,
+      Object.assign(o, { open: $('dlgPoss').open, now: b.querySelector('.po-now').innerText.replace(/\s+/g, ' '), lad: b.querySelectorAll('.po-lad').length, five: b.querySelectorAll('.po-lad .now .card').length, list: b.querySelectorAll('.bq-grid').length, grid: b.querySelectorAll('.dkp').length,
         scene: b.querySelectorAll('.po-top .scene > div').length, num: b.querySelectorAll('.po-t').length, win: !!b.querySelector('.eq .big') || /…/.test(b.innerText) });
       closeDlg('dlgPoss'); return o; });
     T('Five Card Draw, you have swapped and others are still swapping: the sheet shows the ranking with your five cards and says that your swap is done; no second plan in the sheet, at your cards or with the coach',
@@ -1245,12 +1263,12 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       document.querySelector('#coachQuiz [data-act="qshow"]').click(); openPoss(); o.after = $('possBody').querySelectorAll('.po-sec').length; closeDlg('dlgPoss'); return o; });
     T('an open question of the quiz: the sheet shows the cards and nothing that answers it; after the answer it shows everything', r.q && !r.pct && r.secs === 0 && !r.name && /Im Abfrage-Modus zeige ich das erst nach deiner Antwort/.test(r.text) && r.after === 4, JSON.stringify(r));
     await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', coach: 'off' }); await k.waitForTimeout(200);
-    r = await k.evaluate(() => { const o = { plate: $('dockInfo').innerText.trim(), pill: !!document.querySelector('#dock .hposs') }; openPoss(); o.secs = $('possBody').querySelectorAll('.po-sec').length; o.rows = $('possBody').querySelectorAll('.po-bc > li').length; closeDlg('dlgPoss');
-      window.__t.toHero(() => G.board.length >= 3 && legal(G, 0).toCall > 0); heroAct('fold', true); stopTimer(); render(); o.folded = G.players[0].folded; openPoss(); o.out = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.lad = $('possBody').querySelectorAll('.po-lad .now').length; o.bc = $('possBody').querySelectorAll('.po-bc, .dkp, .eq').length; closeDlg('dlgPoss'); SET.coach = 'show'; applyStatic(); return o; });
+    r = await k.evaluate(() => { const o = { plate: $('dockInfo').innerText.trim(), pill: !!document.querySelector('#dock .hposs') }; openPoss(); o.secs = $('possBody').querySelectorAll('.po-sec').length; o.rows = $('possBody').querySelectorAll('.bq-grid > li').length; closeDlg('dlgPoss');
+      window.__t.toHero(() => G.board.length >= 3 && legal(G, 0).toCall > 0); heroAct('fold', true); stopTimer(); render(); o.folded = G.players[0].folded; openPoss(); o.out = $('possBody').querySelector('.po-now').innerText.replace(/\s+/g, ' '); o.lad = $('possBody').querySelectorAll('.po-lad .now').length; o.bc = $('possBody').querySelectorAll('.bq-grid, .dkp, .eq').length; closeDlg('dlgPoss'); SET.coach = 'show'; applyStatic(); return o; });
     T('with the coach off the plate stays empty, but the sheet answers when asked; after folding it shows what you held and where it stood', r.plate === '' && r.pill && r.secs === 4 && r.rows === 5 && r.folded && /Du bist aus dieser Hand ausgestiegen/.test(r.out) && r.lad === 1 && r.bc === 0, JSON.stringify(r));
     // ---- every game, every stage, both languages: the sheet adds up
     r = await k.evaluate(async () => {
-      const bad = [], seen = { states: 0, grids: 0, rows: 0, ladders: 0, terms: 0, wait: 0 }, note = (v, l, m) => { if (bad.length < 8) bad.push(v + '/' + l + ' ' + stageKey() + ': ' + m); };
+      const bad = [], seen = { states: 0, grids: 0, rows: 0, ladders: 0, terms: 0, wait: 0, fits: 0 }, note = (v, l, m) => { if (bad.length < 8) bad.push(v + '/' + l + ' ' + stageKey() + ': ' + m); };
       for (const variant of VARIANT_KEYS) for (const lang of ['de', 'en']) {
         setLang(lang); SET.variant = variant; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer(); const V = rulesOf(variant);
         for (let i = 0; i < 30; i++) {
@@ -1260,12 +1278,12 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
           openPoss(); const b = $('possBody'), text = b.innerText; seen.states++;
           if (/undefined|NaN|null|\[object/.test(text)) note(variant, lang, 'text ' + (text.match(/.{20}(undefined|NaN|null|\[object).{20}/) || [''])[0]);
           if (b.scrollWidth > b.clientWidth) note(variant, lang, 'wider than the sheet by ' + (b.scrollWidth - b.clientWidth));
-          const D = oddsData(true), list = b.querySelector('.po-bc'), g = b.querySelector('.dkp'), lad = b.querySelector('.po-lad');
+          const D = oddsData(true), list = b.querySelector('.bq-grid'), g = b.querySelector('.dkp'), lad = b.querySelector('.po-lad');
           if (list) {
             const info = V.board ? becomeData().info : drawBecome(G.players[0].cards, D.sel, D.od), lis = [...list.children]; seen.rows += lis.length;
             if (!info || lis.length !== info.rows.length) note(variant, lang, 'rows ' + lis.length);
             else { if (Math.abs(info.rows.reduce((s, x) => s + x.p, 0) - 1) > 1e-6) note(variant, lang, 'rows do not add up'); if (lis.filter(x => x.classList.contains('now')).length !== (V.use === 'two' && G.board.length < 3 ? lis.filter(x => x.classList.contains('now')).length : 1)) note(variant, lang, 'not one "now"');
-              lis.forEach((li, x) => { const row = info.rows[x]; if (li.querySelector('.po-rc b').textContent.replace('<', '&lt;') !== bcPct(info, row.p).replace('&lt;', '&lt;')) note(variant, lang, 'pct ' + li.innerText); if ((li.querySelector('.po-rc span') || { textContent: '' }).textContent !== bcFq(info, row.p)) note(variant, lang, 'words ' + li.innerText); }); }
+              lis.forEach((li, x) => { const row = info.rows[x]; if (li.querySelector('.bq-h em').textContent.replace('<', '&lt;') !== bcPct(info, row.p).replace('&lt;', '&lt;')) note(variant, lang, 'pct ' + li.innerText); if (!li.classList.contains('kc' + (row.royal ? 9 : row.kind))) note(variant, lang, 'colour of ' + li.innerText.slice(0, 20)); if (li.querySelectorAll('.bq-fan .card').length !== (row.pic ? row.pic.length : 0)) note(variant, lang, 'fan of ' + li.innerText.slice(0, 20)); if (li.querySelectorAll('.bq-fit .ct').length !== row.cards.length) note(variant, lang, 'cards that fit: ' + li.innerText.slice(0, 30)); seen.fits += row.cards.length; const tq = li.getBoundingClientRect(); for (const c of li.querySelectorAll('.card, .ct')) { const q = c.getBoundingClientRect(); if (q.left < tq.left - 0.5 || q.right > tq.right + 0.5 || q.bottom > tq.bottom + 0.5) { note(variant, lang, 'a card sticks out of its tile: ' + li.innerText.slice(0, 20)); break; } } if ((li.querySelector('.bq-f') || { textContent: '' }).textContent !== bcFq(info, row.p)) note(variant, lang, 'words ' + li.innerText); }); }
           } else if (!lad && heroIn() && G.phase !== 'over' && !(G.board.length === 5)) note(variant, lang, 'neither list nor ranking');
           if (lad) { seen.ladders++; if (lad.querySelectorAll('.now').length !== 1 || lad.querySelectorAll('.now .card').length !== 5) note(variant, lang, 'ranking'); }
           if (g) {
@@ -1286,17 +1304,17 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       }
       setLang('de'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return { seen, bad };
     });
-    T('all eight games, every stage, both languages: the list adds up to 100 %, numbers and words are the engine\'s, the picture shows exactly the outs the rule counts, every term is explained, nothing sticks out', r.bad.length === 0 && r.seen.states >= 330 && r.seen.grids >= 120 && r.seen.rows >= 900 && r.seen.ladders >= 25 && r.seen.terms >= 4000, JSON.stringify(r));
+    T('all eight games, every stage, both languages: the tiles add up to 100 %, numbers and words are the engine\'s, each tile has the colour of its hand, its fan and the cards that fit, the picture shows exactly the outs the rule counts, every term is explained, nothing sticks out', r.bad.length === 0 && r.seen.states >= 330 && r.seen.grids >= 120 && r.seen.rows >= 900 && r.seen.ladders >= 25 && r.seen.terms >= 4000 && r.seen.fits >= 1500, JSON.stringify(r));
     // ---- Omaha before the flop takes a moment: the open sheet fills in by itself
-    r = await k.evaluate(async () => { SET.variant = 'omaha'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 0); EQ = {}; render(); openPoss(); const o = { first: /Ich rechne/.test($('possBody').innerText), rows0: $('possBody').querySelectorAll('.po-bc > li').length };
-      for (let w = 0; w < 100 && !$('possBody').querySelector('.po-bc'); w++) await new Promise(q => setTimeout(q, 50)); o.rows = $('possBody').querySelectorAll('.po-bc > li').length; o.eq = !!$('possBody').querySelector('.eq .big'); o.open = $('dlgPoss').open; closeDlg('dlgPoss'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return o; });
+    r = await k.evaluate(async () => { SET.variant = 'omaha'; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 0); EQ = {}; render(); openPoss(); const o = { first: /Ich rechne/.test($('possBody').innerText), rows0: $('possBody').querySelectorAll('.bq-grid > li').length };
+      for (let w = 0; w < 100 && !$('possBody').querySelector('.bq-grid'); w++) await new Promise(q => setTimeout(q, 50)); o.rows = $('possBody').querySelectorAll('.bq-grid > li').length; o.eq = !!$('possBody').querySelector('.eq .big'); o.open = $('dlgPoss').open; closeDlg('dlgPoss'); SET.variant = 'holdem'; cleanSet(); applyStatic(); newGame(); stopTimer(); return o; });
     T('Omaha before the flop: the sheet opens at once, says that it is working, and fills in when the sums are done', r.first && r.rows0 === 0 && r.rows >= 6 && r.eq && r.open, JSON.stringify(r));
     // ---- English
     await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c', lang: 'en' }); await k.waitForTimeout(200);
     r = await k.evaluate(() => { const t = document.querySelector('#dockInfo .o-t'), o = { head: [...t.tHead.rows[0].cells].map(c => c.innerText.trim().toUpperCase()).join('|'), w: [...t.querySelectorAll('td.o-f')].map(x => x.textContent).join(), pill: document.querySelector('#dock .hposs').innerText.trim() };
-      openPoss(); const b = $('possBody'); o.title = $('dlgPossT').textContent; o.h = [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()).join('|'); o.row = b.querySelector('.po-bc li').innerText.replace(/\s+/g, ' '); o.sum = b.querySelector('.po-sum').innerText; o.de = /Karten|helfen|etwa|von 4/.test(b.innerText); closeDlg('dlgPoss'); setLang('de'); return o; });
+      openPoss(); const b = $('possBody'); o.title = $('dlgPossT').textContent; o.h = [...b.querySelectorAll('.po-sec h3')].map(x => x.textContent.replace('?', '').trim()).join('|'); o.row = b.querySelector('.bq-grid li').innerText.replace(/\s+/g, ' '); o.sum = b.querySelector('.po-sum').innerText; o.de = /Karten|helfen|etwa|von 4/.test(b.innerText); closeDlg('dlgPoss'); setLang('de'); return o; });
     T('in English: "9 OUTS … ROUGHLY", "1 in 5", "What\'s possible?", and the sheet in English throughout', r.head === '9 OUTS|RULE OF THUMB|EXACT|ROUGHLY' && r.w === '1 in 5,1 in 3' && r.pill === "What's possible?" && r.title === 'What is possible?' && r.h === 'What it can become|The cards that help you next|How big the chance is|And will you win with it?'
-      && /^Flush 1 card missing, 9 cards fit .* 35\.0% about 1 in 3$/.test(r.row) && /^9 of the 47 cards you cannot see help you\.$/.test(r.sum) && !r.de, JSON.stringify(r));
+      && /^Flush 35\.0% 1 card missing about 1 in 3 A 9 K 7 These 9 fit: Q J 10 8 6 5 4 3 2$/.test(r.row) && /^9 of the 47 cards you cannot see help you\.$/.test(r.sum) && !r.de, JSON.stringify(r));
     await k.context().close();
     // ---- the start card and the deal: nothing opens, the sign is hidden; afterwards it is there
     const dl = await open(1280, 800, 'light', { deal: true });
@@ -1321,14 +1339,138 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     }
     // ---- dark, and nothing of the page changes its size because of the new sign
     const dk = await open(1280, 860, 'dark'); await scene(dk, { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }); await dk.waitForTimeout(300);
-    r = await dk.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'), lum = c => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+    r = await dk.evaluate(() => { openPoss(); const b = $('possBody'), g = b.querySelector('.dkp'), rgb = c => { const m = c.match(/[\d.]+/g).map(Number); return /^color\(/.test(c) ? m.slice(0, 3).map(x => x * 255) : m.slice(0, 3); }, lum = c => { const m = rgb(c); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+      const wl = c => { const [r2, g2, b2] = rgb(c).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r2 + 0.7152 * g2 + 0.0722 * b2; }, wc = (x, y) => { const a2 = wl(x), b2 = wl(y); return (Math.max(a2, b2) + 0.05) / (Math.min(a2, b2) + 0.05); };
       const ring = getComputedStyle(g.querySelector('.dkp-out')).getPropertyValue('--oc').trim(), badge = g.querySelector('.dkp-out > i'), cs = getComputedStyle(badge);
-      return { cells: g.children.length, short: g.classList.contains('short'), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, out: g.querySelectorAll('.dkp-out.g1').length, out2: g.querySelectorAll('.dkp-out.g2').length, sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), bg: lum(getComputedStyle($('dlgPoss')).backgroundColor), ink: lum(getComputedStyle(b.querySelector('.po-rh b')).color), badge: [lum(cs.backgroundColor), lum(cs.color)], ring }; });
-    T('Short Deck in the dark theme: a deck of 36 in nine columns, 5 hearts for the flush and 3 sixes for the straight A-6-7-8-9, the rule counts × 3; light type on the dark sheet', r.cells === 36 && r.short && r.cols === 9 && r.out === 5 && r.out2 === 3 && /^8 von 31 /.test(r.sum) && /8 × 3 = 24 % 25,8 % 1 von 4/.test(r.row) && r.bg < 0.15 && r.ink > 0.7 && r.badge[0] - r.badge[1] > 0.4, JSON.stringify(r));
+      return { cells: g.children.length, short: g.classList.contains('short'), cols: getComputedStyle(g).gridTemplateColumns.split(' ').length, out: g.querySelectorAll('.dkp-out.kc5').length, out2: g.querySelectorAll('.dkp-out.kc4').length, sum: b.querySelector('.po-sum').innerText.replace(/\s+/g, ' '), row: b.querySelector('.po-t tbody tr').innerText.replace(/\s+/g, ' '), bg: lum(getComputedStyle($('dlgPoss')).backgroundColor), ink: Math.min(...[...b.querySelectorAll('.bq')].map(t => wc(getComputedStyle(t.querySelector('.bq-h b')).color, getComputedStyle(t).backgroundColor))), tiles: b.querySelectorAll('.bq').length, badge: [lum(cs.backgroundColor), lum(cs.color)], ring }; });
+    T('Short Deck in the dark theme: a deck of 36 in nine columns, 5 hearts for the flush and 3 sixes for the straight A-6-7-8-9, the rule counts × 3; on the dark sheet the name of every tile stands out from its tile (contrast 4.5 or more)', r.cells === 36 && r.short && r.cols === 9 && r.out === 5 && r.out2 === 3 && /^8 von 31 /.test(r.sum) && /8 × 3 = 24 % 25,8 % 1 von 4/.test(r.row) && r.bg < 0.15 && r.tiles >= 4 && r.ink >= 4.5 && r.badge[0] - r.badge[1] > 0.4, JSON.stringify(r));
     await shot(dk, 'v43-4-dark-short-deck', false);
     await dk.context().close();
   }
 
+  if (on('v44')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v44 ' + name + (detail ? ': ' + detail : '')); };
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    /* colours as the browser reports them (rgb(...) or, for mixed colours, color(srgb ...)), and the contrast between two of them */
+    const tools = `window.__c = (() => { const rgbOf = c => { const m = c.match(/-?[\\d.]+(?:e-?\\d+)?/g).map(Number); return /^color\\(/.test(c) ? m.slice(0, 3).map(x => x * 255) : m.slice(0, 3); };
+      const wl = c => { const [r, g, b] = rgbOf(c).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return { rgbOf, wc: (x, y) => { const a = wl(x), b = wl(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }, hex: c => '#' + rgbOf(c).map(v => Math.round(v).toString(16).padStart(2, '0')).join('') }; })();`;
+    const open44 = async (w, h, scheme) => { const pg = await open(w, h, scheme); await pg.addScriptTag({ content: tools }); return pg; };
+    console.log('V4.4 the bouquet, and the saloon piano');
+    let k = await open44(1440, 900), r;
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await k.waitForTimeout(300);
+    await k.click('#dock .hand .card >> nth=0'); await k.waitForTimeout(350);
+    await shot(k, 'v44-1-bouquet-flush-draw', false);
+    r = await k.evaluate(() => {
+      const b = $('possBody'), C = window.__c, tiles = [...b.querySelectorAll('.bq-grid > li.bq')], info = becomeData().info, lab = x => x.getAttribute('aria-label'), sp = x => x.replace(/\s+/g, ' ').trim();
+      const read = t => { const cs = getComputedStyle(t), fan = [...t.querySelectorAll('.bq-fan .bq-c')], tq = t.getBoundingClientRect();
+        return { cls: [...t.classList].find(c => /^kc\d$/.test(c)), name: t.querySelector('.bq-h b').textContent, now: t.classList.contains('now'), state: t.querySelector('.bq-st').textContent, mark: getComputedStyle(t.querySelector('.bq-st'), '::before').content,
+          top: C.hex(cs.borderTopColor), bar: C.hex(getComputedStyle(t.querySelector('.bq-bar > i')).backgroundColor), contrast: C.wc(getComputedStyle(t.querySelector('.bq-h b')).color, cs.backgroundColor), small: C.wc(getComputedStyle(t.querySelector('.bq-st')).color, cs.backgroundColor),
+          cards: fan.map(c => c.querySelector('.card')).map(c => (c.classList.contains('ghost') ? '?' : c.classList.contains('mine') ? 'm' : 't')).join(''), ghosts: [...t.querySelectorAll('.bq-fan .ghost')].map(lab).join('|'), alts: [...t.querySelectorAll('.bq-alt .ghost')].map(lab).join('|'),
+          rot: fan.map(c => parseFloat(getComputedStyle(c).rotate) || 0), xs: fan.map(c => Math.round(c.getBoundingClientRect().left)), inside: [...t.querySelectorAll('.card, .ct')].every(c => { const q = c.getBoundingClientRect(); return q.left >= tq.left && q.right <= tq.right && q.top >= tq.top && q.bottom <= tq.bottom; }),
+          fitLabel: t.querySelector('.bq-fit > span') ? t.querySelector('.bq-fit > span').textContent : '', fit: [...t.querySelectorAll('.bq-fit .ct')].map(lab), eg: !!t.querySelector('.bq-eg'), fanTop: Math.round(t.querySelector('.bq-fan') ? t.querySelector('.bq-fan').getBoundingClientRect().top : 0), barBottom: Math.round(t.querySelector('.bq-bar').getBoundingClientRect().bottom), x: Math.round(tq.left), y: Math.round(tq.top), w: Math.round(tq.width) }; };
+      const rows = tiles.map(read), names = c => c.map(x => tr.rank1[x >> 2] + ' ' + tr.suit[x & 3]);
+      const g = b.querySelector('.dkp'), ring = sel => { const e = g.querySelector(sel); return e ? getComputedStyle(e).getPropertyValue('--oc').trim().toLowerCase() : ''; }, key = sel => { const e = b.querySelector('.dkp-lg ' + sel); return e ? C.hex(getComputedStyle(e).backgroundColor) : ''; };
+      const coach = [...document.querySelectorAll('#coachBody .bc > li')].map(li => [li.querySelector('.bc-h b').textContent, C.hex(getComputedStyle(li.querySelector('.bc-bar')).backgroundColor)]);
+      return { rows, engine: info.rows.map(x => ({ kind: x.kind, cards: names(x.cards), miss: x.miss })), ringFlush: ring('.dkp-out.kc5'), ringPair: ring('.dkp-out.kc1.side'), keyFlush: key('.dkp-key.kc5'), sideOutline: (() => { const e = b.querySelector('.dkp-lg .dkp-key.kc1.side'); return e ? C.hex(getComputedStyle(e).outlineColor) : ''; })(),
+        k5: getComputedStyle(document.documentElement).getPropertyValue('--k5').trim().toLowerCase(), k1: getComputedStyle(document.documentElement).getPropertyValue('--k1').trim().toLowerCase(), coach, sub: CSS.supports('grid-template-rows', 'subgrid'),
+        intro: sp(b.querySelector('.po-bq .c-what').textContent), legend: sp(b.querySelector('.po-bq .bc-leg').textContent), order: [...b.children].map(e => e.className.split(' ')[0] + (e.classList.contains('po-bq') ? '.po-bq' : '')).join(), deckIntro: sp(b.querySelector('.po-cols .po-col .c-what').textContent) }; });
+    T('a click on your cards: the sheet opens with a bouquet across its width, one tile for every hand that is still possible, strongest first, each in the colour of its kind; below it the picture of the deck beside the numbers',
+      r.rows.map(x => x.name + ':' + x.cls).join() === 'Flush:kc5,Drilling:kc3,Zwei Paare:kc2,Ein Paar:kc1,High Card:kc0' && new Set(r.rows.map(x => x.top)).size === 5 && r.rows.every(x => x.top === x.bar) && r.rows[0].top === r.k5 && r.rows[3].top === r.k1
+      && r.order === 'po-top,po-sec.po-bq,po-cols,c-small' && /Jede Hand hat ihre Farbe/.test(r.intro) && /^deine Karte ?liegt in der Mitte ?fehlt noch$/.test(r.legend) && r.rows.slice(0, 4).every(x => x.y === r.rows[0].y && x.w === r.rows[0].w) && r.rows[4].y > r.rows[0].y && r.rows[4].x === r.rows[0].x, JSON.stringify([r.rows.map(x => [x.name, x.cls, x.top, x.x, x.y, x.w]), r.order, r.intro]));
+    T('each tile draws its hand as a fan of cards: your own ringed in gold, the cards on the table plain, the missing ones dashed; the fan leans left to right, the cards overlap and stay inside their tile',
+      r.rows.map(x => x.cards).join() === 'mmtt?,m??,m?m?,mm?,mm' && r.rows[0].ghosts === 'Fehlt: Herz, Rang egal' && r.rows[3].ghosts === 'Fehlt: Ass, Farbe egal' && r.rows[3].alts === 'Fehlt: Neun, Farbe egal' && r.rows.every(x => x.inside)
+      && r.rows.every(x => x.rot.every((a, i) => i === 0 || a > x.rot[i - 1]) && Math.abs(x.rot.reduce((p, q) => p + q, 0)) < 0.01 && x.xs.every((v, i) => i === 0 || (v > x.xs[i - 1] && v < x.xs[i - 1] + 46))) && r.rows[1].eg && r.rows[2].eg && !r.rows[0].eg, JSON.stringify(r.rows.map(x => [x.cards, x.ghosts, x.alts, x.rot, x.xs, x.inside, x.eg])));
+    T('under a hand that is one card away stand the cards that make it, the engine\'s list card for card: nine hearts for the flush, fourteen cards for a pair, none where two cards are missing',
+      r.rows[0].fitLabel === 'Diese 9 passen:' && r.rows[0].fit.length === 9 && r.rows[0].fit.every(x => / Herz$/.test(x)) && r.rows[3].fitLabel === 'Diese 14 passen:' && r.rows[3].fit.length === 14 && r.rows[3].fit.every(x => !/ Herz$/.test(x))
+      && r.rows.every((x, i) => x.fit.join() === r.engine[i].cards.join()) && r.rows[1].fit.length === 0 && r.rows[2].fit.length === 0 && r.rows[4].fit.length === 0 && r.rows[0].state === '1 Karte fehlt' && r.rows[1].state === '2 Karten fehlen, beide müssen kommen', JSON.stringify(r.rows.map(x => [x.state, x.fitLabel, x.fit.length])));
+    T('what you hold already is ticked and framed; every name stands out from its tile (contrast 4.5 or more), and so does the small type', r.rows[4].now && r.rows[4].state === 'hast du schon' && /\u2713/.test(r.rows[4].mark) && r.rows.slice(0, 4).every(x => !x.now && (x.mark === 'none' || x.mark === 'normal'))
+      && r.rows.every(x => x.contrast >= 4.5 && x.small >= 4.5), JSON.stringify(r.rows.map(x => [x.now, x.mark, +x.contrast.toFixed(2), +x.small.toFixed(2)])));
+    T('one colour, one hand: the hearts in the picture of the deck are ringed in the colour of the flush tile, the aces in the colour of the pair tile, and the coach\'s short list uses the same colours',
+      r.ringFlush === r.k5 && r.ringPair === r.k1 && r.keyFlush === r.k5 && r.sideOutline === r.k1 && r.coach.length === 5 && r.coach.every((c, i) => c[0] === r.rows[i].name && c[1] === r.rows[i].top) && /in der Farbe der Hand, die sie machen/.test(r.deckIntro), JSON.stringify([r.ringFlush, r.ringPair, r.keyFlush, r.sideOutline, r.coach]));
+    T('the tiles of a row share their lines: fans at one height, bars at one height (where the browser can do that)', !r.sub || (new Set(r.rows.slice(0, 4).map(x => x.fanTop)).size === 1 && new Set(r.rows.slice(0, 4).map(x => x.barBottom)).size === 1), JSON.stringify([r.sub, r.rows.map(x => [x.fanTop, x.barBottom])]));
+    await k.evaluate(() => closeDlg('dlgPoss'));
+    // ---- all ten colours, in both themes: each differs from the others, the name can be read on its tile and the number on its badge
+    for (const scheme of ['light', 'dark']) {
+      const pg = scheme === 'light' ? k : await open44(1280, 860, 'dark'); if (scheme === 'dark') { await scene(pg, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }); await pg.waitForTimeout(200); }
+      r = await pg.evaluate(() => { openPoss(); const C = window.__c, grid = $('possBody').querySelector('.bq-grid'), lg = $('possBody').querySelector('.dkp-lg'), out = [];
+        for (let n = 0; n <= 9; n++) { const li = document.createElement('li'); li.className = 'bq kc' + n; li.innerHTML = '<div class="bq-h"><b>x</b><em>1 %</em><span class="bq-st">y</span></div><i class="bq-bar"><i></i></i>'; grid.appendChild(li);
+          const key = document.createElement('i'); key.className = 'dkp-key kc' + n; key.textContent = '1'; lg.appendChild(key);
+          const cs = getComputedStyle(li), ks = getComputedStyle(key); li.classList.add('now'); const nowBg = getComputedStyle(li).backgroundColor, nowInk = getComputedStyle(li.querySelector('.bq-h b')).color; li.classList.remove('now');
+          out.push({ hue: C.hex(cs.borderTopColor), name: C.wc(getComputedStyle(li.querySelector('.bq-h b')).color, cs.backgroundColor), small: C.wc(getComputedStyle(li.querySelector('.bq-st')).color, cs.backgroundColor), num: C.wc(getComputedStyle(li.querySelector('em')).color, cs.backgroundColor), now: C.wc(nowInk, nowBg), badge: C.wc(ks.color, ks.backgroundColor), page: C.wc(cs.borderTopColor, getComputedStyle($('dlgPoss')).backgroundColor) });
+          li.remove(); key.remove(); }
+        closeDlg('dlgPoss'); return out; });
+      T(`${scheme}: ten colours for the ten kinds of hand, no two alike; on each tile the name, the small type and the number can be read (4.5 or more), also on the tile you hold; the number on a badge in the picture of the deck too; every colour stands out from the sheet (3 or more)`,
+        new Set(r.map(x => x.hue)).size === 10 && r.every(x => x.name >= 4.5 && x.small >= 4.5 && x.num >= 4.5 && x.now >= 4.5 && x.badge >= 4.5 && x.page >= 3), JSON.stringify(r.map(x => [x.hue, +x.name.toFixed(1), +x.small.toFixed(1), +x.now.toFixed(1), +x.badge.toFixed(1), +x.page.toFixed(1)])));
+      if (scheme === 'dark') { await pg.evaluate(() => openPoss()); await pg.waitForTimeout(250); await shot(pg, 'v44-2-bouquet-dark', false); await pg.context().close(); }
+    }
+    // ---- before the flop: nine tiles, examples, no single card decides yet
+    await scene(k, { variant: 'holdem', hero: 'Qs Js', board: '' }); await k.waitForTimeout(250);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), t = [...b.querySelectorAll('.bq')]; const o = { names: t.map(x => x.querySelector('.bq-h b').textContent).join(), cls: t.map(x => [...x.classList].find(c => /^kc/.test(c))).join(), fans: t.map(x => x.querySelectorAll('.bq-fan .card').length).join(), mine: t.map(x => x.querySelectorAll('.bq-fan .card.mine').length).join(), fits: b.querySelectorAll('.bq-fit').length, eg: t.filter(x => x.querySelector('.bq-eg')).length,
+      pct: t.map(x => x.querySelector('.bq-h em').textContent.trim()), sf: [...t[0].querySelectorAll('.bq-fan .card')].map(c => c.getAttribute('aria-label').replace('Fehlt: ', '')).join(), note: b.querySelector('.po-bq').innerText.includes('geschätzt aus 40.000'), top: Math.round(b.querySelector('.bq-grid').getBoundingClientRect().top - b.getBoundingClientRect().top) }; return o; });
+    await shot(k, 'v44-3-bouquet-preflop', false); await k.evaluate(() => closeDlg('dlgPoss'));
+    T('before the flop: nine tiles from straight flush to high card, each with its fan (your queen and jack ringed in gold in every one), the numbers marked as estimates, and no list of fitting cards because no single card decides yet',
+      r.names === 'Straight Flush,Vierling,Full House,Flush,Straße,Drilling,Zwei Paare,Ein Paar,High Card' && r.cls === 'kc8,kc7,kc6,kc5,kc4,kc3,kc2,kc1,kc0' && r.fans === '5,4,5,5,5,3,4,3,2' && r.mine === '2,1,2,2,2,1,2,2,2' && r.fits === 0 && r.eg >= 5 && r.pct.every(x => /^(≈|<) /.test(x)) && r.sf === 'Zehn Pik,Bube Pik,Dame Pik,König Pik,Ass Pik' && r.note && r.top < 330, JSON.stringify(r));
+    // ---- Five Card Draw, four to a royal flush: the tile is gold and names the one card
+    await scene(k, { variant: 'draw', hero: '2c Ah Kh Qh Jh', board: '', anyPhase: true }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('2c Ah Kh Qh Jh'); UI.discard = [0]; render(); document.querySelector('#dock .hposs').click(); const b = $('possBody'), t = [...b.querySelectorAll('.bq')], C = window.__c;
+      const o = { first: t[0].querySelector('.bq-h b').textContent + ':' + [...t[0].classList].find(c => /^kc/.test(c)), hue: C.hex(getComputedStyle(t[0]).borderTopColor), k9: getComputedStyle(document.documentElement).getPropertyValue('--k9').trim(), label: t[0].querySelector('.bq-fit > span').textContent, fit: [...t[0].querySelectorAll('.bq-fit .ct')].map(x => x.getAttribute('aria-label')).join(),
+        fan: [...t[0].querySelectorAll('.bq-fan .card')].map(c => (c.classList.contains('ghost') ? '?' : 'm')).join(''), legend: b.querySelector('.po-bq .bc-leg').textContent.replace(/\s+/g, ' ').trim(), lg: b.querySelector('.dkp-lg').innerText.replace(/\s+/g, ' '), straight: [...t].find(x => x.classList.contains('kc4')).querySelectorAll('.bq-fit .ct').length, ring: [...b.querySelectorAll('.dkp .dkp-out')].map(c => [...c.classList].find(z => /^kc/.test(z))).filter((v, i, a) => a.indexOf(v) === i).join() };
+      closeDlg('dlgPoss'); UI.discard = []; render(); return o; });
+    T('Five Card Draw, four to a royal flush: the first tile is gold, drawn with the ten of hearts missing, and says "Nur diese Karte passt:" with that card; the three other tens make the straight; in the picture of the deck that ten is ringed in the same gold and named the same; no table, so the legend leaves it out',
+      r.first === 'Royal Flush:kc9' && r.hue === r.k9 && r.label === 'Nur diese Karte passt:' && r.fit === 'Zehn Herz' && r.fan === '?mmmm' && /^deine Karte ?fehlt noch$/.test(r.legend) && r.straight === 3 && r.ring.split(',').includes('kc9') && !r.ring.split(',').includes('kc8') && r.ring.split(',').includes('kc5') && /1 × Royal Flush/.test(r.lg), JSON.stringify(r));
+    // ---- the river: the ranking keeps the colours
+    await scene(k, { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c 3h Td' }); await k.waitForTimeout(200);
+    r = await k.evaluate(() => { openPoss(); const b = $('possBody'), C = window.__c, lis = [...b.querySelectorAll('.po-lad > li')], now = b.querySelector('.po-lad li.now'); const o = { cls: lis.map(li => [...li.classList].find(c => /^kc/.test(c))).join(), dots: lis.every(li => getComputedStyle(li, '::before').width !== 'auto' && parseFloat(getComputedStyle(li, '::before').width) >= 9),
+      nowCls: now.className, name: C.wc(getComputedStyle(now.querySelector('b')).color, getComputedStyle(now).backgroundColor), tiles: b.querySelectorAll('.bq').length }; closeDlg('dlgPoss'); return o; });
+    T('at the river the ranking keeps the colours: a dot for every kind, and your flush in its blue', r.cls === 'kc9,kc8,kc7,kc6,kc5,kc4,kc3,kc2,kc1,kc0' && r.dots && /kc5/.test(r.nowCls) && /now/.test(r.nowCls) && r.name >= 4.5 && r.tiles === 0, JSON.stringify(r));
+    await k.context().close();
+    // ---- every width from a small phone to a wide desktop: the bouquet never leaves its sheet, no card leaves its tile, no fan runs into the words above it
+    {
+      const sw = await open44(1440, 900); const bad = []; let looked = 0, cols = new Set();
+      for (const lang of ['de', 'en']) for (const [id, o] of [['flop', { variant: 'holdem', hero: 'Ah 9h', board: 'Kh 7h 2c' }], ['pre', { variant: 'holdem', hero: 'Qs Js', board: '' }], ['omaha', { variant: 'omaha', hero: 'Ah Kh Qd Jc', board: 'Th 9h 2c' }], ['short', { variant: 'short', hero: 'Ah 9h', board: 'Kh 7h 8c' }], ['draw', { variant: 'draw', hero: 'Ah Kh Qh Jh 3c', board: '', anyPhase: true }]]) {
+        await sw.setViewportSize({ width: 1440, height: 900 }); await scene(sw, Object.assign({ lang }, o)); await sw.waitForTimeout(150);
+        if (id === 'draw') await sw.evaluate(() => { window.__t.toHero(() => G.phase === 'draw'); window.__t.giveHero('Ah Kh Qh Jh 3c'); UI.discard = [4]; render(); });
+        await sw.evaluate(async () => { openPoss(); for (let w = 0; w < 100 && !$('possBody').querySelector('.bq-grid'); w++) await new Promise(q => setTimeout(q, 50)); });
+        for (let w = 320; w <= 1440; w += 16) {
+          await sw.setViewportSize({ width: w, height: 900 });
+          const m = await sw.evaluate(() => { const b = $('possBody'), bq = b.getBoundingClientRect(), t = [...b.querySelectorAll('.bq')], out = [];
+            if (b.scrollWidth > b.clientWidth) out.push('sheet wider by ' + (b.scrollWidth - b.clientWidth));
+            for (const x of t) { const q = x.getBoundingClientRect(), nm = x.querySelector('.bq-h b').textContent;
+              if (q.left < bq.left - 0.5 || q.right > bq.right + 0.5) out.push(nm + ': tile leaves the sheet');
+              if (q.width < 128) out.push(nm + ': tile only ' + Math.round(q.width) + ' wide');
+              for (const c of x.querySelectorAll('.card, .ct, .bq-h b, .bq-h em, .bq-st, .bq-f, .bq-eg')) { const r = c.getBoundingClientRect(); if (r.left < q.left - 0.5 || r.right > q.right + 0.5 || r.bottom > q.bottom + 0.5) { out.push(nm + ': ' + c.className + ' leaves its tile'); break; } }
+              const fan = x.querySelector('.bq-fan'), head = x.querySelector('.bq-h').getBoundingClientRect(); if (fan) { const tops = [...fan.querySelectorAll('.card')].map(c => c.getBoundingClientRect().top); if (Math.min(...tops) < head.bottom - 1) out.push(nm + ': the fan runs into the words above it'); }
+              const em = x.querySelector('.bq-h em').getBoundingClientRect(), nb = x.querySelector('.bq-h b').getBoundingClientRect(); if (em.left < nb.right - 0.5 && em.top < nb.bottom - 2 && em.bottom > nb.top + 2) out.push(nm + ': name and number overlap');
+            }
+            const g = b.querySelector('.dkp'); if (g && g.getBoundingClientRect().right > bq.right + 0.5) out.push('the picture of the deck leaves the sheet');
+            return { out, n: t.length, per: t.filter(x => Math.round(x.getBoundingClientRect().top) === Math.round(t[0].getBoundingClientRect().top)).length, dlg: $('dlgPoss').open }; });
+          looked++; cols.add(m.per); if (!m.dlg || m.n < 4) bad.push(`${id} ${lang} ${w}: sheet closed or empty`); for (const x of m.out) if (bad.length < 12) bad.push(`${id} ${lang} ${w}: ${x}`);
+        }
+        await sw.evaluate(() => { closeDlg('dlgPoss'); UI.discard = []; });
+      }
+      await sw.context().close();
+      T('five situations, both languages, every 16 px from 320 to 1440: the bouquet stays inside its sheet, every card inside its tile, no fan runs into the words above it, name and number never overlap; one, two, three or four tiles to a row', bad.length === 0 && looked === 2 * 5 * 71 && [1, 2, 3, 4].every(n => cols.has(n)), JSON.stringify({ looked, cols: [...cols].sort(), bad }));
+    }
+    // ---- on a phone: the sign on the cards says what a tap does, and the bouquet stands two tiles to a row
+    for (const [w, h, lang, variant, hero, board, label, per] of [[390, 844, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 2], [360, 740, 'en', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Possible?', 2], [390, 844, 'de', 'omaha', 'Ah Kh Qd Jc', 'Th 9h 2c', 'Was ist möglich?', 2], [320, 640, 'de', 'holdem', 'Ah 9h', 'Kh 7h 2c', 'Was geht?', 1], [414, 896, 'en', 'draw', 'Ah Kh Qh Jh 3c', '', "What's possible?", 2]]) {
+      const ph = await open44(w, h); await scene(ph, { variant, hero, board, lang, anyPhase: variant === 'draw' }); await ph.waitForTimeout(300);
+      r = await ph.evaluate(() => { const hand = document.querySelector('#dock .hand'), b = hand.querySelector('.hposs'), q = b.getBoundingClientRect(), hq = hand.getBoundingClientRect(), cards = [...hand.querySelectorAll('.card')].map(c => c.getBoundingClientRect()), C = window.__c, cs = getComputedStyle(b);
+        const vis = [...b.querySelectorAll('span')].filter(s => getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().width > 2).map(s => s.textContent);
+        return { panel: !!document.querySelector('.play .hold.panel'), corner: b.classList.contains('corner'), vis, w: Math.round(q.width), h: Math.round(q.height), onCards: q.top < cards[0].bottom && q.bottom >= cards[0].bottom - 2 && q.top > cards[0].top + cards[0].height * 0.45, within: q.left >= hq.left - 14 && q.right <= hq.right + 14 && q.left >= 0, contrast: C.wc(cs.color, cs.backgroundColor),
+          index: cards.every(c => q.top > c.top + c.height * 0.4), aria: b.getAttribute('aria-label'), over: document.documentElement.scrollWidth - innerWidth }; });
+      await ph.click('#dock .hposs'); await ph.waitForTimeout(variant === 'omaha' ? 1500 : 350);
+      const s2 = await ph.evaluate(() => { const b = $('possBody'), t = [...b.querySelectorAll('.bq')], ys = t.map(x => Math.round(x.getBoundingClientRect().top)), first = ys.filter(y => y === ys[0]).length;
+        const out = t.filter(x => { const tq = x.getBoundingClientRect(); return [...x.querySelectorAll('.card, .ct, .bq-h b, .bq-h em, .bq-st, .bq-f')].some(c => { const q = c.getBoundingClientRect(); return q.left < tq.left - 0.5 || q.right > tq.right + 0.5; }); }).length;
+        return { open: $('dlgPoss').open, tiles: t.length, first, out, over: b.scrollWidth - b.clientWidth, fw: t[0] && t[0].querySelector('.bq-fan .card') ? t[0].querySelector('.bq-fan .card').offsetWidth : 0, nameLines: t.map(x => Math.round(x.querySelector('.bq-h b').getBoundingClientRect().height / parseFloat(getComputedStyle(x.querySelector('.bq-h b')).lineHeight))).join('') }; });
+      T(`${w}×${h} ${lang} ${variant}: a plate with words lies over the lower edge of your cards ("${label}"), leaves rank and suit free and can be read; a tap on it opens the bouquet, ${per} tile${per > 1 ? 's' : ''} to a row, nothing sticks out`,
+        r.panel && !r.corner && r.vis.join() === label && r.w >= 58 && r.h >= 15 && r.onCards && r.within && r.index && r.contrast >= 4.5 && r.over <= 0 && /möglich|possible/.test(r.aria)
+        && s2.open && s2.tiles >= 4 && s2.first === per && s2.out === 0 && s2.over <= 0 && s2.fw >= 30, JSON.stringify([r, s2]));
+      if (w === 390 && variant === 'holdem') { await shot(ph, 'v44-4-phone-bouquet', false); await ph.evaluate(() => closeDlg('dlgPoss')); await shot(ph, 'v44-5-phone-sign', false); }
+      await ph.context().close();
+    }
+  }
   if (p) await p.context().close();
   console.log('ERRORS:', errors.length ? '\n' + errors.slice(0, 20).join('\n') : 'none');
   console.log('CHECKS:', fails.length ? fails.length + ' FAILED\n- ' + fails.map(f => f.slice(0, 900)).join('\n- ') : 'all passed');

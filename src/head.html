@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards shows what they can still become, with the helping cards marked in a picture of the deck. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules, glossary. Optional saloon music. German or English. Green felt table.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as a fan of cards, with the cards that fit. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -24,6 +24,8 @@
   --av0: #b08a2a; --av1: #8f2d3f; --av2: #2c5596; --av3: #bf5f1a; --av4: #4c5964; --av5: #a13b79; --av6: #1c7a76; --av7: #7d721f;
   --term-page: #b3261e; --term-felt: #ffa398; --term: var(--term-page);
   --out1: #1b7548; --out2: #2a5db0; --out3: #7a3fa8; --out4: #b8560f; --out-ink: #ffffff;
+  /* one colour for every kind of hand, from high card (0) to royal flush (9): the tiles of the bouquet, the rings in the picture of the deck */
+  --k0: #6b6557; --k1: #b05c0c; --k2: #6c7a10; --k3: #2c7a34; --k4: #0a7b74; --k5: #1a6ca6; --k6: #3f57c4; --k7: #7345b6; --k8: #a62870; --k9: #93650a;
   --glove: #f6f3ea; --glove-line: #a9a38f; --sleeve: #101a15;
   --bubble: #fffdf5; --bubble-ink: #1b1d20; --bubble-2: #6b6d63; --bubble-line: rgba(0, 0, 0, .13); --veil: rgba(6, 12, 9, .6);
   --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
@@ -35,6 +37,7 @@
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
     --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
     --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
     color-scheme: dark;
@@ -44,6 +47,7 @@
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
   --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
@@ -389,10 +393,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .hposs { position: absolute; left: 50%; bottom: -6px; translate: -50% 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; padding: 2px 11px 2px 8px; border: 1px solid var(--plate-brass); border-radius: 99px;
   background: var(--plate-b); color: var(--plate-brass); font: 700 11px/1.45 var(--font-body); white-space: nowrap; box-shadow: 0 2px 7px var(--drop); cursor: pointer; transition: background-color .12s ease, color .12s ease; }
 .hposs .ic { width: 12px; height: 12px; }
+.hposs .s { display: none; }
 .hposs:hover, .dock .hand.can:hover .hposs { background: var(--plate-brass); color: var(--plate-ink); }
 /* while your cards are being picked, and in the panel: a round sign at the corner, out of the way of the marks on the cards */
 .hposs.corner { left: auto; right: -10px; top: -9px; bottom: auto; translate: none; width: 23px; height: 23px; padding: 0; justify-content: center; background: var(--plate-brass); color: var(--plate-ink); }
-.hposs.corner span, .play .hold.panel .hposs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hposs.corner span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .app.dealing .hposs { visibility: hidden; }
 .pick { border: 0; background: none; padding: 0; position: relative; border-radius: 8px; }
 .pick .card { transition: transform .12s ease; }
@@ -424,7 +429,11 @@ dfn.term:hover, dfn.term.on { text-decoration-color: var(--term); text-decoratio
 .play .hold.panel .dock .hand .card { --w: var(--hw); rotate: none; translate: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px var(--btn-shade), 0 3px 6px var(--btn-shade); }
 .play .hold.panel .dock .hand .card.win { box-shadow: 0 0 0 2px var(--brass), 0 3px 6px var(--btn-shade); transform: none; }
 .play .hold.panel .dock .pick.on .card { transform: translateY(-7px); }
-.play .hold.panel .hposs { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; justify-content: center; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); box-shadow: 0 1px 3px var(--btn-shade); }
+/* in the panel the cards are small: the plate lies over their lower edge and says it in two words */
+.play .hold.panel .hposs { bottom: -3px; padding: 1px 9px 1px 7px; background: var(--brass); border-color: var(--brass); color: var(--brass-ink); font-size: 11px; box-shadow: 0 1px 3px var(--btn-shade); }
+.play .hold.panel .hand.n2 .hposs .l, .play .hold.panel .hand.n3 .hposs .l { display: none; }
+.play .hold.panel .hand.n2 .hposs .s, .play .hold.panel .hand.n3 .hposs .s { display: inline; }
+.play .hold.panel .hposs.corner { left: auto; right: -9px; top: -7px; bottom: auto; translate: none; width: 21px; height: 21px; padding: 0; }
 .play .hold.panel .hposs:hover, .play .hold.panel .dock .hand.can:hover .hposs { background: var(--brass-hi); color: var(--brass-ink); }
 .play .hold.panel .dock .me { grid-area: me; align-self: end; justify-self: start; gap: 7px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--ink); max-width: 100%; }
 .play .hold.panel .dock .me .av { display: none; }
@@ -536,7 +545,7 @@ input[type="range"] { width: 100%; accent-color: var(--brass); margin: 0; min-he
 .card.ghost .ix { top: 50%; transform: translateY(-50%); }
 .card.ghost .ix svg { margin-top: 0; }
 .bc-p .or { font-size: 11.5px; color: var(--muted); margin: 0 3px; }
-.bc-bar { position: absolute; left: 0; bottom: 3px; height: 3px; max-width: 100%; border-radius: 2px; background: var(--brass); opacity: .6; }
+.bc-bar { position: absolute; left: 0; bottom: 3px; height: 3px; max-width: 100%; border-radius: 2px; background: var(--kc, var(--brass)); opacity: .75; }
 .c-small { font-size: 12.5px; color: var(--muted); }
 .c-small .ct { font-size: 12px; }
 .c-off { margin: 0; color: var(--ink-2); }
@@ -617,28 +626,68 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .po-col.one { max-width: 640px; }
 .po-sec { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .po-sec p { margin: 0; }
-.po-bc, .po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.po-bc li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 14px; align-items: center; padding: 9px 0 9px; border-top: 1px dashed var(--line); }
-.po-rl { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.po-rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 9px; }
-.po-rh b { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.15; }
-.po-rh span { font-size: 12.5px; color: var(--muted); }
-.po-bc li.now .po-rh span { color: var(--good); font-weight: 700; }
-.po-bc .bc-p .card { --w: 31px; }
-.po-rc { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
-.po-rc b { font-size: 19px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
-.po-rc span { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
+.po-lad { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* the bar under a line of the table of chances */
 .po-bar { grid-column: 1 / -1; display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .po-bar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brass), var(--brass-hi)); }
 .po-lad li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 10px; border-top: 1px dashed var(--line); color: var(--muted); }
 .po-lad li:first-child { border-top-color: transparent; }
 .po-lad li b { font-weight: 600; font-size: 14.5px; }
-.po-lad li.now { color: var(--ink); background: var(--surface-2); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
+.po-lad li::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--kc, var(--muted)); opacity: .55; }
+.po-lad li.now::before { opacity: 1; width: 11px; height: 11px; }
+.po-lad li.now { --kn: color-mix(in srgb, var(--kc) 72%, var(--ink)); color: var(--ink); background: color-mix(in srgb, var(--kc) 13%, var(--surface)); box-shadow: inset 4px 0 0 var(--kc); border-radius: 9px; border-top-color: transparent; padding-block: 9px; }
 .po-lad li.now + li { border-top-color: transparent; }
-.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
+.po-lad li.now b { font-family: var(--font-display); font-size: 20px; line-height: 1.15; color: var(--kn); }
 .po-lad li.now > span { color: var(--good); font-weight: 700; font-size: 12.5px; }
 .po-lad li.now .bc-p { flex-basis: 100%; }
 .po-lad .bc-p .card { --w: 34px; }
+/* the bouquet: every possible hand as a tile in its own colour, its cards held like a hand of cards */
+.kc0 { --kc: var(--k0); } .kc1 { --kc: var(--k1); } .kc2 { --kc: var(--k2); } .kc3 { --kc: var(--k3); } .kc4 { --kc: var(--k4); }
+.kc5 { --kc: var(--k5); } .kc6 { --kc: var(--k6); } .kc7 { --kc: var(--k7); } .kc8 { --kc: var(--k8); } .kc9 { --kc: var(--k9); }
+.bq-grid { list-style: none; margin: 3px 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 214px), 1fr)); gap: 0 10px; }
+.bq { --kn: color-mix(in srgb, var(--kc) 72%, var(--ink)); --kt: color-mix(in srgb, var(--kc) 10%, var(--surface)); position: relative; display: flex; flex-direction: column; min-width: 0; margin-bottom: 10px; padding: 9px 12px 12px; border-radius: 12px;
+  background: var(--kt); border: 1px solid color-mix(in srgb, var(--kc) 34%, var(--surface)); border-top: 4px solid var(--kc); }
+.bq.now { --kt: color-mix(in srgb, var(--kc) 18%, var(--surface)); border-color: var(--kc); box-shadow: 0 0 0 1px var(--kc); }
+.bq-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; align-content: start; gap: 1px 10px; }
+.bq-h b { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.15; color: var(--kn); }
+.bq-h em { justify-self: end; font-style: normal; font-weight: 700; font-size: 18px; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+.bq-st, .bq-f { font-size: 12.5px; color: var(--ink-2); }
+.bq-st { font-weight: 600; }
+.bq.now .bq-st { font-weight: 700; color: var(--kn); }
+.bq.now .bq-st::before { content: "\2713\00a0"; }
+.bq-f { justify-self: end; max-width: 9.2em; text-align: right; text-wrap: balance; font-variant-numeric: tabular-nums lining-nums; }      /* "seltener als 1 von 1.000" takes two lines and leaves the name its room */
+.bq-pic { position: relative; margin-top: 2px; }
+.bq-eg { position: absolute; left: 0; top: 3px; font-size: 11.5px; color: var(--muted); }
+.bq-fan { --fw: 46px; display: flex; justify-content: center; align-items: flex-end; padding: 13px 0 7px; }
+.bq-c { flex: none; margin-inline: calc(var(--fw) * -.14); rotate: var(--a); translate: 0 var(--y); transform-origin: 50% 100%; }
+.bq-c .card { --w: var(--fw); display: block; box-shadow: 0 1px 2px var(--btn-shade), 0 3px 8px var(--btn-shade); }
+.bq-c .card.mine { box-shadow: 0 0 0 2px var(--brass), 0 3px 8px var(--btn-shade); }
+.bq-c .card.sm .ix { right: 26%; }      /* the next card lies over the right edge: rank and suit stand in the part that shows */
+.bq-c .card.ghost { background: color-mix(in srgb, var(--kc) 7%, var(--surface)); border-color: var(--kc); color: var(--kn); }
+.bq-c .card.ghost.red { color: var(--bad); }
+.bq-c .card.ghost .ix { top: 8%; transform: none; }
+.bq-alt, .bq-fit { margin: 3px 0 0; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 3px; font-size: 12.5px; color: var(--ink-2); }
+.bq-alt > span, .bq-fit > span { margin-right: 3px; }
+.bq-alt .card { --w: 24px; }
+.bq-alt .card.ghost { border-color: var(--kc); color: var(--kn); }
+.bq-alt .card.ghost.red { color: var(--bad); }
+.bq-fit .ct { margin: 0; font-size: 12.5px; }
+.bq-bar { display: block; height: 5px; margin-top: auto; border-radius: 99px; background: color-mix(in srgb, var(--kc) 16%, var(--surface)); overflow: hidden; }
+.bq > :nth-last-child(2) { margin-bottom: 8px; }
+/* a browser that cannot mix colours yet (before 2023) shows the tiles plain, with the colour of the kind on the upper edge, the bar and the missing cards */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .bq, .po-lad li.now { --kn: var(--ink); --kt: var(--surface-2); }
+  .bq { border-color: var(--line); border-top-color: var(--kc); }
+  .bq-c .card.ghost { background: var(--surface); }
+  .bq-bar, .po-lad li.now { background: var(--surface-2); }
+}
+/* the tiles of a row share their lines: the fans stand at one height, and so do the lists and the bars */
+@supports (grid-template-rows: subgrid) {
+  .bq { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; }
+  .bq-h { grid-row: 1; } .bq-pic { grid-row: 2; } .bq-alt { grid-row: 3; } .bq-fit { grid-row: 4; } .bq-bar { grid-row: 5; align-self: end; margin-top: 8px; }
+  .bq > :nth-last-child(2) { margin-bottom: 0; }
+}
+.bq-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--kc); }
 /* the whole deck, suit by suit: what helps is ringed and numbered, the rest is pale */
 .dkp { --dw: clamp(16px, calc((100vw - 98px) / 13), 28px); display: grid; grid-template-columns: repeat(13, var(--dw)); gap: 4px 3px; justify-content: start; padding: 3px 4px 4px 3px; }
 .dkp.short { grid-template-columns: repeat(9, var(--dw)); }
@@ -647,8 +696,7 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .dkp .dkp-gone::after { content: ""; position: absolute; left: 8%; right: 8%; top: 50%; border-top: 1.5px solid var(--card-ink); rotate: -32deg; }
 .dkp .dkp-mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
 .dkp .dkp-on { box-shadow: 0 0 0 2px var(--muted), 0 1px 2px var(--btn-shade); }
-.dkp .dkp-out, .dkp-key { --oc: var(--out1); }
-.dkp .g2, .dkp-key.g2 { --oc: var(--out2); } .dkp .g3, .dkp-key.g3 { --oc: var(--out3); } .dkp .g4, .dkp-key.g4 { --oc: var(--out4); }
+.dkp .dkp-out, .dkp-key { --oc: var(--kc, var(--out1)); }
 .dkp .dkp-out { box-shadow: 0 0 0 2.5px var(--oc), 0 2px 5px var(--btn-shade); }
 .dkp .dkp-out.side { box-shadow: none; outline: 2px dashed var(--oc); opacity: .8; }
 .dkp .dkp-out > i { position: absolute; right: -4px; bottom: -4px; min-width: 13px; height: 13px; padding: 0 2px; border-radius: 99px; background: var(--oc); color: var(--out-ink); font: 700 9.5px/13px var(--font-body); text-align: center; }
@@ -671,7 +719,12 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .po-t .po-br td { padding: 0 0 5px; }
 .po-foot { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 860px) { .po-cols { grid-template-columns: minmax(0, 1fr); } .po-col.one { max-width: none; } }
-@media (max-width: 640px) { .po-top { --pw: 38px; } .po-top .scene { padding: 10px 12px; } .po-rh b, .po-rc b { font-size: 17.5px; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
+@media (max-width: 520px) { .bq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; margin-bottom: -6px; } .bq { margin-bottom: 8px; padding: 8px 9px 10px; } .bq-h b { font-size: 17.5px; } .bq-h em { font-size: 16px; } .bq-st, .bq-f, .bq-alt, .bq-fit { font-size: 12px; } .bq-fan { --fw: 32px; padding-top: 12px; } .bq-c { margin-inline: calc(var(--fw) * -.16); }
+  .bq-h { column-gap: 6px; } .bq-f { grid-area: 2 / 1 / 3 / -1; } .bq-st { grid-area: 3 / 1 / 4 / -1; }      /* narrow tiles: the words under the number, what is missing on a line of its own */ .bq-fit .ct { font-size: 12px; padding: 0 3px 0 4px; } }
+@media (max-width: 345px) { .bq-grid { grid-template-columns: minmax(0, 1fr); } .bq-fan { --fw: 42px; }
+  .po-t { font-size: 12.5px; } .po-t th, .po-t td { padding-right: 5px; } .po-t thead th { font-size: 10.5px; letter-spacing: .05em; } .po-t td b { font-size: 14px; } }      /* the narrowest phones: four columns with long English headings still fit */
+/* on a phone your two cards and the five places of the table share one row where they can: the bouquet below starts higher */
+@media (max-width: 640px) { .po-top { --pw: clamp(30px, calc((100vw - 124px) / 7.9), 38px); } .po-top .scene { padding: 10px 12px; gap: 10px 16px; } .po-top .scene .lab { font-size: 10.5px; letter-spacing: .07em; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }

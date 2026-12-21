@@ -106,7 +106,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle)) SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'mix') SET.musicStyle = 'auto';
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -662,7 +662,7 @@ function renderDock() {
     const inner = card(c, cls);
     return picking ? `<button type="button" class="pick${sel ? ' on' : ''}" data-k="${k}" aria-pressed="${sel}">${inner}${sel ? `<span class="outmark">${tr.swapMark}</span>` : ''}</button>` : inner;
   }).join('');
-  const poss = h.cards.length ? `<button type="button" class="hposs${picking ? ' corner' : ''}" data-act="poss" title="${tr.poBtnTip}">${ic('zoom')}<span>${tr.poBtn}</span></button>` : '';      // while cards are being picked they are buttons themselves: then this is the way in
+  const poss = h.cards.length ? `<button type="button" class="hposs${picking ? ' corner' : ''}" data-act="poss" title="${tr.poBtnTip}" aria-label="${tr.poBtn}">${ic('zoom')}<span class="l">${tr.poBtn}</span><span class="s">${tr.poShort}</span></button>` : '';      // while cards are being picked they are buttons themselves: then this is the way in
   setHTML($('dockMain'), `<div class="me${turn ? ' turn' : ''}${h.folded ? ' folded' : ''}"><span class="av" aria-hidden="true"><b>${initial(h.name)}</b></span><span class="who"><span class="nm">${esc(h.name)}</span><span class="st">${eur(h.stack)}</span></span>${posBadge(0)}${sayBadge(h, over)}</div><div class="hand n${h.cards.length}${picking || !h.cards.length ? '' : ' can'}"${picking || !h.cards.length ? '' : ` title="${tr.poCardsTip}"`}>${cards}${poss}</div>`);
   renderInfo();
   UI.shownHand = G.handNo;
@@ -969,7 +969,7 @@ function becomeSec() {
   if (!open) return `<section class="c-sec become">${head}</section>`;
   if (!d.info) return `<section class="c-sec become">${head}<p class="c-note">${tr.calc}</p></section>`;
   const info = d.info, mine = new Set(G.players[0].cards);
-  const row = r => `<li class="${r.now ? 'now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
+  const row = r => `<li class="kc${r.royal ? 9 : r.kind}${r.now ? ' now' : ''}"><div class="bc-h"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b><span>${bcState(info, r)}</span><em>${bcPct(info, r.p)}</em></div>`
     + `<div class="bc-p">${bcPic(r, mine)}${bcFq(info, r.p) ? `<span class="bc-f">${bcFq(info, r.p)}</span>` : ''}</div><i class="bc-bar" style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></li>`;
   return `<section class="c-sec become">${head}<p class="c-what">${tr.bcIntro} <button type="button" class="link bc-more" data-act="poss" title="${tr.poBtnTip}">${tr.poBig}</button></p>`
     + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span><span><i></i>${tr.bcLegend.board}</span><span><i class="g"></i>${tr.bcLegend.need}</span></p>`
@@ -993,29 +993,41 @@ function deckGrid(o) {
   let cells = '';
   for (let su = 0; su < 4; su++) for (let r = 12; r >= (o.short ? 4 : 0); r--) {
     const c = r * 4 + su, gi = at.get(c), g = gi === undefined ? null : o.groups[gi];
-    const cls = o.mine.has(c) ? 'mine' : o.board.has(c) ? 'on' : o.dead.has(c) ? 'gone' : g ? `out g${Math.min(gi, 3) + 1}${g.side ? ' side' : ''}` : 'no';
+    const cls = o.mine.has(c) ? 'mine' : o.board.has(c) ? 'on' : o.dead.has(c) ? 'gone' : g ? `out kc${g.cat}${g.side ? ' side' : ''}` : 'no';
     cells += `<span class="card sm${su === 1 || su === 2 ? ' red' : ''} dkp-${cls}"><span class="ix">${RANK_CH[r]}<svg aria-hidden="true"><use href="#su${su}"/></svg></span>${cls.startsWith('out') ? `<i>${gi + 1}</i>` : ''}</span>`;
   }
   return `<div class="dkp${o.short ? ' short' : ''}" role="img" aria-label="${esc(o.aria)}">${cells}</div>`;
 }
-function possRow(info, r, mine) {
-  const st = bcState(info, r);
-  return `<li class="${r.now ? 'now' : ''}"><div class="po-rl"><div class="po-rh"><b>${r.royal ? tr.cat[9] : tr.cat[r.kind]}</b>${st ? `<span>${st}</span>` : ''}</div>${r.pic ? `<div class="bc-p">${bcPic(r, mine)}</div>` : ''}</div>`
-    + `<div class="po-rc"><b>${bcPct(info, r.p)}</b>${bcFq(info, r.p) ? `<span>${bcFq(info, r.p)}</span>` : ''}</div><i class="po-bar"><i style="width:${Math.max(0.6, r.p * 100).toFixed(1)}%"></i></i></li>`;
+/* ---------- the bouquet ----------
+   Every kind of hand that is still possible is a tile in its own colour (the same colour rings its cards in the picture of the deck).
+   The hand is drawn as a fan of cards: your own ringed in gold, the cards on the table as they lie there, the ones still missing as
+   dashed outlines. Under a hand that is one card away stand the cards that make it. */
+function bqFan(r, mine) {
+  const n = r.pic.length, step = n >= 5 ? 7 : n === 4 ? 8 : 9, mid = (n - 1) / 2;
+  return `<div class="bq-fan">` + r.pic.map((x, i) => `<span class="bq-c" style="--a:${((i - mid) * step).toFixed(1)}deg;--y:${((i - mid) * (i - mid) * 1.6).toFixed(1)}px">${x.c !== undefined ? card(x.c, 'sm' + (mine.has(x.c) ? ' mine' : '')) : ghost(x)}</span>`).join('') + `</div>`;
+}
+function bqTile(info, r, mine) {
+  const k = r.royal ? 9 : r.kind, f = bcFq(info, r.p);
+  const st = r.now ? tr.bcNow : r.miss > 0 ? tr.bcMiss(r.miss) + (r.miss === 2 && info.toCome === 2 ? ', ' + tr.bcBoth : '') : '';
+  return `<li class="bq kc${k}${r.now ? ' now' : ''}"><div class="bq-h"><b>${tr.cat[k]}</b><em>${bcPct(info, r.p)}</em><span class="bq-st">${st}</span>${f ? `<span class="bq-f">${f}</span>` : ''}</div>`
+    + (r.pic ? `<div class="bq-pic">${r.eg ? `<span class="bq-eg">${tr.bcEg}</span>` : ''}${bqFan(r, mine)}</div>` : '')
+    + (r.alts.length ? `<p class="bq-alt"><span>${tr.bcOr}</span>${r.alts.map(ghost).join('')}</p>` : '')
+    + (r.cards && r.cards.length ? `<p class="bq-fit"><span>${tr.bqFits(r.cards.length)}</span>${cts(r.cards)}</p>` : '')
+    + `<i class="bq-bar"><i style="width:${Math.max(1.5, r.p * 100).toFixed(1)}%"></i></i></li>`;
 }
 /* where a finished hand stands in the ranking: all kinds from the top, yours marked and drawn */
 function possLadder(variant, score, five) {
   const short = rulesOf(variant).deck === 36, cur = catId(variant, score), royal = cur === 8 && ((score >> 16) & 15) === 12, mine = new Set(G.players[0].cards);
-  const order = short ? [8, 7, 5, 6, 4, 3, 2, 1, 0] : [8, 7, 6, 5, 4, 3, 2, 1, 0]; let li = royal ? '' : `<li><b>${tr.cat[9]}</b></li>`;
+  const order = short ? [8, 7, 5, 6, 4, 3, 2, 1, 0] : [8, 7, 6, 5, 4, 3, 2, 1, 0]; let li = royal ? '' : `<li class="kc9"><b>${tr.cat[9]}</b></li>`;
   for (const k of order) {
     const now = k === cur;
-    li += `<li class="${now ? 'now' : ''}"><b>${now && royal ? tr.cat[9] : tr.cat[k]}</b>${now ? `<span>${tr.poHere}</span><div class="bc-p">${five.map(c => card(c, 'sm' + (mine.has(c) ? ' mine' : ''))).join('')}</div>` : ''}</li>`;
+    li += `<li class="kc${now && royal ? 9 : k}${now ? ' now' : ''}"><b>${now && royal ? tr.cat[9] : tr.cat[k]}</b>${now ? `<span>${tr.poHere}</span><div class="bc-p">${five.map(c => card(c, 'sm' + (mine.has(c) ? ' mine' : ''))).join('')}</div>` : ''}</li>`;
   }
   return `<ol class="po-lad">${li}</ol>`;
 }
 function possHTML() {
   const h = G.players[0], V = rulesOf(G.variant), over = G.phase === 'over', live = heroIn() && !over, quiz = quizOpen(), bl = G.board.length;
-  const S = (title, inner, term) => `<section class="po-sec"><h3>${title}${term ? qm(term) : ''}</h3>${inner}</section>`;
+  const S = (title, inner, term, cls) => `<section class="po-sec${cls ? ' ' + cls : ''}"><h3>${title}${term ? qm(term) : ''}</h3>${inner}</section>`;
   const D = live && !quiz ? oddsData(true) : null, mine = new Set(h.cards);
   /* the cards on show, and what they are right now */
   let rows, name = '', sub = '', come, final = null;                // final: { score, five } once nothing more can come
@@ -1042,45 +1054,47 @@ function possHTML() {
   let s = `<div class="po-top"><div class="scene mini">${rows}</div><div class="po-now"><span class="po-k">${tr.vname[G.variant]} · ${tr.stageName[stageKey()]}</span>`
     + `${name ? `<p class="c-hand">${name}</p>` : ''}${sub}${come ? `<p class="c-note">${come}</p>` : ''}</div></div>`;
   if (quiz) return s + `<p class="c-off">${tr.poQuiz}</p>`;
-  /* what it can become: every kind of hand that is still possible, or, once nothing more comes, where the hand stands */
-  let left = '', right = '';
+  /* what it can become: every kind of hand that is still possible, as a bouquet across the sheet; or, once nothing more comes, where the hand stands */
+  let bouquet = '', left = '', right = '';
   if (D && D.on && !final) {
     let info = null, wait = false;
     if (V.board) { const d = becomeData(); info = d && d.info; wait = !!d && !d.info; } else info = drawBecome(h.cards, D.sel, D.od);
-    if (wait) left = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`);
-    else if (info) left = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
+    if (wait) bouquet = S(tr.poBecome, `<p class="c-note">${tr.calc}</p>`, '', 'po-bq');
+    else if (info) bouquet = S(tr.poBecome, `<p class="c-what">${tr.poBecomeIntro}</p>`
       + `<p class="bc-leg"><span><i class="m"></i>${tr.bcLegend.mine}</span>${V.board ? `<span><i></i>${tr.bcLegend.board}</span>` : ''}<span><i class="g"></i>${tr.bcLegend.need}</span></p>`
-      + `<ol class="po-bc">${info.rows.map(r => possRow(info, r, mine)).join('')}</ol>`
+      + `<ol class="bq-grid">${info.rows.map(r => bqTile(info, r, mine)).join('')}</ol>`
       + (info.gone.length ? `<p class="c-small">${tr.bcGone(info.gone.map(k => tr.cat[k]).join(', '))}</p>` : '')
-      + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`);
-    /* the cards that help next, in the picture of the whole deck */
+      + `<p class="c-small">${V.use === 'two' && bl < 3 ? tr.bcOmaha + ' ' : ''}${info.exact ? tr.bcExact : V.board ? tr.bcEst(num(info.n)) : tr.sampled}</p>`, '', 'po-bq');
+    /* the cards that help next, in the picture of the whole deck: ringed in the colour of the hand they make */
     let groups = null, title = tr.poHelp, unseen = 0, gmine = mine, gdead = new Set(), done = false;      // done: the cards are thrown away already
+    const royal = !!info && info.rows.some(r => r.royal), kc = c => (c === 8 && royal ? 9 : c), kn = c => (c === 8 && royal ? tr.cat[9] : tr.catShort[c]);      // where the tile says "Royal Flush", the picture of the deck says so too, in the same colour
     if (V.board && bl >= 3 && D.an && D.an.toCome > 0) {
-      groups = D.an.groups.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], side: true })));
+      groups = D.an.groups.map(g => ({ cards: g.cards, name: kn(g.cat), cat: kc(g.cat) })).concat(D.an.side.map(g => ({ cards: g.cards, name: tr.catShort[g.cat], cat: g.cat, side: true })));
       unseen = D.an.unseen; if (D.two) { if (D.two.picked) gmine = new Set(D.two.hole); else done = true; gdead = new Set(D.two.dead); }
     } else if (V.board && bl < 3 && D.fo && D.fo.outs > 0) {
-      groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
+      groups = [{ cards: flopOutCards(D.two.hole, D.two.dead), name: D.fo.pair ? tr.poLg.setUp : tr.poLg.pairUp, cat: D.fo.pair ? 3 : 1 }]; title = tr.poHelpPre(D.fo.pair); unseen = D.fo.unseen;
       if (D.two.picked) { gmine = new Set(D.two.hole); gdead = new Set(D.two.dead); }
     } else if (!V.board && D.sel && D.sel.length === 1) {
       const db = drawBecome(h.cards, D.sel, D.od);
-      groups = db.help.map(g => ({ cards: g.cards, name: tr.catShort[g.cat] })); title = tr.poHelpDraw; unseen = db.unseen;
+      groups = db.help.map(g => ({ cards: g.cards, name: kn(g.cat), cat: kc(g.cat) })); title = tr.poHelpDraw; unseen = db.unseen;
       gdead = new Set(db.drop); gmine = new Set(db.keep);
     }
     if (groups) {
       const total = groups.reduce((n, g) => n + (g.side ? 0 : g.cards.length), 0);
       if (total > 0) {
-        const lg = groups.map((g, i) => `<li><i class="dkp-key g${Math.min(i, 3) + 1}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
+        const lg = groups.map((g, i) => `<li><i class="dkp-key kc${g.cat}${g.side ? ' side' : ''}">${i + 1}</i>${tr.poLg.out(g.cards.length, g.name)}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
           + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (bl ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (gdead.size ? `<li><i class="dkp-key gone"></i>${done ? tr.poLg.deadDone : tr.poLg.dead}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
-        right += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
+        left += S(title, `<p class="c-what">${tr.poHelpIntro}</p>` + deckGrid({ short: V.deck === 36, mine: gmine, board: new Set(G.board), dead: gdead, groups, aria: tr.poGridAria(total, unseen) })
           + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
-      } else right += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
+      } else left += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
     }
     if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
-      + (D.an && D.an.toCome === 2 && left ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
+      + (D.an && D.an.toCome === 2 && bouquet ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
     else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
   }
   if (final && (!V.board || bl >= 3)) left = S(tr.poLadder, `<p class="c-what">${tr.poLadderIntro}</p>` + possLadder(G.variant, final.score, final.five), '');
   if (D && D.on && D.nOpp >= 1) right += S(tr.poWin, D.eq == null ? `<p class="c-note">${tr.calc}</p>` : eqBlock(D.eq, D.nOpp), 'equity');
+  s += bouquet;
   if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
   return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
 }
@@ -1504,7 +1518,7 @@ function useJoker(k) {
 /* ---------- music and remarks: both stay off until switched on ---------- */
 function musicLine() {
   if (UI.noSound) return tr.muNone;
-  const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm) : '';
+  const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm, i.solo && i.name !== 'saloon') : '';
 }
 function renderFx() {
   const m = $('btnMusic'), t = $('btnTalk'), mo = MUSIC.on, to = SET.banter > 0;
@@ -1553,7 +1567,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto', 'mix'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
@@ -2062,7 +2076,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 6) { if (SET.seen !== 4 && SET.seen !== 5) SET.banter = 0; SET.seen = 6; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 7) { if (![4, 5, 6].includes(SET.seen)) SET.banter = 0; SET.seen = 7; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);
