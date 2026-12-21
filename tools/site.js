@@ -1,8 +1,10 @@
 /* Builds the website copy: a folder with index.html and everything it needs, and a ZIP of that folder.
-   Same page, same game logic as the single file; only the fonts come from the folder instead of Google,
-   and the "ask the coach" box (which needs claude.ai) is left out. */
+   Same page, same game logic as the single file for claude.ai; only the fonts come from the folder instead of Google,
+   and the "ask the coach" box (which needs claude.ai) is left out.
+   In the folder lies the same page once more as ONE file with everything built in (poker-trainer-single-file.html):
+   for phones and readers that can open a single file only, and for passing on. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.5.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.6.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -42,6 +44,7 @@ const JS = [['i18n.js', 'texts.js', 'every text on the page, German and English'
   ['engine.js', 'engine.js', 'cards, rules, odds and the computer players'], ['music.js', 'music.js', 'background music: tunes written on the spot, played by a saloon piano or a small band'],
   ['ui.js', 'app.js', 'the page: table, coach, dialogs']];
 for (const [from, to] of JS) write('js/' + to, "'use strict';\n" + read(from));
+write('js/look.js', read('look.js'));      // runs in the head, before anything is drawn: the look chosen on an earlier visit
 
 /* ---- pictures ---- */
 const SPADE = 'M12 2.2C16.6 6.6 21.6 10 21.6 14.4c0 2.7-2 4.6-4.5 4.6-1.6 0-3-.7-4-1.9.2 2 .8 3.4 2 4.5H8.9c1.2-1.1 1.8-2.5 2-4.5-1 1.2-2.4 1.9-4 1.9-2.5 0-4.5-1.9-4.5-4.6C2.4 10 7.4 6.6 12 2.2z';
@@ -78,6 +81,7 @@ write('index.html', `<!doctype html>
 <link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="css/fonts.css?v=${V}">
 <link rel="stylesheet" href="css/style.css?v=${V}">
+<script src="js/look.js?v=${V}"></script>
 </head>
 <body>
 <noscript><p style="margin:2rem;font:16px/1.5 system-ui,sans-serif">Der Poker Trainer braucht JavaScript. Bitte im Browser einschalten. · The Poker Trainer needs JavaScript. Please switch it on in your browser.</p></noscript>
@@ -87,12 +91,61 @@ ${JS.map(j => `<script src="js/${j[1]}?v=${V}"></script>`).join('\n')}
 </html>
 `);
 
+/* ---- the same page as one file: styles, typefaces and scripts are built in, it needs nothing beside it ---- */
+const SINGLE = 'poker-trainer-single-file.html';
+{
+  const b64 = f => fs.readFileSync(f).toString('base64');
+  let fonts1 = '';
+  for (const [fam, style, wght, wdth, from, , range] of FONTS) fonts1 += `@font-face { font-family: "${fam}"; font-style: ${style}; font-weight: ${wght}; ${wdth ? `font-stretch: ${wdth}; ` : ''}font-display: swap; src: url(data:font/woff2;base64,${b64(path.join(ft, from))}) format("woff2"); unicode-range: ${range}; }\n`;
+  const style1 = fs.readFileSync(path.join(out, 'css/style.css'), 'utf8'), scripts1 = JS.map(j => "'use strict';\n" + read(j[0]));
+  for (const [what, text, end] of [['styles', fonts1 + style1, /<\/style/i], ...scripts1.map(t => ['a script', t, /<\/script/i]), ['the early script', read('look.js'), /<\/script/i]]) if (end.test(text)) throw new Error(what + ' cannot be built into a page: closing tag inside');
+  const licences = ['OFL-Bodoni-Moda.txt', 'OFL-Instrument-Sans.txt'].map(f => fs.readFileSync(path.join(ft, f), 'utf8').trim());
+  if (licences.some(t => /<\/script/i.test(t))) throw new Error('licence text cannot be built in');
+  write(SINGLE, `<!doctype html>
+<html lang="de" data-site>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poker Trainer</title>
+<meta name="description" content="${DESC}">
+<meta name="theme-color" content="#175039">
+<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(favicon).toString('base64')}">
+<!-- Poker Trainer ${V}: the whole page in this one file. Styles, typefaces and scripts are built in; it needs no other file and no network.
+     The same page as a folder of separate files is index.html. The typefaces Bodoni Moda and Instrument Sans are under the
+     SIL Open Font License 1.1; their copyright notices and the licence stand at the end of this file. -->
+<style>
+${fonts1}</style>
+<style>
+${style1}</style>
+<script>
+${read('look.js')}</script>
+</head>
+<body>
+<noscript><p style="margin:2rem;font:16px/1.5 system-ui,sans-serif">Der Poker Trainer braucht JavaScript. Bitte im Browser einschalten. · The Poker Trainer needs JavaScript. Please switch it on in your browser.</p></noscript>
+${body}
+${scripts1.map(t => `<script>\n${t}</script>`).join('\n')}
+<script type="text/plain" id="font-licences">
+The typefaces built into this file, each with its copyright notice and licence:
+
+${licences.join('\n\n==========\n\n')}
+</script>
+</body>
+</html>
+`);
+}
+
 /* ---- notes for whoever puts it online ---- */
 const today = new Date().toISOString().slice(0, 10);
 write('LIESMICH.txt', `POKER TRAINER – Website-Ordner (Stand ${today})
 
 STARTEN
-  index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet.
+  index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet,
+  am Computer wie auf dem Telefon (sie passt sich jeder Bildschirmbreite an).
+
+  Kann ein Gerät oder ein HTML-Leseprogramm nur eine einzelne Datei öffnen (auf Telefonen
+  ist das oft so): ${SINGLE} nehmen. Diese eine Datei enthält alles, auch
+  das Aussehen, die Schriften und das Programm; sie braucht den Rest des Ordners nicht und
+  lässt sich allein kopieren oder weitergeben. JavaScript muss erlaubt sein.
 
 INS NETZ STELLEN
   Den ganzen Ordner "poker-trainer" auf den Webspace laden, so wie er ist.
@@ -102,6 +155,8 @@ INS NETZ STELLEN
 
 WAS IM ORDNER LIEGT
   index.html          die Seite
+  ${SINGLE}
+                      dieselbe Seite in einer einzigen Datei, alles eingebaut
   css/style.css       Aussehen; die Farben stehen ganz oben als Variablen (hell, dann dunkel)
   css/fonts.css       bindet die zwei Schriften aus dem Ordner fonts ein
   js/texts.js         alle Texte, deutsch und englisch (hier lassen sich Formulierungen ändern)
@@ -109,6 +164,7 @@ WAS IM ORDNER LIEGT
   js/engine.js        Karten, Mischen, Regeln der acht Spiele, Wahrscheinlichkeiten, Computergegner
   js/music.js         Hintergrundmusik: schreibt jedes Stück neu; es spielt ein Saloon-Klavier oder eine kleine Band
   js/app.js           die Oberfläche: Tisch, Coach, Dialoge, Zurück und Vor
+  js/look.js          hell oder dunkel: stellt die gewählte Darstellung ein, bevor die Seite gezeichnet wird
   fonts/              die Schriften Bodoni Moda und Instrument Sans mit ihren Lizenztexten
   img/                Symbol der Seite (favicon.svg, PNG-Größen) und Vorschaubild (social.jpg)
   site.webmanifest    Name und Symbole, falls jemand die Seite auf den Startbildschirm legt
@@ -139,7 +195,11 @@ GUT ZU WISSEN
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
-    "Alles gemischt, mit Band" oder ein einzelner Stil wählen.
+    "Alles gemischt, mit Band" oder ein einzelner Stil wählen. Nach dem Einschalten kommt zuerst
+    immer ein Boogie-Woogie (außer bei einem einzelnen Stil und bei "Nur Western").
+  - Hell und dunkel: Die Seite richtet sich nach dem Gerät des Besuchers. Der Knopf mit dem Mond
+    oben (Taste D) und "Darstellung" in den Einstellungen wählen fest hell oder dunkel; das merkt
+    sich der Browser. Die Farben beider Darstellungen stehen in css/style.css ganz oben.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
     Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler werden nur im
     Browser des Besuchers gespeichert (localStorage, Eintrag "pokertrainer1").
@@ -154,7 +214,13 @@ SCHRIFTEN
 write('README.txt', `POKER TRAINER – website folder (as of ${today})
 
 START
-  Double-click index.html. The page runs in the browser at once, without an internet connection too.
+  Double-click index.html. The page runs in the browser at once, without an internet connection too,
+  on a computer as on a phone (it adapts to any screen width).
+
+  If a device or an HTML reader can open a single file only (often the case on phones), take
+  ${SINGLE}. That one file holds everything, the look, the typefaces
+  and the program included; it does not need the rest of the folder and can be copied or passed
+  on by itself. JavaScript has to be allowed.
 
 PUTTING IT ONLINE
   Upload the whole "poker-trainer" folder to your web space as it is.
@@ -164,6 +230,8 @@ PUTTING IT ONLINE
 
 WHAT IS IN THE FOLDER
   index.html          the page
+  ${SINGLE}
+                      the same page in one single file, everything built in
   css/style.css       the look; the colours are variables at the very top (light, then dark)
   css/fonts.css       loads the two typefaces from the fonts folder
   js/texts.js         every text, German and English (change wording here)
@@ -171,6 +239,7 @@ WHAT IS IN THE FOLDER
   js/engine.js        cards, shuffling, the rules of the eight games, odds, computer players
   js/music.js         background music: writes every piece afresh; a saloon piano or a small band plays it
   js/app.js           the interface: table, coach, dialogs, back and forward
+  js/look.js          light or dark: sets the chosen look before the page is drawn
   fonts/              the typefaces Bodoni Moda and Instrument Sans with their licence texts
   img/                the page's icon (favicon.svg, PNG sizes) and the preview picture (social.jpg)
   site.webmanifest    name and icons, in case someone adds the page to a home screen
@@ -201,7 +270,11 @@ GOOD TO KNOW
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
-    "Everything mixed, with a band" or a single style.
+    "Everything mixed, with a band" or a single style. Switched on, the music always opens with a
+    boogie-woogie (except with a single style and with "Western only").
+  - Light and dark: the page follows the visitor's device. The button with the moon at the top
+    (D key) and "Appearance" in the settings fix it to light or dark; the browser remembers that.
+    The colours of both looks are at the very top of css/style.css.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
     counts no visits. Language, settings and the training counter are stored only in the visitor's
     browser (localStorage, entry "pokertrainer1").
@@ -248,7 +321,7 @@ FONTS
   const zip = path.join(root, 'poker-trainer-website.zip');
   fs.rmSync(zip, { force: true });
   execFileSync('zip', ['-r', '-q', '-X', zip, 'poker-trainer'], { cwd: path.join(root, 'site') });
-  // the same folder once more as docs/: the repository can serve it as a website from there (GitHub Pages), once that is wanted
+  // the same folder once more as docs/: the repository serves it as a website from there (GitHub Pages)
   const docs = path.join(root, 'docs'); fs.rmSync(docs, { recursive: true, force: true }); fs.cpSync(out, docs, { recursive: true });
   const files = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
   console.log('site: ' + files.filter(f => !f.endsWith('/')).length + ' files, zip ' + Math.round(fs.statSync(zip).size / 1024) + ' KB');
