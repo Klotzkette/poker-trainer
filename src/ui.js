@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 function setHTML(el, html) { if (el.__h !== html) { el.innerHTML = html; el.__h = html; } }
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const STANDALONE = document.documentElement.hasAttribute('data-site');   // the website copy marks itself; on claude.ai the app sets light or dark
+const STANDALONE = document.documentElement.hasAttribute('data-site');   // the website copy marks itself (it has no "ask the coach" box)
 
 const BLINDS = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [500, 1000]];
 const SPEEDS = [1.7, 1, 0.5];
@@ -125,10 +125,19 @@ function cleanSet() {
   if (!['all', 'made', 'draw', 'start'].includes(SET.catKind)) SET.catKind = 'all';
   for (const k of ['right', 'total', 'streak', 'best']) STATS[k] = Math.max(0, STATS[k] | 0);
 }
-function applyTheme() {                     // only the website copy chooses light or dark itself
-  if (!STANDALONE) return;
+/* Light or dark. The page keeps its own choice in an attribute of its own (data-app-theme); data-theme belongs to the viewer on claude.ai,
+   which sets it from outside, and is only read here. 'auto' takes what the viewer says and otherwise what the device says. */
+const DARK_MQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+function autoDark() { const h = document.documentElement.getAttribute('data-theme'); return h === 'dark' || (h !== 'light' && !!DARK_MQ.matches); }
+function isDark() { return SET.theme === 'dark' || (SET.theme === 'auto' && autoDark()); }
+function applyTheme() {
   const r = document.documentElement;
-  if (SET.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', SET.theme);
+  if (SET.theme === 'auto') r.removeAttribute('data-app-theme'); else r.setAttribute('data-app-theme', SET.theme);
+}
+function toggleLook() {                     // the button and the D key: the other look; back at what the device would show anyway, the choice is "automatic" again
+  const dark = !isDark();
+  SET.theme = dark === autoDark() ? 'auto' : dark ? 'dark' : 'light';
+  save(); applyTheme(); renderFx();
 }
 
 /* ---------- running the game ---------- */
@@ -252,7 +261,8 @@ function stageKey() {
    Only for the eye. startHand() has dealt the hand before any of this, and nothing here touches the game. A card that has not
    landed yet is drawn but not shown (class wait), so everything has its final place from the first moment. What would give
    the cards away (the odds, the coach) stays hidden meanwhile. A click on the table or on your corner, or a key, ends it. */
-const DEAL = { got: [], t: [], fx: [], intro: false, motion: true, up: -1 };
+const DEAL = { got: [], t: [], fx: [], intro: false, motion: true, up: -1, size: '' };
+const winSize = () => window.innerWidth + 'x' + window.innerHeight;
 const NOMOTION = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const GO_MS = 2300, AFTER_DEAL = 420;
 function dealList() {                                               // one card each, beginning left of the button, as often as the game has own cards
@@ -269,7 +279,7 @@ function dealPlan(intro) {                                          // decides w
   if (!SET.deal || !G || G.phase !== 'betting' || !G.players[0].cards.length || document.hidden || anyDlgOpen()) return 0;
   const motion = !NOMOTION.matches && typeof Element.prototype.animate === 'function';
   if (!intro && !motion) return 0;
-  UI.dealing = true; DEAL.intro = intro; DEAL.motion = motion; DEAL.up = -1;
+  UI.dealing = true; DEAL.intro = intro; DEAL.motion = motion; DEAL.up = -1; DEAL.size = winSize();
   DEAL.got = G.players.map(() => 0);
   $('app').classList.add('dealing');
   return (intro ? GO_MS : 0) + (motion ? dealTimes().total : 0);
@@ -1617,10 +1627,12 @@ function musicLine() {
   const i = MUSIC.info(); return !MUSIC.on ? tr.muOff : i ? tr.muNow(tr.muStyle[i.name], tr.muKey(tr.muKeys[i.key], i.minor), i.bpm, i.solo && i.name !== 'saloon') : '';
 }
 function renderFx() {
-  const m = $('btnMusic'), t = $('btnTalk'), mo = MUSIC.on, to = SET.banter > 0;
+  const m = $('btnMusic'), t = $('btnTalk'), l = $('btnLook'), mo = MUSIC.on, to = SET.banter > 0, dk = isDark();
   m.setAttribute('aria-pressed', mo); m.title = mo ? tr.tMusicOff : tr.tMusicOn; m.setAttribute('aria-label', m.title);
   t.setAttribute('aria-pressed', to); t.title = to ? tr.tTalkOff : tr.tTalkOn; t.setAttribute('aria-label', t.title);
-  const line = $('muNow'), seg = $('setMusic'), sk = $('muSkip'), bs = $('setBanter');
+  l.setAttribute('aria-pressed', dk); l.title = dk ? tr.tLookOff : tr.tLookOn; l.setAttribute('aria-label', l.title);
+  const line = $('muNow'), seg = $('setMusic'), sk = $('muSkip'), bs = $('setBanter'), ls = $('setLook');
+  if (ls) ls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === SET.theme));
   if (line) line.textContent = musicLine();
   if (seg) seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.music === '1') === mo));
   if (sk) sk.disabled = !mo;
@@ -1667,7 +1679,8 @@ function renderSetup() {
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
-    ${STANDALONE ? `<fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>` : ''}
+    <fieldset class="f"><legend>${tr.suTheme}</legend>${seg('setLook', 'look', ['auto', 'light', 'dark'].map((x, i) => [x, tr.suThemes[i]]), SET.theme)}</fieldset>
+    <p class="c-small">${tr.suThemeNote(STANDALONE)}</p>
     <label class="chk"><input type="checkbox" id="setDeal"${SET.deal ? ' checked' : ''}><span>${tr.suDeal}</span></label>
     <label class="chk"><input type="checkbox" id="setWarn"${SET.warn ? ' checked' : ''}><span>${tr.suWarn}</span></label>
     <label class="chk"><input type="checkbox" id="setOpen"${SET.open ? ' checked' : ''}><span>${tr.suOpen}</span></label>
@@ -1694,7 +1707,7 @@ function wireSetup() {
     }
     if (b.dataset.banter !== undefined) { SET.banter = +b.dataset.banter; if (SET.banter) SET.banterOn = SET.banter; cleanSet(); save(); if (!SET.banter) hideTalk(); renderFx(); }
     else if (b.dataset.level !== undefined) { SET.level = +b.dataset.level; cleanSet(); save(); if (G) G.level = SET.level; }
-    else if (b.dataset.look) { SET.theme = b.dataset.look; cleanSet(); save(); applyTheme(); }
+    else if (b.dataset.look) { SET.theme = b.dataset.look; cleanSet(); save(); applyTheme(); renderFx(); }
     else UI.draft.n = +b.dataset.n;
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   });
@@ -2075,6 +2088,11 @@ function wire() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) dealSkip(); });
   $('btnMusic').addEventListener('click', () => toggleMusic());
   $('btnTalk').addEventListener('click', toggleTalk);
+  $('btnLook').addEventListener('click', toggleLook);
+  // the device or the viewer changes between light and dark while the page is open: the button shows what is on
+  if (DARK_MQ.addEventListener) DARK_MQ.addEventListener('change', renderFx);
+  if (window.MutationObserver) new MutationObserver(renderFx).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  window.addEventListener('focus', renderFx); document.addEventListener('visibilitychange', () => { if (!document.hidden) renderFx(); });      // and once more on coming back to the page, in case the news was missed
   $('btnRestart').addEventListener('click', openRestart);
   $('rsGo').addEventListener('click', restart);
   MUSIC.onchange = () => renderFx();
@@ -2147,7 +2165,7 @@ function wire() {
     const t = e.target, tag = t && t.tagName, range = tag === 'INPUT' && t.type === 'range';
     if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && !range)) return;
     const k = e.key.toLowerCase();
-    if (UI.dealing && k !== 'p' && k !== 'm') {                     // any key of the game ends the deal; it does not play a move as well
+    if (UI.dealing && k !== 'p' && k !== 'm' && k !== 'd') {        // any key of the game ends the deal; it does not play a move as well
       if (k === 'tab' || k === 'shift' || ((k === ' ' || k === 'enter') && tag === 'BUTTON')) return;
       e.preventDefault();
       if (DEAL.intro && (k === ' ' || k === 'enter')) dealGo(); else dealSkip();
@@ -2160,11 +2178,14 @@ function wire() {
     } else if (k === 'z') { if (stepBack()) maybeSay('undo'); }
     else if (k === 'y') stepForward();
     else if (k === 'escape') { if (UI.warn) { UI.warn = null; renderActions(); } }
-    else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic();
+    else if (k === 'f') heroAct('fold'); else if (k === 'c') heroAct('call'); else if (k === 'r') heroAct('raise'); else if (k === 'p') openExplain(); else if (k === 'm') toggleMusic(); else if (k === 'd') toggleLook();
     else if ((k === ' ' || k === 'enter' || k === 'n') && peek() === 'over') { if (k !== 'n' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; e.preventDefault(); nextHand(); }
   });
   if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(layoutTable)).observe($('table'));   // a frame later: the layout may change the table itself
-  window.addEventListener('resize', () => { dealSkip(); layoutTable(true); });
+  window.addEventListener('resize', () => {
+    if (UI.dealing && DEAL.size === winSize()) return;              // a phone's browser reports its window size once more while the page loads, although nothing has changed since the cards were laid out: no reason to end the start card and the deal
+    dealSkip(); layoutTable(true);
+  });
 }
 function snapshot() {
   return { set: SET, lang: LANG, stats: STATS, game: G ? { stacks: G.players.map(p => p.stack + p.total), buyins: G.players.map(p => p.buyins), button: G.button, handNo: Math.max(0, G.handNo - 1) } : null };
@@ -2172,7 +2193,7 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 8) { if (![4, 5, 6, 7].includes(SET.seen)) SET.banter = 0; SET.seen = 8; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 9) { if (![4, 5, 6, 7, 8].includes(SET.seen)) SET.banter = 0; SET.seen = 9; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);
