@@ -1,7 +1,13 @@
 POKER TRAINER – website folder (as of 2026-12-21)
 
 START
-  Double-click index.html. The page runs in the browser at once, without an internet connection too.
+  Double-click index.html. The page runs in the browser at once, without an internet connection too,
+  on a computer as on a phone (it adapts to any screen width).
+
+  If a device or an HTML reader can open a single file only (often the case on phones), take
+  poker-trainer-single-file.html. That one file holds everything, the look, the typefaces
+  and the program included; it does not need the rest of the folder and can be copied or passed
+  on by itself. JavaScript has to be allowed.
 
 PUTTING IT ONLINE
   Upload the whole "poker-trainer" folder to your web space as it is.
@@ -11,6 +17,8 @@ PUTTING IT ONLINE
 
 WHAT IS IN THE FOLDER
   index.html          the page
+  poker-trainer-single-file.html
+                      the same page in one single file, everything built in
   css/style.css       the look; the colours are variables at the very top (light, then dark)
   css/fonts.css       loads the two typefaces from the fonts folder
   js/texts.js         every text, German and English (change wording here)
@@ -18,6 +26,7 @@ WHAT IS IN THE FOLDER
   js/engine.js        cards, shuffling, the rules of the eight games, odds, computer players
   js/music.js         background music: writes every piece afresh; a saloon piano or a small band plays it
   js/app.js           the interface: table, coach, dialogs, back and forward
+  js/look.js          light or dark: sets the chosen look before the page is drawn
   fonts/              the typefaces Bodoni Moda and Instrument Sans with their licence texts
   img/                the page's icon (favicon.svg, PNG sizes) and the preview picture (social.jpg)
   site.webmanifest    name and icons, in case someone adds the page to a home screen
@@ -48,7 +57,11 @@ GOOD TO KNOW
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
-    "Everything mixed, with a band" or a single style.
+    "Everything mixed, with a band" or a single style. Switched on, the music always opens with a
+    boogie-woogie (except with a single style and with "Western only").
+  - Light and dark: the page follows the visitor's device. The button with the moon at the top
+    (D key) and "Appearance" in the settings fix it to light or dark; the browser remembers that.
+    The colours of both looks are at the very top of css/style.css.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
     counts no visits. Language, settings and the training counter are stored only in the visitor's
     browser (localStorage, entry "pokertrainer1").
