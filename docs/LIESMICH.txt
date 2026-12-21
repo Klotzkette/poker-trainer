@@ -40,6 +40,11 @@ GUT ZU WISSEN
     das ganze Kartenspiel als Bild mit den Karten, die helfen, in denselben Farben. Jede Chance
     steht als Prozentzahl und in Worten da ("1 von 5"). Die zehn Farben stehen in css/style.css
     ganz oben als --k0 (High Card) bis --k9 (Royal Flush), hell und dunkel.
+  - Neben jeder Chance steht, wie man sie am Tisch im Kopf überschlägt: Karten zählen, die passen,
+    mal 2 für jede Karte, die noch kommt, und exakt als Dreisatz (passende Karten geteilt durch die
+    Karten, die man nicht sieht). Unter jeder Hand des Straußes steht diese Rechnung mit ihren
+    Zahlen und der exakten Zahl daneben. Die Regeln jedes Spiels enden mit dem Spickzettel
+    "Rechnen im Kopf".
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
