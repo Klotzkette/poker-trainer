@@ -2,7 +2,7 @@
    Same page, same game logic as the single file; only the fonts come from the folder instead of Google,
    and the "ask the coach" box (which needs claude.ai) is left out. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.3.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.4.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -39,7 +39,7 @@ copy(path.join(ft, 'OFL-Instrument-Sans.txt'), 'fonts/OFL-Instrument-Sans.txt');
 
 /* ---- scripts ---- */
 const JS = [['i18n.js', 'texts.js', 'every text on the page, German and English'], ['data.js', 'data.js', 'exact counts and odds'],
-  ['engine.js', 'engine.js', 'cards, rules, odds and the computer players'], ['music.js', 'music.js', 'background music: tunes written on the spot, played by small synthesizers'],
+  ['engine.js', 'engine.js', 'cards, rules, odds and the computer players'], ['music.js', 'music.js', 'background music: tunes written on the spot, played by a saloon piano or a small band'],
   ['ui.js', 'app.js', 'the page: table, coach, dialogs']];
 for (const [from, to] of JS) write('js/' + to, "'use strict';\n" + read(from));
 
@@ -107,7 +107,7 @@ WAS IM ORDNER LIEGT
   js/texts.js         alle Texte, deutsch und englisch (hier lassen sich Formulierungen ändern)
   js/data.js          die exakt ausgezählten Häufigkeiten und Wahrscheinlichkeiten
   js/engine.js        Karten, Mischen, Regeln der acht Spiele, Wahrscheinlichkeiten, Computergegner
-  js/music.js         Hintergrundmusik: schreibt jedes Stück neu und spielt es mit kleinen Synthesizern
+  js/music.js         Hintergrundmusik: schreibt jedes Stück neu; es spielt ein Saloon-Klavier oder eine kleine Band
   js/app.js           die Oberfläche: Tisch, Coach, Dialoge, Zurück und Vor
   fonts/              die Schriften Bodoni Moda und Instrument Sans mit ihren Lizenztexten
   img/                Symbol der Seite (favicon.svg, PNG-Größen) und Vorschaubild (social.jpg)
@@ -125,11 +125,16 @@ GUT ZU WISSEN
     lässt es sich abschalten. Wer im System "weniger Bewegung" gewählt hat, sieht keine fliegenden Karten.
   - Wichtige Begriffe sind rot unterstrichen; ein Klick zeigt eine kurze Erklärung. Die Wörter und
     ihre Formen stehen in js/texts.js unter "terms", die Erklärungen im Glossar darunter.
-  - Ein Klick auf die eigenen Karten öffnet "Was ist möglich?": jede Hand, die daraus noch werden
-    kann, gezeichnet und mit ihrer Chance, dazu das ganze Kartenspiel als Bild mit den Karten, die
-    helfen. Jede Chance steht als Prozentzahl und in Worten da ("1 von 5").
+  - Ein Klick auf die eigenen Karten öffnet "Was ist möglich?": ein bunter Strauß, in dem jede
+    Hand, die daraus noch werden kann, ihre eigene Farbe hat und als Fächer von Karten gezeichnet
+    ist (was schon liegt, was noch fehlt, welche Karten genau passen), mit ihrer Chance. Darunter
+    das ganze Kartenspiel als Bild mit den Karten, die helfen, in denselben Farben. Jede Chance
+    steht als Prozentzahl und in Worten da ("1 von 5"). Die zehn Farben stehen in css/style.css
+    ganz oben als --k0 (High Card) bis --k9 (Royal Flush), hell und dunkel.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
+    Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
+    "Alles gemischt, mit Band" oder ein einzelner Stil wählen.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
     Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler werden nur im
     Browser des Besuchers gespeichert (localStorage, Eintrag "pokertrainer1").
@@ -159,7 +164,7 @@ WHAT IS IN THE FOLDER
   js/texts.js         every text, German and English (change wording here)
   js/data.js          the exactly counted frequencies and odds
   js/engine.js        cards, shuffling, the rules of the eight games, odds, computer players
-  js/music.js         background music: writes every piece afresh and plays it with small synthesizers
+  js/music.js         background music: writes every piece afresh; a saloon piano or a small band plays it
   js/app.js           the interface: table, coach, dialogs, back and forward
   fonts/              the typefaces Bodoni Moda and Instrument Sans with their licence texts
   img/                the page's icon (favicon.svg, PNG sizes) and the preview picture (social.jpg)
@@ -177,11 +182,16 @@ GOOD TO KNOW
     asked their system for reduced motion see no flying cards.
   - Key terms are underlined in red; a click shows a short explanation. The words and their forms
     are in js/texts.js under "terms", the explanations in the glossary below them.
-  - A click on your own cards opens "What is possible?": every hand they can still become, drawn
-    and with its chance, plus a picture of the whole deck with the cards that help. Every chance
-    is given as a percentage and in words ("1 in 5").
+  - A click on your own cards opens "What is possible?": a colourful bouquet in which every hand
+    they can still become has its own colour and is drawn as a fan of cards (what is there, what
+    is still missing, exactly which cards fit), with its chance. Below it a picture of the whole
+    deck with the cards that help, in the same colours. Every chance is given as a percentage and
+    in words ("1 in 5"). The ten colours are at the top of css/style.css as --k0 (high card) to
+    --k9 (royal flush), light and dark.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
+    By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
+    "Everything mixed, with a band" or a single style.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
     counts no visits. Language, settings and the training counter are stored only in the visitor's
     browser (localStorage, entry "pokertrainer1").
