@@ -38,7 +38,7 @@ Zwei Wünsche: Ein Klick auf die eigenen Karten soll alle Möglichkeiten in Kart
 - Die zehn Farben in beiden Farbschemata: keine zwei gleich; Name, kleine Schrift und Zahl sind auf jeder Kachel lesbar (Kontrast mindestens 4,5), ebenso die Nummer im Bild des Kartenspiels.
 - Der Strauß in fünf Lagen, deutsch und englisch, in jeder Fensterbreite von 320 bis 1440 px in Schritten von 16 px: Nichts ragt aus der Ansicht, keine Karte aus ihrer Kachel, kein Fächer in die Schrift darüber.
 - In allen acht Spielen, jeder Phase und beiden Sprachen stimmen Farbe, Fächer und Kartenliste jeder Kachel mit der Engine überein.
-- Die Musik ist nach Messwerten abgestimmt, nicht nach Gehör (siehe README): 3.000 Stücke Note für Note, jedes Programm im Browser gespielt und gemessen. Das Klavier allein ist so laut wie die Stücke mit Band und übersteuert auch bei voller Lautstärke nicht. Die Prüfung übergibt dem Browser die Töne jetzt wie die Seite selbst erst kurz vor ihrem Einsatz. So gemessen rechnet der Prüfrechner ein Klavierstück 14- bis 27-mal so schnell, wie es spielt (die Stücke mit Band 27- bis 40-mal).
+- Die Musik ist nach Messwerten abgestimmt, nicht nach Gehör (siehe README): 3.000 Stücke Note für Note, jedes Programm im Browser gespielt und gemessen. Das Klavier allein ist so laut wie die Stücke mit Band und übersteuert auch bei voller Lautstärke nicht. Die Prüfung übergibt dem Browser die Töne jetzt wie die Seite selbst erst kurz vor ihrem Einsatz. So gemessen rechnet der Prüfrechner ein Klavierstück rund 15- bis 25-mal so schnell, wie es spielt (die Stücke mit Band rund 30- bis 40-mal).
 
 ## 4.3.0 · 18. Dezember 2026
 
