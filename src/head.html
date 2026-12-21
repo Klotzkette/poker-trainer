@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside your cards it shows the rule of 2 and 4, the exact odds, the same in words (1 in 5) and why. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as a fan of cards, with the cards that fit. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. German or English.">
+<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer opponents. Beside every chance it shows how to work it out in your head (outs × 2 per card to come) and the exact figure. A click on your cards opens a colourful bouquet: every hand they can still become, drawn as a fan of cards, each with its sum. Underlined poker terms explain themselves. Step back, replay, quiz, drills, rules. Optional saloon piano. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -26,6 +26,8 @@
   --out1: #1b7548; --out2: #2a5db0; --out3: #7a3fa8; --out4: #b8560f; --out-ink: #ffffff;
   /* one colour for every kind of hand, from high card (0) to royal flush (9): the tiles of the bouquet, the rings in the picture of the deck */
   --k0: #6b6557; --k1: #b05c0c; --k2: #6c7a10; --k3: #2c7a34; --k4: #0a7b74; --k5: #1a6ca6; --k6: #3f57c4; --k7: #7345b6; --k8: #a62870; --k9: #93650a;
+  /* the label over a sum for your head: the brass of the page, a shade deeper so that small capitals can be read on both surfaces */
+  --head: #7a5a12;
   --glove: #f6f3ea; --glove-line: #a9a38f; --sleeve: #101a15;
   --bubble: #fffdf5; --bubble-ink: #1b1d20; --bubble-2: #6b6d63; --bubble-line: rgba(0, 0, 0, .13); --veil: rgba(6, 12, 9, .6);
   --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
@@ -37,7 +39,7 @@
     --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
     --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
     --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
-    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750; --head: #dfb95e;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
     --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
     color-scheme: dark;
@@ -47,7 +49,7 @@
   --bg: #0b120f; --lamp: rgba(52, 118, 88, .24); --lat: rgba(255, 255, 255, .017); --surface: #151f1a; --surface-2: #1d2a24; --ink: #e8efe9; --ink-2: #bcc9c0; --muted: #8fa096; --line: #2b3a32;
   --brass: #dfb95e; --brass-hi: #ecca7a; --brass-ink: #1c1505; --go: #2a7d59; --go-hi: #35936b; --go-ink: #f4fbf6; --good: #55c48e; --warn: #e3a64a; --bad: #f0736a; --on-bad: #2a0906;
   --turn-glow: rgba(223, 185, 94, .22); --bad-glow: rgba(240, 115, 106, .2); --btn-shade: rgba(0, 0, 0, .35); --term-page: #f47f75; --out1: #55c48e; --out2: #82b1f2; --out3: #c39cec; --out4: #f0a35e; --out-ink: #0b120f;
-    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750;
+    --k0: #b9b0a0; --k1: #f0a04b; --k2: #c2cd58; --k3: #7fcc82; --k4: #48cbc0; --k5: #62b6ee; --k6: #93a4f6; --k7: #b592f1; --k8: #e877b4; --k9: #e3b750; --head: #dfb95e;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5);
   --felt-hi: #348a65; --felt-a: #256e4e; --felt-b: #124432; --felt-c: #092a1e; --rail-hi: #6b4f34; --rail-a: #453021; --rail-b: #271a13; --rail-c: #150d08;
   color-scheme: dark;
@@ -530,7 +532,7 @@ input[type="range"] { width: 100%; accent-color: var(--brass); margin: 0; min-he
 .bc-leg i { width: 11px; height: 15px; border-radius: 2.5px; background: var(--card); border: 1px solid var(--card-line); }
 .bc-leg i.m { box-shadow: 0 0 0 1.5px var(--brass); }
 .bc-leg i.g { background: none; border: 1.5px dashed var(--muted); }
-.bc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 0 22px; }
+.bc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 268px), 1fr)); gap: 0 22px; }      /* never wider than the coach: on the narrowest phone he is 250 px wide */
 .bc li { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 7px 0 10px; border-bottom: 1px dashed var(--line); }
 .bc-h { display: flex; align-items: baseline; gap: 8px; }
 .bc-h b { font-size: 14.5px; white-space: nowrap; }
@@ -587,7 +589,7 @@ table.toss tr.best td { color: var(--ink); }
 .dist { width: 100%; border-collapse: collapse; font-size: 14px; }
 .dist td { padding: 4px 0; border-top: 1px dashed var(--line); font-variant-numeric: tabular-nums; }
 .dist tr:first-child td { border-top: 0; }
-.dist td:last-child { text-align: right; font-weight: 600; }
+.dist td:nth-child(2) { text-align: right; font-weight: 600; }
 .dist tr.sum td { border-top: 1px solid var(--ink-2); font-weight: 700; }
 .sd { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; }
 .sd li { display: grid; grid-template-columns: minmax(0, 5.2em) auto minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 13.5px; }
@@ -645,6 +647,7 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .kc0 { --kc: var(--k0); } .kc1 { --kc: var(--k1); } .kc2 { --kc: var(--k2); } .kc3 { --kc: var(--k3); } .kc4 { --kc: var(--k4); }
 .kc5 { --kc: var(--k5); } .kc6 { --kc: var(--k6); } .kc7 { --kc: var(--k7); } .kc8 { --kc: var(--k8); } .kc9 { --kc: var(--k9); }
 .bq-grid { list-style: none; margin: 3px 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 214px), 1fr)); gap: 0 10px; }
+.bq-grid.calc { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }      /* with the sums under the hands: wide enough for label, sum and exact figure to share a line */
 .bq { --kn: color-mix(in srgb, var(--kc) 72%, var(--ink)); --kt: color-mix(in srgb, var(--kc) 10%, var(--surface)); position: relative; display: flex; flex-direction: column; min-width: 0; margin-bottom: 10px; padding: 9px 12px 12px; border-radius: 12px;
   background: var(--kt); border: 1px solid color-mix(in srgb, var(--kc) 34%, var(--surface)); border-top: 4px solid var(--kc); }
 .bq.now { --kt: color-mix(in srgb, var(--kc) 18%, var(--surface)); border-color: var(--kc); box-shadow: 0 0 0 1px var(--kc); }
@@ -683,11 +686,42 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 }
 /* the tiles of a row share their lines: the fans stand at one height, and so do the lists and the bars */
 @supports (grid-template-rows: subgrid) {
-  .bq { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; }
-  .bq-h { grid-row: 1; } .bq-pic { grid-row: 2; } .bq-alt { grid-row: 3; } .bq-fit { grid-row: 4; } .bq-bar { grid-row: 5; align-self: end; margin-top: 8px; }
+  .bq { display: grid; grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; }
+  .bq-h { grid-row: 1; } .bq-pic { grid-row: 2; } .bq-alt { grid-row: 3; } .bq-fit { grid-row: 4; } .bq > .mc { grid-row: 5; align-self: start; } .bq-bar { grid-row: 6; align-self: end; margin-top: 8px; }
   .bq > :nth-last-child(2) { margin-bottom: 0; }
 }
 .bq-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--kc); }
+/* the sum for your head: under a hand of the bouquet a small table (what is counted · the rule of thumb written out · the exact figure),
+   and the same idea as one line in the coach's list, at the chance to win and at the price of a call */
+.mc { margin-top: 7px; padding: 6px 8px 7px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.mc-t { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--head); }
+.mc > .mc-t { display: block; margin-bottom: 1px; text-wrap: balance; }
+.mc-r { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; font-variant-numeric: tabular-nums lining-nums; }
+.mc-l { flex: none; min-width: 4.5em; color: var(--muted); }      /* the sums of one hand start at one line */
+.mc.both .mc-l { min-width: 9.8em; }
+.mc.both .mc-r:nth-of-type(3) { margin-top: 4px; padding-top: 3px; border-top: 1px dashed var(--line); }      /* both cards: first step, second step, and under a line what the two come to */
+.mc.both .mc-r:nth-of-type(3) .mc-l { min-width: 0; }
+.mc-f { flex: none; white-space: nowrap; color: var(--ink); }
+.mc-f b { font-weight: 700; }
+.mc-f i { font-style: normal; color: var(--muted); white-space: normal; }
+.mc-x { flex: 1 0 auto; text-align: right; white-space: nowrap; }
+.mc-n { margin: 4px 0 0; font-size: 12px; text-wrap: pretty; }
+.mc-p { font-size: 13.5px; color: var(--ink-2); padding: 7px 10px 8px; border-radius: 8px; background: var(--surface-2); text-wrap: pretty; font-variant-numeric: lining-nums; }
+.mc-p > .mc-t { margin-right: 4px; }
+.nw { white-space: nowrap; }
+.bc-m { margin: 3px 0 0; font-size: 12px; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
+.bc-m > .mc-t { font-size: 9.5px; margin-right: 3px; }
+.bc-m b:not(.mc-t) { color: var(--ink); }
+.bc-m span { color: var(--muted); }
+/* above the bouquet: the numbers every sum is made of */
+.mk { padding: 9px 12px 10px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--brass); }
+.mk h4 { margin: 0 0 4px; font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.mk ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 5px 22px; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.mk li { min-width: 0; text-wrap: pretty; }
+.mk li b { color: var(--ink); }
+.dist tr.hd th { padding: 0 0 3px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--muted); text-align: right; }
+.dist td.mc-c { padding-left: 10px; text-align: right; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.dist tr.sum td.mc-c { font-weight: 400; }
 /* the whole deck, suit by suit: what helps is ringed and numbered, the rest is pale */
 .dkp { --dw: clamp(16px, calc((100vw - 98px) / 13), 28px); display: grid; grid-template-columns: repeat(13, var(--dw)); gap: 4px 3px; justify-content: start; padding: 3px 4px 4px 3px; }
 .dkp.short { grid-template-columns: repeat(9, var(--dw)); }
@@ -713,15 +747,22 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
 .po-t th, .po-t td { padding: 7px 12px 2px 0; text-align: left; vertical-align: baseline; white-space: nowrap; font-weight: 500; }
 .po-t th:last-child, .po-t td:last-child { padding-right: 0; }
 .po-t thead th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding-block: 0; }
-.po-t tbody th { white-space: normal; font-weight: 600; }
+.po-t tbody th, .po-t tbody th + td { white-space: normal; }      /* the label may take two lines, and on the narrowest sheet the rule of thumb may break before its result */
+.po-t tbody th { font-weight: 600; }
 .po-t td b { font-size: 16.5px; font-weight: 700; color: var(--brass); }
 .po-t .o-f { font-weight: 600; }
 .po-t .po-br td { padding: 0 0 5px; }
 .po-foot { border-top: 1px solid var(--line); padding-top: 10px; }
 @media (max-width: 860px) { .po-cols { grid-template-columns: minmax(0, 1fr); } .po-col.one { max-width: none; } }
-@media (max-width: 520px) { .bq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; margin-bottom: -6px; } .bq { margin-bottom: 8px; padding: 8px 9px 10px; } .bq-h b { font-size: 17.5px; } .bq-h em { font-size: 16px; } .bq-st, .bq-f, .bq-alt, .bq-fit { font-size: 12px; } .bq-fan { --fw: 32px; padding-top: 12px; } .bq-c { margin-inline: calc(var(--fw) * -.16); }
-  .bq-h { column-gap: 6px; } .bq-f { grid-area: 2 / 1 / 3 / -1; } .bq-st { grid-area: 3 / 1 / 4 / -1; }      /* narrow tiles: the words under the number, what is missing on a line of its own */ .bq-fit .ct { font-size: 12px; padding: 0 3px 0 4px; } }
-@media (max-width: 345px) { .bq-grid { grid-template-columns: minmax(0, 1fr); } .bq-fan { --fw: 42px; }
+/* On a phone. Before the flop the tiles carry no sums: two a row, set small. From the flop on every tile carries its sum: one a row,
+   so that each sum stands on one line. */
+@media (max-width: 520px) { .bq-grid { gap: 0 8px; margin-bottom: -6px; } .bq { margin-bottom: 8px; padding: 8px 9px 10px; } .mk { padding: 8px 10px 9px; } .mk h4 { font-size: 16px; }
+  .bq-grid.calc { grid-template-columns: minmax(0, 1fr); } .bq-grid.calc .bq-fan { --fw: 42px; }
+  .bq-grid:not(.calc) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bq-grid:not(.calc) .bq-h b { font-size: 17.5px; } .bq-grid:not(.calc) .bq-h em { font-size: 16px; } .bq-grid:not(.calc) :is(.bq-st, .bq-f, .bq-alt, .bq-fit) { font-size: 12px; } .bq-grid:not(.calc) .bq-fan { --fw: 32px; padding-top: 12px; } .bq-grid:not(.calc) .bq-c { margin-inline: calc(var(--fw) * -.16); }
+  /* narrow tiles: the words under the number, what is missing on a line of its own */
+  .bq-grid:not(.calc) .bq-h { column-gap: 6px; } .bq-grid:not(.calc) .bq-f { grid-area: 2 / 1 / 3 / -1; } .bq-grid:not(.calc) .bq-st { grid-area: 3 / 1 / 4 / -1; } .bq-grid:not(.calc) .bq-fit .ct { font-size: 12px; padding: 0 3px 0 4px; } }
+@media (max-width: 345px) { .bq-grid:not(.calc) { grid-template-columns: minmax(0, 1fr); } .bq-grid:not(.calc) .bq-fan { --fw: 42px; }
   .po-t { font-size: 12.5px; } .po-t th, .po-t td { padding-right: 5px; } .po-t thead th { font-size: 10.5px; letter-spacing: .05em; } .po-t td b { font-size: 14px; } }      /* the narrowest phones: four columns with long English headings still fit */
 /* on a phone your two cards and the five places of the table share one row where they can: the bouquet below starts higher */
 @media (max-width: 640px) { .po-top { --pw: clamp(30px, calc((100vw - 124px) / 7.9), 38px); } .po-top .scene { padding: 10px 12px; gap: 10px 16px; } .po-top .scene .lab { font-size: 10.5px; letter-spacing: .07em; } .po-t { font-size: 13px; } .po-t th, .po-t td { padding-right: 8px; } .po-t td b { font-size: 15px; } }
