@@ -155,16 +155,17 @@ const drawn = {}; for (let s = 0; s < 2000; s++) { const n = MUSIC.compose(s * 3
 assert.strictEqual(Object.keys(drawn).length, 10);
 const west = MUSIC.GROUPS.west.reduce((x, k) => x + drawn[k], 0) / 2000; assert(west > .34 && west < .46, `Western share ${west}`);
 // the programme: every style of the choice comes once before one comes again, and never the same style twice in a row, also not where one round ends and the next begins
-for (const [choice, pool] of [['west', MUSIC.GROUPS.west], ['auto', MUSIC.HOUSE], ['mix', MUSIC.STYLE_KEYS], ['nonsense', MUSIC.HOUSE]]) {
-  MUSIC.setStyle(choice); assert.strictEqual(MUSIC.pref, choice === 'nonsense' ? 'auto' : choice); const seq = []; for (let i = 0; i < pool.length * 300; i++) seq.push(MUSIC._draw());
+assert.strictEqual(MUSIC.pref, 'mix', 'the standard programme, before anything is chosen: everything mixed, with the band (4.7)');
+for (const [choice, pool] of [['west', MUSIC.GROUPS.west], ['auto', MUSIC.HOUSE], ['mix', MUSIC.STYLE_KEYS], ['nonsense', MUSIC.STYLE_KEYS]]) {
+  MUSIC.setStyle(choice); assert.strictEqual(MUSIC.pref, choice === 'nonsense' ? 'mix' : choice); const seq = []; for (let i = 0; i < pool.length * 300; i++) seq.push(MUSIC._draw());
   for (let i = 0; i < seq.length; i += pool.length) assert.strictEqual(new Set(seq.slice(i, i + pool.length)).size, pool.length, `${choice}: a round with a style twice: ${seq.slice(i, i + pool.length)}`);
   assert(seq.every(x => pool.includes(x)) && seq.every((x, i) => i === 0 || x !== seq[i - 1]), `${choice}: the same style twice in a row`);
 }
-MUSIC.setStyle('tango'); assert.deepStrictEqual([MUSIC._draw(), MUSIC._draw(), MUSIC._draw()], ['tango', 'tango', 'tango']); MUSIC.setStyle('auto');
+MUSIC.setStyle('tango'); assert.deepStrictEqual([MUSIC._draw(), MUSIC._draw(), MUSIC._draw()], ['tango', 'tango', 'tango']); MUSIC.setStyle('mix');
 // switching on (4.6): a programme that has a boogie-woogie opens with it, every time, whatever was played before; the round then brings every other
 // style once before a boogie comes again, in an order that is not always the same, and after it the programme goes on as ever
 assert.strictEqual(MUSIC.OPENER, 'boogie');
-for (const [choice, pool] of [['auto', MUSIC.HOUSE], ['mix', MUSIC.STYLE_KEYS], ['nonsense', MUSIC.HOUSE]]) {
+for (const [choice, pool] of [['auto', MUSIC.HOUSE], ['mix', MUSIC.STYLE_KEYS], ['nonsense', MUSIC.STYLE_KEYS]]) {
   const second = {}; MUSIC.setStyle(choice);
   for (let n = 0; n < 600; n++) {
     if (n % 2) MUSIC.setStyle(choice);                            // the page sets the style before it starts the music; switching on must not depend on that
@@ -182,6 +183,6 @@ for (const [choice, pool] of [['auto', MUSIC.HOUSE], ['mix', MUSIC.STYLE_KEYS], 
 { MUSIC.setStyle('west'); const first = {}; for (let n = 0; n < 400; n++) { const seq = [MUSIC._open()]; for (let i = 1; i < 8; i++) seq.push(MUSIC._draw()); first[seq[0]] = (first[seq[0]] || 0) + 1; assert(seq.every(x => MUSIC.GROUPS.west.includes(x)) && seq.every((x, i) => i === 0 || x !== seq[i - 1]), `Western only after switching on: ${seq}`); }
   assert(Object.keys(first).length === 4 && Object.values(first).every(v => v >= 55), `Western only opens with any of its four: ${JSON.stringify(first)}`); }
 for (const one of STYLES10) { MUSIC.setStyle(one); assert.deepStrictEqual([MUSIC._open(), MUSIC._draw(), MUSIC._open()], [one, one, one], `a single style opens with itself: ${one}`); }
-MUSIC.setStyle('auto');
+MUSIC.setStyle('mix');
 console.log(`a piano leads in ${pct(pianoLead, pieces).toFixed(0)} % of the pieces and accompanies in ${pct(pianoComp, pieces).toFixed(0)} %; saloon and Western pieces are ${(west * 100).toFixed(0)} % of a mixed programme`);
 console.log(`${pieces} pieces, ${notes} notes, ${tunesSeen.size} different tunes. ALL OK in ${((Date.now() - t0) / 1000).toFixed(1)} s`);

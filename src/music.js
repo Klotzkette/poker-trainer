@@ -1,6 +1,6 @@
 /* =====================================================================
-   MUSIC: background music. The standard programme is a saloon piano on its own, out of tune and with hard hammers;
-   on request a small band joins in, in the manner of a late-eighties computer game.
+   MUSIC: background music. The standard programme is a small band in the manner of a late-eighties computer game,
+   playing everything mixed; on request a saloon piano plays on its own, out of tune and with hard hammers.
    Nothing is recorded and no existing tune is used. COMPOSE writes a new piece every time (pure functions, so the
    notes can be checked without a browser): ragtime, a saloon piano, a Western gallop, a cowboy waltz, swing, slow
    lounge, bossa nova, tango, boogie-woogie or a musette waltz, in a random key and tempo, with a tune built from a
@@ -130,7 +130,7 @@ const MUSIC = (() => {
   const STYLE_KEYS = Object.keys(STYLES);
   const GROUPS = { west: ['saloon', 'rag', 'gallop', 'prairie'] }, GROUP_KEYS = Object.keys(GROUPS);      // a choice of several styles that are drawn in turn
   const PIANOS = ['piano', 'honky', 'grand'];
-  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the house programme ('auto'): stride, ragtime, boogie-woogie and a waltz, each for the saloon piano alone
+  const HOUSE = ['saloon', 'rag', 'boogie', 'prairie'];      // the saloon piano on its own ('auto', a choice in the settings): stride, ragtime, boogie-woogie and a waltz
   const OPENER = 'boogie';                                   // switched on, the music opens with a boogie-woogie, wherever the chosen programme has one
 
   /* ---------- writing a piece ---------- */
@@ -625,9 +625,9 @@ const MUSIC = (() => {
   }
 
   /* ---------- playing ---------- */
-  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'auto', bag = [], listener = null, count = 0, lastName = '', opening = false;
+  let AC = null, lim = null, out = null, run = null, timer = 0, on = false, vol = .6, pref = 'mix', bag = [], listener = null, count = 0, lastName = '', opening = false;
   const level = v => v * v * 1.15;
-  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'mix' ? STYLE_KEYS : HOUSE);      // the styles the chosen programme draws from
+  const pool = () => (GROUP_KEYS.includes(pref) ? GROUPS[pref] : pref === 'auto' ? HOUSE : STYLE_KEYS);      // the styles the chosen programme draws from ('mix', the standard: all of them)
   const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function nextStyle() {
     if (STYLE_KEYS.includes(pref)) return pref;
@@ -704,7 +704,7 @@ const MUSIC = (() => {
     get on() { return on; }, get count() { return count; }, get state() { return AC ? AC.state : 'none'; },
     set onchange(fn) { listener = fn; },
     setVolume(v) { vol = Math.max(0, Math.min(1, v)); if (out && AC) out.gain.setTargetAtTime(level(vol), AC.currentTime, .04); },
-    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'mix' ? s : 'auto'; bag = []; },
+    setStyle(s) { pref = STYLE_KEYS.includes(s) || GROUP_KEYS.includes(s) || s === 'auto' ? s : 'mix'; bag = []; },      // anything unknown: the standard, everything mixed with the band
     get pref() { return pref; }
   };
 })();

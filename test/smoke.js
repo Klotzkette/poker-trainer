@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,v46,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,v46,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -560,47 +560,47 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 9 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 10 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 9 && r.hint && r.saved.banter === 0 && r.saved.seen === 9, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 10 && r.hint && r.saved.banter === 0 && r.saved.seen === 10, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 9));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 10));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 9 && r.hint && /unterstrichene Begriffe/.test(r.text) && /wie du sie am Tisch im Kopf ausrechnest/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 10 && r.hint && /unterstrichene Begriffe/.test(r.text) && /Dann steht die Rechnung Schritt für Schritt da, mit deinen Karten/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
     // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
-    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text), JSON.stringify(r));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\. Dann steht die Rechnung Schritt für Schritt da/.test(r.text), JSON.stringify(r));
     // and a visitor of version 4.3: the same once more, for the bouquet and the saloon piano
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 6, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }));
-    T('a visitor of version 4.3: the remarks stay as they were, the note names the sums for your head and the bouquet, and the music is still off', r.banter === 1 && r.seen === 9 && r.hint && /bunten Strauß/.test(r.text) && /Neben jeder Chance steht, wie du sie am Tisch im Kopf ausrechnest, und die exakte Zahl\. Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung\./.test(r.text) && r.style === 'auto' && !r.on, JSON.stringify(r));
+    T('a visitor of version 4.3: the remarks stay as they were, the note names the worked sum and the bouquet, the stored old standard of the music (piano alone) moves along to the band, and the music is still off', r.banter === 1 && r.seen === 10 && r.hint && /bunten Strauß/.test(r.text) && /Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung\./.test(r.text) && /Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen\./.test(r.text) && r.style === 'mix' && !r.on, JSON.stringify(r));
     // and a visitor of version 4.4, who knows the bouquet: the note comes once more, for the sums that now stand beside every chance; after "Verstanden" it stays away
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 7, hint: false, name: 'Tom', n: 6, musicStyle: 'mix' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(300);
     r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
-    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
+    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
     // and a visitor of version 4.5, who knows the sums: the note comes once more, for the dark look and the boogie-woogie that opens the music; nothing else of theirs changes
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 8, hint: false, name: 'Tom', n: 6, musicStyle: 'west', theme: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(300);
     r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, theme: SET.theme, look: document.documentElement.getAttribute('data-app-theme'), on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
-    T('a visitor of version 4.5: remarks, music style and look stay as they were, and the note shows once more: the page comes in dark as well (the button with the moon, the D key, the settings), and the music opens with a boogie-woogie',
-      r.banter === 1 && r.seen === 9 && r.hint && /^Neu: Die Seite gibt es jetzt auch dunkel\. Der Knopf mit dem Mond oben schaltet um \(Taste D\)/.test(r.text) && /\(Taste D\); in den Einstellungen steht es unter „Darstellung“\. Die Musik beginnt nach dem Einschalten immer mit einem Boogie-Woogie\./.test(r.text) && r.style === 'west' && r.theme === 'auto' && r.look === null && !r.on && r.gone, JSON.stringify(r));
+    T('a visitor of version 4.5: remarks, a chosen music style and the look stay as they were, and the note shows once more: the sum step by step, the band as the standard, light and dark (the button with the moon, the D key)',
+      r.banter === 1 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(r.text) && /Die Seite gibt es hell und dunkel \(Knopf mit dem Mond, Taste D\)\./.test(r.text) && r.style === 'west' && r.theme === 'auto' && r.look === null && !r.on && r.gone, JSON.stringify(r));
     await v2.reload(); await v2.waitForTimeout(300);
-    T('the note of 4.6, once put away, stays away on the next visit', await v2.evaluate(() => $('hint').hidden && SET.seen === 9 && SET.hint === false));
+    T('the note of 4.7, once put away, stays away on the next visit', await v2.evaluate(() => $('hint').hidden && SET.seen === 10 && SET.hint === false));
     await v2.evaluate(() => { SET.hint = true; $('hint').hidden = false; });
     await v2.evaluate(() => { setLang('en'); }); r = await v2.evaluate(() => $('hint').textContent); await v2.evaluate(() => { setLang('de'); });
-    T('the note in English', /^New: the page now comes in dark as well\. The button with the moon at the top switches it \(D key\); in the settings it is under “Appearance”\. Switched on, the music always opens with a boogie-woogie\. Beside every chance you see how to work it out in your head at the table, and the exact figure\./.test(r) && /colourful bouquet/.test(r), r);
+    T('the note in English', /^New: tap the numbers beside your cards, or “Why\?”\. The sum is then set out step by step, with your cards: which cards count, what one is worth and how many are still to come\. By default the music now plays everything mixed, with a band; the saloon piano on its own is in the settings\. The page comes in light and dark \(the button with the moon, D key\)\./.test(r) && /colourful bouquet/.test(r), r);
     await ctx2.close();
 
     // the numbers beside the cards
@@ -671,9 +671,15 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     });
     T('question marks: every term has an entry, in both languages', r.bad.length === 0 && r.n >= 8, `${r.n} terms: ${r.list}` + (r.bad.length ? ' MISSING ' + r.bad.join(' ') : ''));
     await v.click('#dockInfo dfn.term[data-k="g:rule24"]'); await v.waitForTimeout(250);
-    r = await v.evaluate(() => ({ tip: TIP.open, title: TIP.el.querySelector('#gtipT').textContent })); await v.click('#gtip .gtip-more'); await v.waitForTimeout(250);
+    r = await v.evaluate(() => ({ tip: TIP.open, math: $('dlgMath').open, title: $('dlgMathT').textContent, sum: ($('mathBody').querySelector('.mx-rc') || {}).innerText || '' })); await v.click('#mathBody .chipbtn[data-term="rule24"]'); await v.waitForTimeout(250);
     r = Object.assign(r, await v.evaluate(() => ({ open: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab })));
-    T('"Faustregel" at the cards is explained on the spot and leads to the glossary at that term', r.tip && /Faustregel/.test(r.title) && r.open && r.tab === 'gloss' && /Faustregel/.test(r.hit || ''), JSON.stringify(r));
+    T('"Faustregel" at the cards opens the sum of this hand, worked out (4.7), and from there the glossary at that term', !r.tip && r.math && r.title === 'So rechnest du das' && /Faustregel/.test(r.sum) && /Outs/.test(r.sum) && r.open && r.tab === 'gloss' && /Faustregel/.test(r.hit || ''), JSON.stringify(r));
+    await v.evaluate(() => { closeDlg('dlgRef'); closeDlg('dlgMath'); });
+    await v.click('#dockWhy dfn.term[data-k="g:rule24"]'); await v.waitForTimeout(250);
+    r = await v.evaluate(() => ({ tip: TIP.open, math: $('dlgMath').open, title: TIP.el.querySelector('#gtipT').textContent, text: TIP.el.querySelector('.gtip-d').textContent })); await v.click('#gtip .gtip-more'); await v.waitForTimeout(250);
+    r = Object.assign(r, await v.evaluate(() => ({ open: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent })));
+    T('the word "Faustregel" in the line under the cards is explained on the spot, whole (2 % for each card still to come: × 2, × 4, × 6), and leads to the glossary at that term',
+      r.tip && !r.math && /Faustregel/.test(r.title) && /^Jedes Out ist rund 2 % wert, für jede Karte, die noch kommt\. Also Outs × 2 für eine Karte, × 4 für zwei \(Turn und River\), × 6 für die drei des Flops\./.test(r.text) && /Short Deck: 3 % je Karte, also × 3, × 6, × 9\.$/.test(r.text) && r.open && r.tab === 'gloss' && /Faustregel/.test(r.hit || ''), JSON.stringify(r));
     await v.evaluate(() => closeDlg('dlgRef'));
     r = await v.evaluate(() => { const c = $('coachBody').innerText.replace(/\s+/g, ' '); return { chen: /Chen-Punkte: eine Faustformel/.test(c) && /So gerechnet:/.test(c), tag: /Kurz geschrieben:/.test(c), pos: Object.values(tr.posWhat).some(x => c.includes(x)), what: c.includes(tr.what.start), fold: (document.querySelector('#actions [data-act="fold"] small') || document.querySelector('#actions [data-act="check"] small')).textContent, raise: (document.querySelector('#raiseBtn small') || {}).textContent }; });
     T('terms explained where they stand: Chen score with its sum, shorthand, seat, buttons', r.chen && r.tag && r.pos && r.what && /aussteigen|schieben/.test(r.fold) && /erhöhen|setzen/.test(r.raise || ''), JSON.stringify(r));
@@ -705,7 +711,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await v.evaluate(() => { newGame(); stopTimer(); });
     await v.click('#btnMusic'); await v.waitForTimeout(1500);
     r = await v.evaluate(() => ({ on: MUSIC.on, state: MUSIC.state, count: MUSIC.count, info: MUSIC.info(), pressed: $('btnMusic').getAttribute('aria-pressed'), title: $('btnMusic').title, noSound: !!UI.noSound }));
-    T('music: the button starts it, and the first piece is a boogie-woogie for the piano alone', r.on && r.state === 'running' && r.count === 1 && r.info && r.info.name === 'boogie' && r.info.solo === true && r.pressed === 'true' && /ausschalten/.test(r.title), JSON.stringify(r));
+    T('music: the button starts it, and the first piece is a boogie-woogie played by the band (the standard programme is "Alles gemischt, mit Band")', r.on && r.state === 'running' && r.count === 1 && r.info && r.info.name === 'boogie' && r.info.solo === false && r.pressed === 'true' && /ausschalten/.test(r.title) && await v.evaluate(() => SET.musicStyle === 'mix' && MUSIC.pref === 'mix'), JSON.stringify(r));
     await v.click('#btnNew'); await v.waitForTimeout(200);
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), line1 = $('muNow').textContent; $('setStyle').value = 'tango'; $('setStyle').dispatchEvent(new Event('change', { bubbles: true })); await wait(700); const i2 = MUSIC.info(), line2 = $('muNow').textContent; $('muSkip').click(); await wait(700); const c3 = MUSIC.count, i3 = MUSIC.info(); const vol = $('setVol'); vol.value = 25; vol.dispatchEvent(new Event('input', { bubbles: true })); vol.dispatchEvent(new Event('change', { bubbles: true })); return { line1, style2: i2 && i2.name, line2, c3, style3: i3 && i3.name, vol: SET.musicVol, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set, segOn: document.querySelector('#setMusic [data-music="1"]').getAttribute('aria-pressed') }; });
     T('music: style, next piece and volume in the settings', /Läuft gerade/.test(r.line1) && r.style2 === 'tango' && /Tango/.test(r.line2) && r.c3 === 3 && r.style3 === 'tango' && r.vol === 25 && r.saved.musicVol === 25 && r.saved.musicStyle === 'tango' && r.segOn === 'true', JSON.stringify({ line1: r.line1, line2: r.line2, c3: r.c3, vol: r.vol }));
@@ -715,11 +721,11 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       const sal = await pickStyle('saloon'), gal = await pickStyle('gallop'), pra = await pickStyle('prairie'), west = [];
       await pickStyle('west'); west.push(MUSIC.info().name); for (let i = 0; i < 7; i++) { $('muSkip').click(); await wait(350); west.push(MUSIC.info().name); }
       const saved = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, back = await pickStyle('tango');
-      return { opts, labels, sal, gal, pra, west, saved, back: back.name, state: MUSIC.state, note: $('setupBody').innerText.includes('Im Standard spielt ein Saloon-Klavier allein') }; });
+      return { opts, labels, sal, gal, pra, west, saved, back: back.name, state: MUSIC.state, note: $('setupBody').innerText.includes('Im Standard spielt eine kleine Band alles gemischt') }; });
     T('music 4.2: saloon piano, Western gallop and cowboy waltz are in the list, each plays and is named; "Western only" draws its four styles in turn',
-      r.opts.join() === 'auto,mix,west,rag,saloon,gallop,prairie,swing,lounge,bossa,tango,boogie,waltz' && /Saloon-Piano/.test(r.labels[4]) && r.sal.name === 'saloon' && /Saloon-Piano/.test(r.sal.line) && r.gal.name === 'gallop' && /Western-Galopp/.test(r.gal.line) && r.pra.name === 'prairie' && /Cowboy-Walzer/.test(r.pra.line)
+      r.opts.join() === 'mix,auto,west,rag,saloon,gallop,prairie,swing,lounge,bossa,tango,boogie,waltz' && /Saloon-Piano/.test(r.labels[4]) && r.sal.name === 'saloon' && /Saloon-Piano/.test(r.sal.line) && r.gal.name === 'gallop' && /Western-Galopp/.test(r.gal.line) && r.pra.name === 'prairie' && /Cowboy-Walzer/.test(r.pra.line)
       && r.west.length === 8 && r.west.every(x => ['saloon', 'rag', 'gallop', 'prairie'].includes(x)) && new Set(r.west).size === 4 && r.west.every((x, i) => i === 0 || x !== r.west[i - 1]) && new Set(r.west.slice(0, 4)).size === 4 && new Set(r.west.slice(4)).size === 4 && r.saved === 'west' && r.back === 'tango' && r.state === 'running' && r.note, JSON.stringify(r));
-    // 4.4: the standard programme is the saloon piano on its own; "everything mixed" brings the band back
+    // 4.7: the standard programme is everything mixed, with the band; the saloon piano on its own is a choice
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)), sel = $('setStyle'), labels = [...sel.options].map(o => o.textContent);
       const pick = async x => { sel.value = x; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait(450); };
       await pick('auto'); const house = []; for (let i = 0; i < 8; i++) { const inf = MUSIC.info(); house.push([inf.name, inf.solo, $('muNow').textContent]); $('muSkip').click(); await wait(330); }
@@ -727,11 +733,11 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       await pick('mix'); const mix = []; for (let i = 0; i < 10; i++) { mix.push(MUSIC.info().name); $('muSkip').click(); await wait(300); }
       const savedMix = JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle; SET.musicStyle = 'mix'; cleanSet(); const kept = SET.musicStyle;
       await pick('tango'); return { labels: labels.slice(0, 3), house, savedAuto, mix, savedMix, kept, pref: MUSIC.pref, state: MUSIC.state }; });
-    T('music 4.4: the standard programme is the saloon piano on its own (saloon, ragtime, boogie-woogie and cowboy waltz in turn, "Klavier allein" where the name does not say it); "Alles gemischt, mit Band" plays all ten styles and is kept',
-      r.labels.join('|') === 'Saloon-Klavier allein (Standard)|Alles gemischt, mit Band|Nur Western, vier Stile im Wechsel' && r.house.length === 8 && r.house.every(x => ['saloon', 'rag', 'boogie', 'prairie'].includes(x[0]) && x[1] === true) && new Set(r.house.slice(0, 4).map(x => x[0])).size === 4
+    T('music 4.7: "Alles gemischt, mit Band" heads the list as the standard, plays all ten styles and is kept; "Saloon-Klavier allein" plays saloon, ragtime, boogie-woogie and cowboy waltz in turn ("Klavier allein" where the name does not say it) and is kept as well',
+      r.labels.join('|') === 'Alles gemischt, mit Band (Standard)|Saloon-Klavier allein|Nur Western, vier Stile im Wechsel' && r.house.length === 8 && r.house.every(x => ['saloon', 'rag', 'boogie', 'prairie'].includes(x[0]) && x[1] === true) && new Set(r.house.slice(0, 4).map(x => x[0])).size === 4
       && r.house.every((x, i) => i === 0 || x[0] !== r.house[i - 1][0]) && r.house.every(x => /^Läuft gerade: /.test(x[2]) && (x[0] === 'saloon') === !/, Klavier allein\.$/.test(x[2])) && r.savedAuto === 'auto' && new Set(r.mix).size === 10 && r.savedMix === 'mix' && r.kept === 'mix' && r.pref === 'tango' && r.state === 'running', JSON.stringify(r));
     r = await v.evaluate(() => { const out = []; for (const odd of ['constructor', '__proto__', 'toString', 'polka']) { SET.musicStyle = odd; cleanSet(); out.push(SET.musicStyle); MUSIC.setStyle(odd); } SET.musicStyle = 'west'; cleanSet(); out.push(SET.musicStyle); SET.musicStyle = 'tango'; cleanSet(); MUSIC.setStyle('tango'); return out.concat(MUSIC.state); });
-    T('music 4.2: a stored style that does not exist falls back to the mixed programme, also one named like something every object has', r.join() === 'auto,auto,auto,auto,west,running', r.join());
+    T('music: a stored style that does not exist falls back to the standard, the mixed programme, also one named like something every object has', r.join() === 'mix,mix,mix,mix,west,running', r.join());
     r = await v.evaluate(async () => { const wait = ms => new Promise(res => setTimeout(res, ms)); document.querySelector('#setMusic [data-music="0"]').click(); await wait(700); const off = { on: MUSIC.on, state: MUSIC.state, line: $('muNow').textContent, pressed: $('btnMusic').getAttribute('aria-pressed'), skip: $('muSkip').disabled }; closeDlg('dlgSetup'); return off; });
     T('music: off again', !r.on && r.state === 'suspended' && /aus/.test(r.line) && r.pressed === 'false' && r.skip, JSON.stringify(r));
     await v.keyboard.press('m'); await v.waitForTimeout(900);
@@ -739,7 +745,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     T('music: the M key switches it too', r.on && r.state === 'running' && await v.evaluate(() => !MUSIC.on));
     await v.reload(); await v.waitForTimeout(500);
     T('music: after loading the page again it is off, the chosen style and volume are kept', await v.evaluate(() => !MUSIC.on && MUSIC.state === 'none' && SET.musicStyle === 'tango' && SET.musicVol === 25 && $('btnMusic').getAttribute('aria-pressed') === 'false'));
-    await v.evaluate(() => { SET.musicStyle = 'auto'; SET.musicVol = 60; save(); });
+    await v.evaluate(() => { SET.musicStyle = 'mix'; SET.musicVol = 60; save(); });
 
     // English
     await v.evaluate(helpers);
@@ -945,9 +951,12 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     await k.keyboard.press('Escape'); const esc = await tip();
     await k.focus('#dockWhy dfn.term[data-k="g:outs"]'); await k.keyboard.press('Enter'); const viaKey = await tip(); await k.keyboard.press('f'); const stillOpen = await k.evaluate(() => ({ open: TIP.open, folded: G.players[0].folded, warn: !!UI.warn })); await k.keyboard.press('Escape'); const back = await tip();
     T('by keyboard: Enter on the word opens the card, the keys of the game rest meanwhile, Escape closes it and returns to the word', !esc.open && viaKey.open && viaKey.title === 'Outs' && viaKey.focus === 'card' && stillOpen.open && !stillOpen.folded && !stillOpen.warn && !back.open && back.focus === 'term', JSON.stringify([viaKey.title, viaKey.focus, stillOpen, back.focus]));
-    await k.click('#dockInfo dfn.term[data-k="g:exact"]'); r = await tip(); await k.click('#gtip .gtip-more'); await k.waitForTimeout(250);
-    let g = await k.evaluate(() => ({ tip: TIP.open, ref: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab, paused })); await k.evaluate(() => closeDlg('dlgRef')); await k.waitForTimeout(80);
-    T('"Exakt" at the odds explains the exact figure, and its link opens the glossary at that entry', r.title === 'Exakte Wahrscheinlichkeit' && /Outs geteilt durch die unbekannten Karten/.test(r.text) && !g.tip && g.ref && g.tab === 'gloss' && /Exakte Wahrscheinlichkeit/.test(g.hit || '') && g.paused && await k.evaluate(() => !paused), JSON.stringify([r.title, g]));
+    await k.click('#dockInfo dfn.term[data-k="g:exact"]'); await k.waitForTimeout(250);
+    r = await k.evaluate(() => { const hit = $('mathBody').querySelector('.mx-s.mx-hit'), q = hit && hit.getBoundingClientRect(), b = $('mathBody').getBoundingClientRect(); return { tip: TIP.open, math: $('dlgMath').open, paused, step: hit && hit.dataset.mx, title: hit && hit.querySelector('h3').textContent, atTop: !!q && q.top >= b.top - 1 && q.top < b.top + 60, def: termInfo('g:exact').d }; });
+    await k.click('#mathBody .chipbtn[data-term="exact"]'); await k.waitForTimeout(250);
+    let g = await k.evaluate(() => ({ tip: TIP.open, ref: $('dlgRef').open, tab: UI.refTab, hit: (document.querySelector('.gl .hit dt') || {}).textContent, saved: SET.refTab, paused })); await k.evaluate(() => { closeDlg('dlgRef'); closeDlg('dlgMath'); }); await k.waitForTimeout(80);
+    T('"Exakt" at the odds opens the worked sum at its step "Und exakt?" (4.7); the game holds meanwhile; the glossary entry is one click away there',
+      !r.tip && r.math && r.paused && r.step === 'exact' && r.title === 'Und exakt?' && r.atTop && /Outs geteilt durch die unbekannten Karten/.test(r.def) && !g.tip && g.ref && g.tab === 'gloss' && /Exakte Wahrscheinlichkeit/.test(g.hit || '') && g.paused && await k.evaluate(() => !paused), JSON.stringify([r, g]));
     // the question marks that are left open the same card
     await scene(k, { variant: 'holdem', hero: 'Ac 6d' }); await k.waitForTimeout(300);
     r = await k.evaluate(() => ({ qm: [...document.querySelectorAll('#coachBody .qm')].map(b => b.dataset.term).join() })); await k.click('#coachBody .qm[data-term="notation"]'); g = await tip(); await k.keyboard.press('Escape');
@@ -1008,9 +1017,9 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); await new Promise(q => setTimeout(q, 0));
       return o;
     });
-    T('explanations whose numbers hold for 52 cards or for Texas Hold\'em say so and give the numbers of Short Deck (5 outs for a flush draw, × 3 and × 6), in full and in both languages; the rules under every game do the same',
-      r.deFull && r.enFull && /Beispiel mit 52 Karten: .* 9 Outs .* In Short Deck gibt es nur 9 Herz, dort bleiben 5\.$/.test(r.de[0]) && /In Short Deck mit nur 36 Karten sind es × 3 und × 6\.$/.test(r.de[1]) && /bei Texas Hold'em nach dem Turn also durch 46\./.test(r.de[2]) && /Das sind 9 Outs, in Short Deck 5\.$/.test(r.de[3]) && /und 52 Karten in etwa 4 von 100/.test(r.de[4])
-      && /Example with 52 cards: .* Short deck has only 9 hearts, so 5 remain there\.$/.test(r.en[0]) && /In short deck, with only 36 cards, it is × 3 and × 6\.$/.test(r.en[1]) && /so by 46 after the turn in Texas Hold'em\./.test(r.en[2]) && /That is 9 outs, or 5 in short deck\.$/.test(r.en[3]) && /and 52 cards about 4 times in 100/.test(r.en[4])
+    T('explanations whose numbers hold for 52 cards or for Texas Hold\'em say so and give the numbers of Short Deck (5 outs for a flush draw; 3 % per card, so × 3, × 6 and × 9), in full and in both languages; the rules under every game do the same',
+      r.deFull && r.enFull && /Beispiel mit 52 Karten: .* 9 Outs .* In Short Deck gibt es nur 9 Herz, dort bleiben 5\.$/.test(r.de[0]) && /^Jedes Out ist rund 2 % wert, für jede Karte, die noch kommt\. Also Outs × 2 für eine Karte, × 4 für zwei \(Turn und River\), × 6 für die drei des Flops\. Bei × 4 ab 9 Outs abziehen, was über 8 liegt\. Short Deck: 3 % je Karte, also × 3, × 6, × 9\.$/.test(r.de[1]) && /bei Texas Hold'em nach dem Turn also durch 46\./.test(r.de[2]) && /Das sind 9 Outs, in Short Deck 5\.$/.test(r.de[3]) && /und 52 Karten in etwa 4 von 100/.test(r.de[4])
+      && /Example with 52 cards: .* Short deck has only 9 hearts, so 5 remain there\.$/.test(r.en[0]) && /^Every out is worth about 2% for each card still to come\. So outs × 2 for one card, × 4 for two \(turn and river\), × 6 for the three of the flop\. With × 4, from 9 outs on take off what lies above 8\. Short deck: 3% per card, so × 3, × 6, × 9\.$/.test(r.en[1]) && /so by 46 after the turn in Texas Hold'em\./.test(r.en[2]) && /That is 9 outs, or 5 in short deck\.$/.test(r.en[3]) && /and 52 cards about 4 times in 100/.test(r.en[4])
       && /bei Texas Hold'em zwei Asse im Schnitt einmal in 221 Händen/.test(r.deRules) && /also Outs × 2\. Heraus kommt die Trefferchance in Prozent\. In Short Deck sind es × 3 und × 6\./.test(r.deRules) && /Mit 52 Karten schätzt × 4 ab 9 Outs zu hoch\..* In Short Deck zieh ab 8 Outs das Doppelte dessen ab, was über 7 liegt\./.test(r.deRules) && /In Texas Hold'em siehst du nach dem Flop 5 von 52 Karten, 47 kennst du nicht.* In Short Deck sind es 31 Karten und gut 3 %\./.test(r.deRules)
       && /in Texas Hold'em two aces about once in 221 hands/.test(r.enRules) && /In short deck it is × 3 and × 6\./.test(r.enRules) && /with 52 cards × 4 runs high from 9 outs on\..* In short deck, from 8 outs on take off twice what lies above 7\./.test(r.enRules) && /In short deck it is 31 cards and a good 3%\./.test(r.enRules)
       && r.shortFlushOuts === 5 && r.shortUnseen === 31 && r.holdemTurn === 46, JSON.stringify([r.de, r.en, r.shortFlushOuts, r.shortUnseen, r.holdemTurn]));
@@ -1125,8 +1134,9 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       && r.shown && r.wide <= 1 && r.terms === 'g:outs,g:rule24,g:exact,g:freq', JSON.stringify(r));
     { const m = r.win.match(/^Gewinnchance \d+ % etwa \d+ von \d+ Schnitt: 100 ÷ (\d) = (\d+) %$/);      // however many players are still in: the average is 100 divided by them
       T('the chance to win is said in words too, next to the average, which is written as the sum it is (100 ÷ players still in)', !!m && +m[2] === Math.round(100 / +m[1]) && +m[1] >= 2 && r.wf.startsWith('etwa '), JSON.stringify([r.win, r.wf, r.eq])); }
-    r = await k.evaluate(() => { const d = document.querySelector('#dockInfo dfn.term[data-k="g:freq"]'); d.click(); const o = { open: TIP.open, t: TIP.el.querySelector('#gtipT').textContent, d: TIP.el.querySelector('.gtip-d').textContent }; tipClose(); return o; });
-    T('"also etwa" is explained on the spot', r.open && /1 von 5/.test(r.t) && /im Schnitt einmal/.test(r.d), JSON.stringify(r));
+    r = await k.evaluate(() => { const d = document.querySelector('#dockInfo dfn.term[data-k="g:freq"]'); d.click(); const w = $('mathBody').querySelector('.mx-w.mx-hit'), i = termInfo('g:freq'); const o = { tip: TIP.open, math: $('dlgMath').open, words: w ? w.textContent : '', t: i.t, d: i.d }; closeDlg('dlgMath'); return o; });
+    T('"also etwa" opens the worked sum at the chance in words (4.7), which says what "1 von 5" means; the glossary keeps its entry',
+      !r.tip && r.math && r.words === 'In Worten: etwa 1 von 5. In 5 solchen Lagen klappt es im Schnitt einmal.' && /1 von 5/.test(r.t) && /im Schnitt einmal/.test(r.d), JSON.stringify(r));
     // ---- the words are the nearest simple fraction of the very number shown, in every game
     r = await k.evaluate(() => {
       const bad = []; let rows = 0, wins = 0, states = 0;
@@ -1946,13 +1956,13 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     const combos = names => (async () => {
       const rootEl = document.documentElement, wait = () => new Promise(q => setTimeout(q, 20)), out = [];
       for (const host of [null, 'light', 'dark']) for (const app of ['auto', 'light', 'dark']) {
-        if (host) rootEl.setAttribute('data-theme', host); else rootEl.removeAttribute('data-theme');
+        if (host) { rootEl.setAttribute('data-theme', host); rootEl.style.colorScheme = host; } else { rootEl.removeAttribute('data-theme'); rootEl.style.colorScheme = ''; }      // as the viewer does it: the attribute, and the scheme in the root's own style
         SET.theme = app; applyTheme(); await wait();                 // (the button follows a change of the viewer's attribute by itself; the page's own choice is drawn here as the settings do it)
         renderFx(); const cs = getComputedStyle(rootEl);
         out.push({ host, app, bg: getComputedStyle(document.body).backgroundColor, scheme: cs.colorScheme, pressed: $('btnLook').getAttribute('aria-pressed'), dark: isDark(), attr: rootEl.getAttribute('data-app-theme'), kept: rootEl.getAttribute('data-theme'),
           tokens: names.map(n => cs.getPropertyValue(n).trim()) });
       }
-      rootEl.removeAttribute('data-theme'); SET.theme = 'auto'; applyTheme(); save(); renderFx();
+      rootEl.removeAttribute('data-theme'); rootEl.style.colorScheme = ''; if (!rootEl.getAttribute('style')) rootEl.removeAttribute('style'); SET.theme = 'auto'; applyTheme(); save(); renderFx();
       return out;
     })();
     const kd = await open(1280, 860, 'dark');
@@ -1968,7 +1978,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         sets[want ? 'dark' : 'light'].add(c.tokens.join('|'));
       }
       const D = A.find(c => c.app === 'dark').tokens, L = A.find(c => c.app === 'light').tokens, differ = tokenNames.filter((n, i) => D[i] !== L[i]);
-      T('device light or dark, the viewer on claude.ai silent, light or dark, the page\'s own choice automatic, light or dark (18 combinations): the page\'s own choice wins, then the viewer\'s, then the device; the button shows what is on; the viewer\'s attribute is never touched; and whichever way dark comes about, every colour of the page has the same value (likewise for light)',
+      T('device light or dark, the viewer on claude.ai silent, light or dark, the page\'s own choice automatic, light or dark (18 combinations): the page\'s own choice wins, then the viewer\'s, then the device, for the colours and for the scheme of scrollbars and controls alike (the viewer writes its scheme into the root\'s own style too); the button shows what is on; the viewer\'s attribute is never touched; and whichever way dark comes about, every colour of the page has the same value (likewise for light)',
         bad.length === 0 && A.length === 9 && B.length === 9 && sets.dark.size === 1 && sets.light.size === 1 && tokenNames.length >= 100 && D.every(v => v !== '') && L.every(v => v !== '') && differ.length >= 40 && differ.includes('--bg') && differ.includes('--k9') && differ.includes('--head') && !differ.includes('--card') && !differ.includes('--font-body'),
         J({ bad, names: tokenNames.length, differ: differ.length, darkSets: sets.dark.size, lightSets: sets.light.size }));
     }
@@ -2096,20 +2106,412 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         await m.click('#btnMusic'); await wait(i % 2 ? 60 : 650);      // off, and on again at once or after the sound device has gone to sleep
         if (await m.evaluate(() => MUSIC.on)) { runs.push('still on'); break; }
       }
-      T('the standard programme, switched on six times (by the button, the M key and the settings; after a full round, in the middle of one, at once and after a pause): the first piece is a boogie-woogie for the piano alone every time, and the line in the settings says so; the three other styles follow, each once, before a boogie can come again',
-        runs.length === 6 && runs.every(x => x.first && x.first[0] === 'boogie' && x.first[1] === true && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+, Klavier allein\.$/.test(x.line) && new Set(x.rest.slice(0, 3)).size === 3 && !x.rest.slice(0, 3).includes('boogie') && x.rest.every(n => ['saloon', 'rag', 'boogie', 'prairie'].includes(n)) && x.rest.every((n, j) => j === 0 || n !== x.rest[j - 1])), J(runs));
+      T('the standard programme (since 4.7 everything mixed, with the band), switched on six times (by the button, the M key and the settings; after a full round, in the middle of one, at once and after a pause): the first piece is a boogie-woogie played by the band every time, and the line in the settings says so; other styles follow, each once, before a boogie can come again',
+        runs.length === 6 && runs.every(x => x.first && x.first[0] === 'boogie' && x.first[1] === false && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+\.$/.test(x.line) && x.rest.length >= 3 && new Set(x.rest).size === x.rest.length && !x.rest.includes('boogie') && x.rest.every(n => MUSICSTYLES.includes(n))) && await m.evaluate(() => SET.musicStyle === 'mix' && MUSIC.pref === 'mix'), J(runs));
       const withStyle = async (style, times, more) => { const out = []; await m.evaluate(s => { SET.musicStyle = s; cleanSet(); save(); }, style);
         for (let i = 0; i < times; i++) { await m.click('#btnMusic'); const f = await playing(); out.push([f[0], f[1], await m.evaluate(() => musicLine()), more ? await round(more) : []]); await m.click('#btnMusic'); await wait(80); } return out; };
-      const mix = await withStyle('mix', 3, 9), west = await withStyle('west', 6, 0), tango = await withStyle('tango', 2, 0), boogie = await withStyle('boogie', 1, 0);
-      T('"Alles gemischt, mit Band" opens with a boogie-woogie too, played by the band, and the nine other styles follow before the next; "Nur Western" opens with one of its own four and a single style with itself',
+      const mix = await withStyle('mix', 3, 9), piano = await withStyle('auto', 4, 6), west = await withStyle('west', 6, 0), tango = await withStyle('tango', 2, 0), boogie = await withStyle('boogie', 1, 0);
+      T('"Saloon-Klavier allein", chosen in the settings, opens with a boogie-woogie too, for the piano alone, and the line says so; its three other styles follow, each once, before a boogie comes again',
+        piano.length === 4 && piano.every(x => x[0] === 'boogie' && x[1] === true && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+, Klavier allein\.$/.test(x[2]) && new Set(x[3].slice(0, 3)).size === 3 && !x[3].slice(0, 3).includes('boogie') && x[3].every(n => ['saloon', 'rag', 'boogie', 'prairie'].includes(n)) && x[3].every((n, j) => j === 0 || n !== x[3][j - 1])), J(piano.map(x => [x[0], x[1], x[2], x[3].join()])));
+      T('"Alles gemischt, mit Band" opens with a boogie-woogie, played by the band, and the nine other styles follow before the next; "Nur Western" opens with one of its own four and a single style with itself',
         mix.length === 3 && mix.every(x => x[0] === 'boogie' && x[1] === false && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+\.$/.test(x[2]) && new Set(x[3]).size === 9 && !x[3].includes('boogie'))
         && west.length === 6 && west.every(x => ['saloon', 'rag', 'gallop', 'prairie'].includes(x[0])) && tango.every(x => x[0] === 'tango') && boogie[0][0] === 'boogie', J({ mix: mix.map(x => [x[0], x[1], x[3].length]), west: west.map(x => x[0]), tango: tango.map(x => x[0]) }));
-      r = await m.evaluate(async () => { SET.musicStyle = 'auto'; cleanSet(); save(); MUSIC.setStyle('auto'); const out = {}; openSetup(); await new Promise(q => setTimeout(q, 60)); out.de = $('setupBody').innerText.includes('Auf demselben Klavier kommen Ragtime, Boogie-Woogie und ein Cowboy-Walzer. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie, auch bei „Alles gemischt“. Wer eine Band möchte');
-        setLang('en'); renderSetup(); out.en = $('setupBody').innerText.includes('Ragtime, boogie-woogie and a cowboy waltz come on the same piano. Switched on, the music always opens with a boogie-woogie, with “Everything mixed” too. If you would like a band'); closeDlg('dlgSetup'); setLang('de'); out.on = MUSIC.on; return out; });
+      r = await m.evaluate(async () => { SET.musicStyle = 'mix'; cleanSet(); save(); MUSIC.setStyle('mix'); const out = {}; openSetup(); await new Promise(q => setTimeout(q, 60)); out.de = $('setupBody').innerText.includes('Im Standard spielt eine kleine Band alles gemischt, von Ragtime und Western-Galopp bis Tango: Klavier, Banjo, Mundharmonika, Bläser und Schlagzeug, im Klang der Computerspiele um 1988. Nach dem Einschalten kommt zuerst immer ein Boogie-Woogie. Wer es schlichter mag, wählt „Saloon-Klavier allein“');
+        setLang('en'); renderSetup(); out.en = $('setupBody').innerText.includes('By default a small band plays everything mixed, from ragtime and western gallop to tango: piano, banjo, harmonica, brass and drums, with the sound of computer games around 1988. Switched on, the music always opens with a boogie-woogie. If you like it plainer, choose “Saloon piano on its own”'); closeDlg('dlgSetup'); setLang('de'); out.on = MUSIC.on; return out; });
       T('the settings say so under the music, in German and in English', r.de && r.en && !r.on, J(r));
       await m.context().close();
     }
     await k.context().close();
+  }
+  if (on('v47')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v47 ' + name + (detail ? ': ' + detail : '')); };
+    const J = x => JSON.stringify(x);
+    const scene = (pg, o) => S.tryDeal(pg, Object.assign({ n: 6, lang: 'de' }, o));
+    console.log('V4.7 the sum, worked out with the cards of the hand, and the band as the standard of the music');
+    let r, r2;
+    /* what the sheet says, part by part (spaces of every kind read as one space) */
+    const snap = pg => pg.evaluate(() => {
+      const b = $('mathBody'), d = $('dlgMath'), tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), all = sel => [...b.querySelectorAll(sel)], dk = b.querySelector('.dkp');
+      return { open: d.open, title: tx($('dlgMathT')), close: tx(d.querySelector('[data-close]')), ask: tx(b.querySelector('.mx-ask')), askCards: all('.mx-ask .ct').map(c => c.getAttribute('aria-label')).join(', '),
+        rc: all('.mx-rc').map(x => ({ h: tx(x.querySelector('h3')), rows: [...x.querySelectorAll('tr')].map(t => [tx(t.cells[0]).replace(/ /g, ''), t.cells[1].firstChild.textContent.trim(), tx(t.cells[1].querySelector('small'))].join(' | ')) })),
+        short: tx(b.querySelector('.mx-short')), steps: all('.mx-s').map(s => [tx(s.querySelector('.mx-no')), s.dataset.mx, tx(s.querySelector('h3')), tx(s.querySelector('.mx-a'))].join(' | ')), stepText: all('.mx-s').map(tx),
+        groups: all('.mx-g li').map(li => tx(li.querySelector('.dkp-key')) + ': ' + [...li.querySelectorAll('.card')].map(c => c.getAttribute('aria-label')).join(', ') + ' = ' + tx(li.querySelector('.mx-gt'))), sum: tx(b.querySelector('.mx-sum')),
+        deck: dk ? [dk.children.length, dk.querySelectorAll('.dkp-out:not(.side)').length, dk.querySelectorAll('.dkp-out.side').length, dk.querySelectorAll('.dkp-mine').length, dk.querySelectorAll('.dkp-on').length, dk.querySelectorAll('.dkp-gone').length].join('/') : '', help: tx(b.querySelector('.po-sum')),
+        places: all('.mx-come > *').map(x => (x.classList.contains('mx-slot') ? (x.classList.contains('later') ? '(' + tx(x) + ')' : '[' + tx(x) + ']') : x.getAttribute('aria-label'))).join(' '),
+        lines: all('.mx-l').map(tx), exact: all('.mx-x').map(tx), plain: tx(b.querySelector('.mx-plain')),
+        memo: all('.mx-memo tbody tr').map(t => (t.classList.contains('here') ? '*' : '') + [...t.cells].map(tx).join(' | ')), memoNote: tx(b.querySelector('[data-mx="memo"] .c-small')), chips: all('.mx-more .chipbtn').map(x => x.dataset.term).join(),
+        paused, wide: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth, hit: all('.mx-hit').map(x => x.dataset.mx).join(), terms: all('dfn.term').length };
+    });
+    /* the plate beside the cards: its rows as text */
+    const plate = pg => pg.evaluate(() => { const t = document.querySelector('#dockInfo .o-t'), tx = el => el.innerText.replace(/[\s\u00a0]+/g, ' ').trim(); return t ? { head: [...t.tHead.rows[0].cells].map(tx).join(' | ').toUpperCase(), rows: [...t.tBodies[0].rows].map(row => [...row.cells].map(tx).join(' | ')), why: tx($('dockWhy')) } : null; });
+    const closeAll = pg => pg.evaluate(() => { for (const id of ['dlgRef', 'dlgMath', 'dlgPoss', 'dlgExplain']) closeDlg(id); tipClose(); });
+
+    // ---- the very screen the request came from: 10♠ 8♥ before the flop, the plate says "6 × 6 = 36 %"; a tap on "Faustregel"
+    const k = await open(1280, 900);
+    await scene(k, { variant: 'holdem', hero: 'Ts 8h', board: '' }); await k.waitForTimeout(300);
+    const pl = await plate(k);
+    await k.click('#dockInfo .o-t thead dfn.term[data-k="g:rule24"]'); await k.waitForTimeout(300);
+    r = await snap(k); await shot(k, 'v47-1-pre-ten-eight', false);
+    T('10♠ 8♥ before the flop, a tap on "Faustregel" beside the cards: no small card with the general rule any more, but the sheet "So rechnest du das" with the question of this hand; the game holds',
+      /^6 OUTS \| FAUSTREGEL \| EXAKT \| (ALSO )?ETWA$/.test(pl.head) && pl.rows.join() === 'Paar am Flop | 6 × 6 = 36 % | 32,4 % | 1 von 3' && r.open && r.paused && r.title === 'So rechnest du das' && r.close === 'Schließen'
+      && r.ask === 'Du hältst 108. Die Frage: Wie oft bringt dir der Flop ein Paar?' && r.askCards === 'Zehn Pik, Acht Herz' && await k.evaluate(() => !TIP.open), J([pl, r.title, r.ask, r.askCards]));
+    T('at the top the sum as on paper, factor under factor, each with its name and where it comes from: 6 outs × 2 % per out and card × 3 cards = 36 %, exact 32,4 %; "im Kopf: 6 × 6" is what the plate shows',
+      r.rc.length === 1 && r.rc[0].h === 'Paar am Flop' && J(r.rc[0].rows) === J(['6 | Outs | 3 Zehnen und 3 Achten', '×2% | je Out und Karte | 1 Karte von 50, die du nicht siehst', '×3 | Karten kommen noch | der Flop', '=36% | Faustregel | im Kopf: 6 × 6', '32,4% | exakt | etwa 1 von 3'])
+      && r.short === 'Kurz gesagt: Outs × 6. Jedes Out ist rund 2 % wert, für jede Karte, die kommt. Der Flop bringt 3 Karten: 2 × 3 = 6.', J([r.rc, r.short]));
+    T('five steps, each a question with its answer at the end of the line',
+      J(r.steps) === J(['1 | outs | Welche Karten helfen dir? | 6 Outs', '2 | per | Was ist ein Out wert? | 2 %', '3 | come | Wie viele Karten kommen noch? | 3', '4 | head | Was sagt die Faustregel? | 36 %', '5 | exact | Und exakt? | 32,4 %']), J(r.steps));
+    T('step 1 shows the outs as cards: the three tens and the three eights you do not hold, and adds them up',
+      J(r.groups) === J(['1: Zehn Herz, Zehn Karo, Zehn Kreuz = 3 Zehnen', '2: Acht Pik, Acht Karo, Acht Kreuz = 3 Achten']) && r.sum === '3 + 3 = 6 Outs' && /Ein Out ist eine Karte, die du noch nicht siehst und die deine Hand besser macht\. Vor dem Flop zählst du das Nächstliegende: Eine deiner beiden Karten findet ihr Gegenstück, und du hast ein Paar\./.test(r.stepText[0])
+      && /Von jedem Rang gibt es vier Karten\. Was du selbst hältst, kann nicht mehr kommen\.$/.test(r.stepText[0]), J([r.groups, r.sum, r.stepText[0]]));
+    T('step 2 says where the 2 % come from (52 − your 2 = 50 unknown cards, one of them is 1 ÷ 50) and shows the whole deck with the six outs ringed; the other players\' cards count as unknown',
+      /Karten, die du nicht siehst: 52 − deine 2 = 50\. Jede davon kommt gleich wahrscheinlich als nächste\. Ein einzelnes Out ist also 1 von 50: 1 ÷ 50 = 2 %\. Das gilt für jede Karte, die noch kommt\./.test(r.stepText[1]) && r.deck === '52/6/0/2/0/0' && r.help === '6 von 50 Karten, die du nicht siehst, helfen dir.'
+      && /Die Karten der anderen Spieler zählen dabei als unbekannt: .* Für diese Rechnung ist es deshalb gleich, wie viele mitspielen\.$/.test(r.stepText[1]), J([r.stepText[1], r.deck, r.help]));
+    T('step 3 shows the three places of the flop (turn and river come later: then the sum is done again); step 4 writes the rule out and says how the 6 × 6 of the plate comes about',
+      r.places === '[Flop] [Flop] [Flop] (Turn) (River)' && /Der Flop bringt 3 Karten auf einmal, und jede ist eine eigene Chance auf eines deiner Outs\. Turn und River kommen erst danach: Liegt der Flop, rechnest du neu\./.test(r.stepText[2])
+      && J(r.lines) === J(['Paar am Flop 6 Outs × 2 % × 3 Karten = 36 %']) && /Im Kopf fasst du 2 × 3 Karten zu 6 zusammen und rechnest Outs × 6: 6 × 6 = 36 %\. Genau so zeigt es der Trainer an\.$/.test(r.stepText[3]), J([r.places, r.lines, r.stepText[3]]));
+    T('step 5 gives the exact figure by the opposite (how often none of the six comes: 44/50 × 43/49 × 42/48 = 67,6 %, so 100 − 67,6 = 32,4 %), says why the rule runs a little high, and says the chance in words',
+      r.exact.length === 1 && /^Bei 3 Karten rechnet man über das Gegenteil: Wie oft kommt keines deiner Outs\? 44 der 50 Karten helfen dir nicht, und mit jeder Karte, die aufgedeckt wird, ist es eine weniger: 44\/50 × 43\/49 × 42\/48 = 67,6 %\. In allen anderen Fällen triffst du: 100 − 67,6 = 32,4 %\. Die Faustregel sagt 36 %, exakt sind es 32,4 %\. Sie liegt etwas zu hoch, weil sie doppelt zählt: Kommen zwei deiner Outs, hast du trotzdem nur einmal getroffen\. In Worten: etwa 1 von 3\. In 3 solchen Lagen klappt es im Schnitt einmal\.$/.test(r.exact[0])
+      && /Für die Entscheidung am Tisch genügt die Faustregel\. ?Das ist die Chance zu treffen, noch nicht die Chance zu gewinnen/.test(r.stepText[4]), J(r.exact));
+    T('at the end the three sums to remember, the one of this hand marked, and the entries of the glossary to read up',
+      J(r.memo) === J(['*Vor dem Flop: Triffst du am Flop? hier | 3 | Outs × 6', 'Nach dem Flop: Triffst du bis zum River? | 2 | Outs × 4 ab 9 Outs minus das, was über 8 liegt', 'Nur die nächste Karte (Turn oder River) | 1 | Outs × 2'])
+      && r.memoNote === 'Dahinter steckt immer dasselbe: Outs × 2 für jede Karte, die noch kommt. × 4 gilt nur, wenn du beide Karten ohne weiteren Einsatz siehst. Musst du am Turn vielleicht noch einmal zahlen, rechne pro Karte mit × 2.' && r.chips === 'outs,rule24,exact,head,freq,potodds' && r.wide <= 0 && r.page <= 0 && r.terms >= 6, J([r.memo, r.memoNote, r.chips, r.wide, r.page, r.terms]));
+    // closing: Escape, the button, a click beside the sheet; the game goes on
+    await k.keyboard.press('Escape'); await k.waitForTimeout(150); const c1 = await k.evaluate(() => ({ open: $('dlgMath').open, paused }));
+    await k.click('#dockInfo .o-t thead dfn.term[data-k="g:rule24"]'); await k.waitForTimeout(150); await k.click('#dlgMath [data-close]'); await k.waitForTimeout(150); const c2 = await k.evaluate(() => ({ open: $('dlgMath').open, paused }));
+    await k.click('#dockInfo .o-t thead dfn.term[data-k="g:rule24"]'); await k.waitForTimeout(150); await k.mouse.click(6, 450); await k.waitForTimeout(150); const c3 = await k.evaluate(() => ({ open: $('dlgMath').open, paused }));
+    T('the sheet closes with Escape, with "Schließen" and with a click beside it, and the game goes on each time', J([c1, c2, c3]) === J([{ open: false, paused: false }, { open: false, paused: false }, { open: false, paused: false }]), J([c1, c2, c3]));
+
+    // ---- the same in English
+    await scene(k, { variant: 'holdem', hero: 'Ts 8h', board: '', lang: 'en' }); await k.waitForTimeout(300);
+    await k.click('#dockInfo .o-t thead dfn.term[data-k="g:rule24"]'); await k.waitForTimeout(300); r = await snap(k); await shot(k, 'v47-2-pre-english', false);
+    T('in English: the same sheet, the same numbers',
+      r.title === 'How this sum works' && r.close === 'Close' && r.ask === 'You hold 108. The question: how often does the flop give you a pair?' && r.askCards === 'Ten spades, Eight hearts'
+      && J(r.rc[0]) === J({ h: 'A pair on the flop', rows: ['6 | outs | 3 tens and 3 eights', '×2% | per out and card | 1 card of the 50 you cannot see', '×3 | cards still to come | the flop', '=36% | rule of thumb | in your head: 6 × 6', '32.4% | exact | about 1 in 3'] })
+      && r.short === 'In short: outs × 6. Every out is worth about 2% for each card that comes. The flop brings 3 cards: 2 × 3 = 6.'
+      && J(r.steps) === J(['1 | outs | Which cards help you? | 6 outs', '2 | per | What is one out worth? | 2%', '3 | come | How many cards are still to come? | 3', '4 | head | What does the rule of thumb say? | 36%', '5 | exact | And exactly? | 32.4%'])
+      && J(r.groups) === J(['1: Ten hearts, Ten diamonds, Ten clubs = 3 tens', '2: Eight spades, Eight diamonds, Eight clubs = 3 eights']) && r.sum === '3 + 3 = 6 outs' && /Cards you cannot see: 52 − your 2 = 50\. .* 1 ÷ 50 = 2%\./.test(r.stepText[1]) && r.help === '6 of the 50 cards you cannot see help you.'
+      && J(r.lines) === J(['A pair on the flop 6 outs × 2% × 3 cards = 36%']) && /In your head you make 2 × 3 cards into 6 and reckon outs × 6: 6 × 6 = 36%\./.test(r.stepText[3])
+      && /how often does none of your outs come\? 44 of the 50 cards do not help you, and with every card turned up there is one fewer: 44\/50 × 43\/49 × 42\/48 = 67\.6%\. In all other cases you hit: 100 − 67\.6 = 32\.4%\. The rule of thumb says 36%, the exact figure is 32\.4%\. It runs a little high because it counts twice: .* In words: about 1 in 3\. Out of 3 such spots it works out once on average\.$/.test(r.exact[0])
+      && J(r.memo) === J(['*Before the flop: will you hit on the flop? here | 3 | Outs × 6', 'After the flop: will you hit by the river? | 2 | Outs × 4 from 9 outs on minus what lies above 8', 'Just the next card (turn or river) | 1 | Outs × 2']) && r.wide <= 0 && r.page <= 0, J(r));
+    await closeAll(k); await k.evaluate(() => setLang('de'));
+
+    // ---- a flush draw on the flop: two sums, the next card alone and both together (with what is taken off from 9 outs on)
+    await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.waitForTimeout(300);
+    const pl2 = await plate(k); await k.click('#dockInfo .o-t tbody tr:nth-child(2) td:nth-child(2)'); await k.waitForTimeout(300); r = await snap(k); await shot(k, 'v47-3-flop-flush-draw', false);
+    T('A♥ 7♥ on K♥ 2♥ 9♣, a tap on the numbers of the plate: two receipts, one for every row of the plate, and they say what the plate says (9 × 2 = 18 %, exact 19,1 %; 9 × 4 − 1 = 35 %, exact 35,0 %)',
+      J(pl2.rows.map(x => x.split(' | ').slice(1).join(' | '))) === J(['9 × 2 = 18 % | 19,1 % | 1 von 5', '9 × 4 − 1 = 35 % | 35,0 % | 1 von 3']) && r.open && r.hit === ''
+      && r.ask === 'Du hältst A7, in der Mitte liegen K29. Die Frage: Wie oft kommt am Turn oder am River eine Karte, die dir hilft?' && r.askCards === 'Ass Herz, Sieben Herz, König Herz, Zwei Herz, Neun Kreuz'
+      && J(r.rc) === J([{ h: 'Nächste Karte: der Turn', rows: ['9 | Outs | 9 Herz', '×2% | je Out und Karte | 1 Karte von 47, die du nicht siehst', '×1 | Karte kommt noch | der Turn', '=18% | Faustregel | im Kopf: 9 × 2', '19,1% | exakt | etwa 1 von 5'] },
+        { h: 'Bis zum River: Turn und River zusammen', rows: ['9 | Outs | 9 Herz', '×2% | je Out und Karte | 1 Karte von 47, die du nicht siehst', '×2 | Karten kommen noch | Turn und River', '−1 | Abzug | ab 9 Outs: 9 − 8', '=35% | Faustregel | im Kopf: 9 × 4 − 1', '35,0% | exakt | etwa 1 von 3'] }])
+      && r.short === 'Kurz gesagt: Outs × 2 für die nächste Karte, Outs × 4 für beide. Jedes Out ist rund 2 % wert, für jede Karte, die kommt.', J([pl2, r.ask, r.rc, r.short]));
+    T('its steps: the nine hearts drawn, 47 unknown cards (52 − your 2 − 3 on the table, one is 2,13 %), the two places still open, both sums written out, the deduction explained',
+      J(r.steps) === J(['1 | outs | Welche Karten helfen dir? | 9 Outs', '2 | per | Was ist ein Out wert? | rund 2 %', '3 | come | Wie viele Karten kommen noch? | 2', '4 | head | Was sagt die Faustregel? | 18 % · 35 %', '5 | exact | Und exakt? | 19,1 % · 35,0 %'])
+      && J(r.groups) === J(['1: Dame Herz, Bube Herz, Zehn Herz, Neun Herz, Acht Herz, Sechs Herz, Fünf Herz, Vier Herz, Drei Herz = 9 Herz machen den Flush']) && r.sum === ''
+      && /Karten, die du nicht siehst: 52 − deine 2 − 3 auf dem Tisch = 47\. .* Ein einzelnes Out ist also 1 von 47: 1 ÷ 47 = 2,13 %, rund 2 %\./.test(r.stepText[1]) && r.deck === '52/9/3/2/3/0' && r.help === '9 von 47 Karten, die du nicht siehst, helfen dir.'
+      && r.places === 'König Herz Zwei Herz Neun Kreuz [Turn] [River]' && /Zwei: der Turn und der River\. Deshalb steht die Rechnung zweimal da/.test(r.stepText[2])
+      && J(r.lines) === J(['Nächste Karte: der Turn 9 Outs × 2 % × 1 Karte = 18 %', 'Bis zum River: Turn und River zusammen 9 Outs × 2 % × 2 Karten = 36 % minus 1 = 35 %'])
+      && /Ab 9 Outs schätzt × 4 zu hoch\. Zieh ab, was über 8 liegt: hier 9 − 8 = 1\. ?Im Kopf rechnest du Outs × 2 für eine Karte und Outs × 4 für zwei: 9 × 2 = 18 % und 9 × 4 − 1 = 35 %\./.test(r.stepText[3]), J([r.steps, r.groups, r.stepText[1], r.deck, r.places, r.lines, r.stepText[3]]));
+    T('exactly: one card is a division (9 ÷ 47 = 19,1 %; the rule runs a little low because an out is worth 2,13 %), two cards go by the opposite (38/47 × 37/46 = 65,0 %, so 100 − 65,0 = 35,0 %); the two rows to remember are marked',
+      r.exact.length === 2 && /^Nächste Karte: der Turn 9 von 47 Karten helfen dir\. Das ist ein Dreisatz: 9 ÷ 47 = 19,1 %\. Die Faustregel sagt 18 %, exakt sind es 19,1 %\. Sie liegt etwas zu niedrig, weil ein Out genau genommen 2,13 % wert ist und nicht 2 %\. In Worten: etwa 1 von 5\. In 5 solchen Lagen klappt es im Schnitt einmal\.$/.test(r.exact[0])
+      && /^Bis zum River: Turn und River zusammen Bei 2 Karten rechnet man über das Gegenteil: Wie oft kommt keines deiner Outs\? 38 der 47 Karten helfen dir nicht, .*: 38\/47 × 37\/46 = 65,0 %\. In allen anderen Fällen triffst du: 100 − 65,0 = 35,0 %\. Die Faustregel sagt 35 %, exakt sind es 35,0 %\. Das passt\. In Worten: etwa 1 von 3\./.test(r.exact[1])
+      && J(r.memo.map(x => x[0] === '*')) === J([false, true, true]) && r.wide <= 0, J([r.exact, r.memo]));
+    await closeAll(k);
+
+    // ---- the turn: one card, one sum
+    await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c 3s' }); await k.waitForTimeout(300);
+    await k.click('#dockWhy .ybtn'); await k.waitForTimeout(300); r = await snap(k);
+    T('on the turn, by "Warum?": one receipt for the river (9 × 2 % × 1 = 18 %, exact 9 ÷ 46 = 19,6 %), four cards on the table and one place open, and one row to remember',
+      r.open && J(r.rc) === J([{ h: 'Letzte Karte: der River', rows: ['9 | Outs | 9 Herz', '×2% | je Out und Karte | 1 Karte von 46, die du nicht siehst', '×1 | Karte kommt noch | der River', '=18% | Faustregel | im Kopf: 9 × 2', '19,6% | exakt | etwa 1 von 5'] }])
+      && r.short === 'Kurz gesagt: Outs × 2. Jedes Out ist rund 2 % wert, und es kommt nur noch eine Karte.' && r.places === 'König Herz Zwei Herz Neun Kreuz Drei Pik [River]' && /Nur noch eine: der River\./.test(r.stepText[2])
+      && /52 − deine 2 − 4 auf dem Tisch = 46\..* 1 ÷ 46 = 2,17 %, rund 2 %/.test(r.stepText[1]) && r.exact.length === 1 && /^9 von 46 Karten helfen dir\. Das ist ein Dreisatz: 9 ÷ 46 = 19,6 %\./.test(r.exact[0]) && /Im Kopf rechnest du Outs × 2: 9 × 2 = 18 %\./.test(r.stepText[3])
+      && J(r.memo.map(x => x[0] === '*')) === J([false, false, true]), J([r.rc, r.short, r.places, r.exact, r.memo]));
+    await closeAll(k);
+
+    // ---- many outs: flush draw and open-ended straight draw together
+    await scene(k, { variant: 'holdem', hero: '9h 8h', board: '7h 6c 2h' }); await k.waitForTimeout(300);
+    await k.evaluate(() => openMath('top')); await k.waitForTimeout(250); r = await snap(k); await shot(k, 'v47-4-fifteen-outs', false);
+    T('15 outs (9 hearts for the flush, 3 tens and 3 fives for the straight): both kinds drawn and added up, the pair cards named as not counted; 15 × 4 = 60 minus 7 = 53 %, exact 54,1 %',
+      J(r.groups) === J(['1: Ass Herz, König Herz, Dame Herz, Bube Herz, Zehn Herz, Sechs Herz, Fünf Herz, Vier Herz, Drei Herz = 9 Herz machen den Flush', '2: Zehn Pik, Zehn Karo, Zehn Kreuz, Fünf Pik, Fünf Karo, Fünf Kreuz = 3 Zehnen und 3 Fünfen machen die Straße oben und unten offen: 2 Ränge passen'])
+      && r.sum === '9 + 6 = 15 Outs' && /Nicht mitgezählt: 999888 für ein neues Paar\. Ein einzelnes neues Paar zähle ich nicht mit, wenn du auf etwas Besseres ziehst\./.test(r.stepText[0]) && r.deck === '52/15/6/2/3/0'
+      && J(r.rc[1].rows) === J(['15 | Outs | 9 Herz, 3 Zehnen und 3 Fünfen', '×2% | je Out und Karte | 1 Karte von 47, die du nicht siehst', '×2 | Karten kommen noch | Turn und River', '−7 | Abzug | ab 9 Outs: 15 − 8', '=53% | Faustregel | im Kopf: 15 × 4 − 7', '54,1% | exakt | etwa 1 von 2'])
+      && r.lines[1] === 'Bis zum River: Turn und River zusammen 15 Outs × 2 % × 2 Karten = 60 % minus 7 = 53 %' && /Ab 9 Outs schätzt × 4 zu hoch\. Zieh ab, was über 8 liegt: hier 15 − 8 = 7\./.test(r.stepText[3])
+      && /32\/47 × 31\/46 = 45,9 %\. In allen anderen Fällen triffst du: 100 − 45,9 = 54,1 %\. Die Faustregel sagt 53 %, exakt sind es 54,1 %\. Mit dem Abzug liegt sie nah dran\./.test(r.exact[1]), J([r.groups, r.sum, r.deck, r.rc[1], r.lines, r.exact[1]]));
+    await closeAll(k);
+
+    // ---- a pair in the hand before the flop; the short deck; cards that will be thrown away; Omaha
+    await scene(k, { variant: 'holdem', hero: '8c 8d', board: '' }); await k.waitForTimeout(250); await k.evaluate(() => openMath('top')); await k.waitForTimeout(200); r = await snap(k);
+    T('8♣ 8♦ before the flop: the question is three of a kind, two eights are left, 2 × 6 = 12 %, exact 11,8 %, and the rule fits',
+      r.ask === 'Du hältst 88. Die Frage: Wie oft macht der Flop aus deinem Paar einen Drilling?' && J(r.rc[0]) === J({ h: 'Drilling am Flop', rows: ['2 | Outs | 2 Achten', '×2% | je Out und Karte | 1 Karte von 50, die du nicht siehst', '×3 | Karten kommen noch | der Flop', '=12% | Faustregel | im Kopf: 2 × 6', '11,8% | exakt | etwa 1 von 9'] })
+      && J(r.groups) === J(['1: Acht Pik, Acht Herz = 2 Achten']) && r.sum === '' && /Du hältst schon ein Paar\. Mehr wird daraus mit einer dritten Karte desselben Rangs: dem Drilling\./.test(r.stepText[0]) && /48\/50 × 47\/49 × 46\/48 = 88,2 %\. .* 100 − 88,2 = 11,8 %\. Die Faustregel sagt 12 %, exakt sind es 11,8 %\. Das passt\./.test(r.exact[0]), J([r.ask, r.rc, r.groups, r.exact]));
+    await closeAll(k);
+    await scene(k, { variant: 'short', hero: 'Ah Kh', board: 'Qh 9h 7c' }); await k.waitForTimeout(250); await k.evaluate(() => openMath('top')); await k.waitForTimeout(200); r = await snap(k);
+    await closeAll(k); await scene(k, { variant: 'short', hero: 'Ah Kd', board: '' }); await k.waitForTimeout(250); await k.evaluate(() => openMath('top')); await k.waitForTimeout(200); r2 = await snap(k);
+    T('Short Deck: an out is worth 3 % (36 − your 2 − 3 on the table = 31 unknown cards, one is 3,23 %), so × 3 and × 6; the deck is drawn with its 36 cards; to remember: × 9, × 6, × 3. Before the flop 6 × 9 = 54 % runs clearly high (exact 45,3 %), and the sheet says so',
+      J(r.rc.map(x => x.rows[1] + ' ; ' + x.rows[x.rows.length - 2] + ' ; ' + x.rows[x.rows.length - 1])) === J(['×3% | je Out und Karte | 1 Karte von 31, die du nicht siehst ; =15% | Faustregel | im Kopf: 5 × 3 ; 16,1% | exakt | etwa 1 von 6', '×3% | je Out und Karte | 1 Karte von 31, die du nicht siehst ; =30% | Faustregel | im Kopf: 5 × 6 ; 30,1% | exakt | etwa 3 von 10'])
+      && /36 − deine 2 − 3 auf dem Tisch = 31\..* 1 ÷ 31 = 3,23 %, rund 3 %/.test(r.stepText[1]) && r.steps[1] === '2 | per | Was ist ein Out wert? | rund 3 %' && r.deck === '36/5/6/2/3/0' && r.short === 'Kurz gesagt: Outs × 3 für die nächste Karte, Outs × 6 für beide. Jedes Out ist rund 3 % wert, für jede Karte, die kommt.'
+      && J(r.memo) === J(['Vor dem Flop: Triffst du am Flop? | 3 | Outs × 9', '*Nach dem Flop: Triffst du bis zum River? hier | 2 | Outs × 6 ab 8 Outs minus das Doppelte dessen, was über 7 liegt', '*Nur die nächste Karte (Turn oder River) hier | 1 | Outs × 3']) && /Short Deck hat nur 36 Karten, deshalb ist ein Out dort rund 3 % wert statt 2 %\. × 6 gilt nur, wenn du beide Karten ohne weiteren Einsatz siehst/.test(r.memoNote)
+      && J(r2.rc[0].rows) === J(['6 | Outs | 3 Asse und 3 Könige', '×3% | je Out und Karte | 1 Karte von 34, die du nicht siehst', '×3 | Karten kommen noch | der Flop', '=54% | Faustregel | im Kopf: 6 × 9', '45,3% | exakt | etwa 1 von 2'])
+      && /28\/34 × 27\/33 × 26\/32 = 54,7 %\. .* 100 − 54,7 = 45,3 %\. Die Faustregel sagt 54 %, exakt sind es 45,3 %\. Sie liegt deutlich zu hoch, weil sie doppelt zählt/.test(r2.exact[0]) && r2.deck === '36/6/0/2/0/0', J([r.rc, r.stepText[1], r.deck, r.memo, r.memoNote, r2.rc, r2.exact]));
+    await closeAll(k);
+    await scene(k, { variant: 'irish', hero: 'Ah Ad As 7c', board: '', anyPhase: true }); await k.waitForTimeout(250); await k.evaluate(() => openMath('top')); await k.waitForTimeout(200); r = await snap(k);
+    await closeAll(k); await scene(k, { variant: 'omaha', hero: 'Ah Kh 7d 2c', board: 'Qh 3h 9c' }); await k.waitForTimeout(400); await k.evaluate(() => openMath('top')); await k.waitForTimeout(200); r2 = await snap(k);
+    T('Irish before the flop with A♥ A♦ A♠ 7♣: worked out with the best two cards; the third ace is in your own hand, so one ace is left (1 × 6 = 6 %, exact 6,3 %, 48 unknown cards). Omaha on the flop: 45 unknown cards (52 − your 4 − 3 on the table), and the rule of the game is said',
+      /^Gerechnet mit deinen besten zwei Karten AA\. Die Frage: Wie oft macht der Flop aus deinem Paar einen Drilling\?$/.test(r.ask) && J(r.rc[0].rows) === J(['1 | Out | 1 Ass', '×2% | je Out und Karte | 1 Karte von 48, die du nicht siehst', '×3 | Karten kommen noch | der Flop', '=6% | Faustregel | im Kopf: 1 × 6', '6,3% | exakt | etwa 1 von 15'])
+      && J(r.groups) === J(['1: Ass Kreuz = 1 Ass']) && /52 − deine 4 = 48\..* 1 ÷ 48 = 2,08 %, rund 2 %/.test(r.stepText[1]) && r.deck === '52/1/0/2/0/2' && /Wie oft kommt dein eines Out nicht\? 47 der 48 Karten helfen dir nicht, .* 47\/48 × 46\/47 × 45\/46 = 93,7 %/.test(r.exact[0]) && r.steps[0] === '1 | outs | Welche Karten helfen dir? | 1 Out'
+      && /52 − deine 4 − 3 auf dem Tisch = 45\..* 1 ÷ 45 = 2,22 %, rund 2 %/.test(r2.stepText[1]) && /Omaha: genau 2 eigene Karten plus genau 3 der offenen Karten in der Mitte \(Board\)\.$/.test(r2.stepText[0]) && r2.rc[0].rows[0] === '9 | Outs | 9 Herz' && r2.rc[0].rows[4] === '20,0% | exakt | etwa 1 von 5' && r2.deck.startsWith('52/9/'),
+      J([r.ask, r.rc, r.groups, r.stepText[1], r.deck, r.exact, r2.stepText[1], r2.rc[0], r2.deck]));
+    await closeAll(k);
+
+    // ---- Five Card Draw: one new card is a sum for the head, several are not
+    await scene(k, { variant: 'draw', hero: 'Ah Kh 7h 2h 9c', board: '', anyPhase: true }); await k.waitForTimeout(300);
+    const pl3 = await plate(k); await k.click('#dockInfo .o-t thead dfn.term[data-k="g:outs"]'); await k.waitForTimeout(250); r = await snap(k); await shot(k, 'v47-5-draw-one-card', false);
+    T('Five Card Draw, four hearts and one card to swap, a tap on "21 Outs": the sheet opens at step 1, which draws the 9 hearts for the flush and the 12 cards for a pair (not "top pair"); 21 × 2 % × 1 = 42 %, exact 21 ÷ 47 = 44,7 %',
+      pl3.rows.join() === 'Besser nach 1 neuen Karte | 21 × 2 = 42 % | 44,7 % | 2 von 5' && r.hit === 'outs' && r.ask === 'Du behältst AK72 und tauschst 9. Die Frage: Wie oft macht die neue Karte deine Hand besser?'
+      && J(r.rc) === J([{ h: 'Die eine neue Karte', rows: ['21 | Outs | 9 Herz, 12 Karten', '×2% | je Out und Karte | 1 Karte von 47, die du nicht siehst', '×1 | Karte kommt noch | für die getauschte', '=42% | Faustregel | im Kopf: 21 × 2', '44,7% | exakt | etwa 2 von 5'] }])
+      && r.groups.length === 2 && /^1: Dame Herz, Bube Herz, Zehn Herz, Neun Herz, Acht Herz, Sechs Herz, Fünf Herz, Vier Herz, Drei Herz = 9 Herz machen den Flush$/.test(r.groups[0]) && / = 12 Karten machen ein Paar$/.test(r.groups[1]) && r.sum === '9 + 12 = 21 Outs'
+      && /52 − deine 5 = 47\./.test(r.stepText[1]) && r.deck === '52/21/0/4/0/1' && r.places === 'Ass Herz König Herz Sieben Herz Zwei Herz [neu]' && /^21 von 47 Karten helfen dir\. Das ist ein Dreisatz: 21 ÷ 47 = 44,7 %\./.test(r.exact[0]) && /In 5 solchen Lagen klappt es im Schnitt zweimal\.$/.test(r.exact[0])
+      && J(r.memo) === J(['*Five Card Draw: 1 neue Karte hier | 1 | Outs × 2']) && !/Karten der anderen Spieler/.test(r.stepText[1]), J([pl3, r.hit, r.ask, r.rc, r.groups, r.sum, r.deck, r.places, r.exact, r.memo]));
+    await closeAll(k);
+    await scene(k, { variant: 'draw', hero: 'Ah Ad 7h 2c 9c', board: '', anyPhase: true }); await k.waitForTimeout(300);
+    const pl4 = await plate(k); await k.click('#dockInfo .o-t tbody tr'); await k.waitForTimeout(250); r = await snap(k);
+    r2 = await k.evaluate(() => { const D = oddsData(true); return { p: pct(D.od.improve).replace(/\u00a0/g, ' '), n: num(D.od.n), exact: D.od.exact, sel: D.sel.length }; });
+    T('a pair kept and three cards swapped: there is no rule of thumb, and the sheet says so instead of inventing one: the counted figure, how many ways were counted, and when a sum for the head does exist',
+      pl4.rows.length === 1 && /^Besser nach 3 neuen Karten \| – \| /.test(pl4.rows[0]) && r.open && r.rc.length === 0 && r.steps.length === 0 && r2.sel === 3 && r2.exact && r2.n === '16.215'
+      && r.ask === 'Du behältst AA und tauschst 729. Die Frage: Wie oft wird deine Hand mit 3 neuen Karten besser?' && r.plain.startsWith(`Für 3 neue Karten gibt es keine Faustregel: Es kann zu vieles zugleich passieren. Der Trainer hat alle 16.215 Möglichkeiten durchgezählt: In ${r2.p} der Fälle wird deine Hand besser.`) && /In Worten: etwa \d+ von \d+\. In \d+ solchen Lagen klappt es im Schnitt /.test(r.plain)
+      && r.plain.endsWith('Im Kopf rechnen kannst du, wenn du genau 1 Karte tauschst: Outs × 2.') && pl4.rows[0].includes(r2.p) && J(r.memo) === J(['*Five Card Draw: 1 neue Karte hier | 1 | Outs × 2']), J([pl4, r.ask, r.plain, r2]));
+    await closeAll(k);
+    r = await k.evaluate(() => { window.__t.toHero(() => G.phase === 'draw' && G.drawIdx === 0); window.__t.giveHero('As Ah Ad Ac 9c'); UI.discard = [4]; render(); const M = mathModel(); openMath('top'); const o = { kind: M && M.kind, plain: $('mathBody').querySelector('.mx-plain').textContent.replace(/\s+/g, ' ').trim(), steps: $('mathBody').querySelectorAll('.mx-s').length, row: document.querySelector('#dockInfo .o-t tbody tr').innerText.replace(/\s+/g, ' ') }; closeDlg('dlgMath'); UI.discard = []; render(); return o; });
+    T('four aces, the fifth card marked for the swap: nothing can make more of it, and the sheet says that plainly (0 outs, 0 %)', r.kind === 'draw0' && r.plain === 'Keine der 47 Karten, die du nicht siehst, macht mehr aus dieser Hand: 0 Outs, also 0 %.' && r.steps === 0 && /– 0,0 % nie/.test(r.row), J(r));
+
+    // ---- the ways in
+    await k.evaluate(() => { SET.variant = 'holdem'; cleanSet(); }); await scene(k, { variant: 'holdem', hero: 'Ah 7h', board: 'Kh 2h 9c' }); await k.waitForTimeout(300);
+    const st = () => k.evaluate(() => ({ math: $('dlgMath').open, tip: TIP.open, poss: $('dlgPoss').open, ex: $('dlgExplain').open, ref: $('dlgRef').open, paused, hit: [...document.querySelectorAll('#mathBody .mx-hit')].map(x => x.dataset.mx).join(), top: Math.round($('mathBody').scrollTop), focus: document.activeElement && (document.activeElement.className || document.activeElement.tagName) }));
+    const ways = {};
+    for (const [key, part] of [['g:outs', 'outs'], ['g:rule24', ''], ['g:exact', 'exact'], ['g:freq', 'words']]) { await k.click(`#dockInfo .o-t thead dfn.term[data-k="${key}"]`); await k.waitForTimeout(150); const s1 = await st(); ways[key] = [s1.math, s1.tip, s1.hit === part, part === '' ? s1.top === 0 : s1.top > 100]; await k.keyboard.press('Escape'); await k.waitForTimeout(100); }
+    T('the four headings of the plate ("9 Outs", "Faustregel", "Exakt", "also etwa") all open the sheet, each at its part: the outs at step 1, the rule at the top, the exact figure at step 5, the words at the sentence that says them',
+      J(ways) === J({ 'g:outs': [true, false, true, true], 'g:rule24': [true, false, true, true], 'g:exact': [true, false, true, true], 'g:freq': [true, false, true, true] }), J(ways));
+    r = await k.evaluate(() => { const b = document.querySelector('#dockWhy .ybtn'), row = document.querySelector('#dockInfo .o-t tbody tr'); return { tag: b && b.tagName, text: b && b.textContent, title: b && b.title, deco: b && getComputedStyle(b).textDecorationLine, rowCursor: getComputedStyle(row).cursor, rowTitle: row.title, whyH: $('dockWhy').offsetHeight, lineH: parseFloat(getComputedStyle($('dockWhy')).minHeight) }; });
+    await k.focus('#dockWhy .ybtn'); await k.keyboard.press('Enter'); await k.waitForTimeout(150); const byKey = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(150); const back = await st();
+    await k.focus('#dockInfo .o-t thead dfn.term[data-k="g:exact"]'); await k.keyboard.press('Enter'); await k.waitForTimeout(150); const byKey2 = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(150);
+    T('"Warum?" under the cards is a button now (underlined, with a tooltip), and the rows of the plate take the hand cursor; by keyboard: Enter on "Warum?" or on a heading opens the sheet, Escape closes it and the focus is back on the button; the line under the cards keeps its height',
+      r.tag === 'BUTTON' && r.text === 'Warum?' && r.title === 'Die Rechnung mit deinen Karten, Schritt für Schritt' && /underline/.test(r.deco) && r.rowCursor === 'pointer' && /Klick: die Rechnung Schritt für Schritt\.$/.test(r.rowTitle) && r.whyH <= Math.ceil(r.lineH) + 1
+      && byKey.math && byKey.paused && !back.math && !back.paused && back.focus === 'ybtn' && byKey2.math && byKey2.hit === 'exact', J([r, byKey, back, byKey2]));
+    await k.click('#dockWhy .y-a', { position: { x: 4, y: 4 } }); await k.waitForTimeout(150); const bySentence = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(100);
+    T('a tap anywhere on the sentence under the cards opens the sheet as well, not only its first word', bySentence.math && !bySentence.tip && await k.evaluate(() => $('dockWhy').dataset.math === 'top' && getComputedStyle($('dockWhy')).cursor === 'pointer'), J(bySentence));
+    // a marked word inside a row, and the same words in running text, keep their short explanations
+    await k.click('#dockInfo .o-t tbody dfn.term'); await k.waitForTimeout(150); const inRow = await st(); await k.evaluate(() => tipClose());
+    await k.click('#dockWhy dfn.term[data-k="g:outs"]'); await k.waitForTimeout(150); const inWhy = await st(); await k.evaluate(() => tipClose());
+    T('a marked word in the label of a row ("River") and the words in the sentence under the cards keep their short explanation: only the headings and the numbers lead to the sheet', !inRow.math && inRow.tip && !inWhy.math && inWhy.tip, J([inRow, inWhy]));
+    // the coach's part and the pause dialog
+    await k.click('#coachBody .mx-go .link'); await k.waitForTimeout(150); const viaCoach = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(100);
+    r = await k.evaluate(() => { const l = document.querySelector('#coachBody .mx-go .link'); return { text: l.textContent, inHit: !!l.closest('.c-sec').querySelector('table.odds') }; });
+    await k.keyboard.press('p'); await k.waitForTimeout(250); await k.click('#explainBody .mx-go .link'); await k.waitForTimeout(150); const viaPause = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(120); const afterPause = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(120);
+    T('the coach has the link "Die Rechnung Schritt für Schritt" under its table of the chance to hit, and the pause dialog under your hand; from the pause dialog the sheet opens above it, and closing it returns there',
+      viaCoach.math && r.text === 'Die Rechnung Schritt für Schritt' && r.inHit && viaPause.math && viaPause.ex && !afterPause.math && afterPause.ex && afterPause.paused && await k.evaluate(() => !$('dlgExplain').open && !paused), J([viaCoach, r, viaPause, afterPause]));
+    // the sheet "Was ist möglich?"
+    await k.click('#dock .hposs'); await k.waitForTimeout(350);
+    const sheet = {};
+    await k.click('#possBody .po-t thead dfn.term[data-k="g:rule24"]'); await k.waitForTimeout(150); sheet.head = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(120); sheet.afterHead = await st();
+    await k.click('#possBody .po-t tbody tr[data-math] td:nth-child(3)'); await k.waitForTimeout(150); sheet.row = await st(); await k.click('#dlgMath [data-close]'); await k.waitForTimeout(120);
+    await k.click('#possBody .mx-go .link'); await k.waitForTimeout(150); sheet.link = await st(); await shot(k, 'v47-6-above-the-sheet', false);
+    await k.click('#mathBody .chipbtn[data-term="head"]'); await k.waitForTimeout(200); sheet.gloss = await st(); sheet.glossAt = await k.evaluate(() => (document.querySelector('.gl .hit dt') || {}).textContent);
+    await k.keyboard.press('Escape'); await k.waitForTimeout(120); sheet.back1 = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(120); sheet.back2 = await st(); await k.keyboard.press('Escape'); await k.waitForTimeout(120); sheet.back3 = await st();
+    T('in the sheet "Was ist möglich?" the headings and rows of its table and a link under it open the sum above the sheet; the glossary opens above both; Escape goes back one layer at a time, and the game runs again only when the last one is closed',
+      sheet.head.math && sheet.head.poss && !sheet.afterHead.math && sheet.afterHead.poss && sheet.afterHead.paused && sheet.row.math && sheet.link.math && sheet.link.poss && sheet.gloss.ref && sheet.gloss.math && /Im Kopf rechnen/.test(sheet.glossAt || '')
+      && !sheet.back1.ref && sheet.back1.math && !sheet.back2.math && sheet.back2.poss && sheet.back2.paused && !sheet.back3.poss && !sheet.back3.paused, J(sheet));
+    // where there is nothing to work out, there is no way in
+    r = await k.evaluate(async () => {
+      const out = {}, has = () => ({ btn: !!document.querySelector('#dockWhy .ybtn') || 'math' in $('dockWhy').dataset, table: !!document.querySelector('#dockInfo .o-t'), model: !!mathModel() }), tryOpen = () => { openMath('top'); const o = $('dlgMath').open; closeDlg('dlgMath'); return o; };
+      SET.coach = 'off'; applyStatic(); render(); out.off = has(); openPoss(); out.offSheet = !!document.querySelector('#possBody .po-t tbody tr[data-math]') && !!document.querySelector('#possBody .mx-go .link'); document.querySelector('#possBody .mx-go .link').click(); out.offOpens = $('dlgMath').open; closeDlg('dlgMath'); closeDlg('dlgPoss');
+      SET.coach = 'quiz'; applyStatic(); QUIZ = null; QDONE = {}; render(); await new Promise(q => setTimeout(q, 30)); out.quiz = has(); out.quizOpen = quizOpen(); out.quizOpens = tryOpen();
+      SET.coach = 'show'; applyStatic(); QUIZ = null; render();
+      window.__t.playOut(); render(); out.over = has(); out.overOpens = tryOpen();
+      newGame(); stopTimer(); window.__t.toHero(() => G.board.length === 5); out.river = has(); out.riverWhy = $('dockWhy').textContent.slice(0, 40); out.riverOpens = tryOpen();
+      window.__t.toHero(() => G.board.length === 3 && analyzeOuts(G.variant, G.players[0].cards, G.board).total === 0); out.noOuts = has(); out.noOutsOpens = tryOpen();
+      SET.variant = 'omaha'; cleanSet(); newGame(); stopTimer(); window.__t.toHero(() => G.street === 0); out.omahaPre = has(); out.omahaOpens = tryOpen();
+      SET.variant = 'holdem'; cleanSet(); newGame(); stopTimer(); window.__t.toHero(() => G.street === 0); UI.dealing = true; out.dealing = tryOpen(); UI.dealing = false; out.then = tryOpen(); return out; });
+    T('no sum, no way in: with the coach off the corner shows nothing (the sheet "Was ist möglich?", asked for on purpose, still has its numbers and leads to the sum); before a quiz answer nothing is given away; on the river, without outs, in Omaha before the flop and after the hand "Warum?" is plain text and nothing opens; during the deal nothing opens either',
+      J(r.off) === J({ btn: false, table: false, model: true }) && r.offSheet && r.offOpens && r.quizOpen && J(r.quiz) === J({ btn: false, table: false, model: false }) && !r.quizOpens && J(r.over) === J({ btn: false, table: false, model: false }) && !r.overOpens
+      && J(r.river) === J({ btn: false, table: false, model: false }) && /^Warum\? Die Gewinnchance ist simuliert/.test(r.riverWhy) && !r.riverOpens && J(r.noOuts) === J({ btn: false, table: false, model: false }) && !r.noOutsOpens && J(r.omahaPre) === J({ btn: false, table: false, model: false }) && !r.omahaOpens && !r.dealing && r.then, J(r));
+
+    // ---- whatever is dealt, in all eight games and both languages: the sheet says what the plate says, and every number on it is the engine's
+    r = await k.evaluate(async () => {
+      const bad = [], per = {}, kinds = {}, hows = {}; let states = 0, cuts = 0, sides = 0, picked = 0, gone = 0, two = 0, plans = 0;
+      const tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), box = document.createElement('div');
+      const say = (v, what) => { if (bad.length < 12) bad.push(`${LANG}/${G.variant} ${G.players[0].cards.map(c => RANK_CH[c >> 2] + 'shdc'[c & 3]).join('')}|${G.board.map(c => RANK_CH[c >> 2] + 'shdc'[c & 3]).join('')}: ${what}`); };
+      const look = () => {
+        const t = document.querySelector('#dockInfo .o-t'), M = mathModel(), h = G.players[0], V = rulesOf(G.variant);
+        const planOnly = !V.board && G.phase === 'draw' && G.drawIdx === 0 && !UI.discard.length;      // the drawing round, nothing marked yet: the corner waits for your choice; the sheet, asked for on purpose, takes the coach's plan
+        if (!!t !== !!M && !(planOnly && !t)) { say(0, `plate ${!!t}, sheet ${!!M}`); return; }
+        if (!M) return;
+        if (!t) { box.innerHTML = mathHTML(M); if (/undefined|NaN|\[object/.test(box.textContent) || !box.querySelector('.mx-ask')) say(0, 'the sheet of the plan is broken'); plans++; return; }
+        states++; per[G.variant] = (per[G.variant] || 0) + 1; kinds[M.kind] = (kinds[M.kind] || 0) + 1;
+        box.innerHTML = mathHTML(M); const text = tx(box);
+        if (/undefined|NaN|null|\[object|Infinity/.test(text)) say(0, 'a hole in the text: ' + (text.match(/.{0,30}(undefined|NaN|null|\[object|Infinity).{0,20}/) || [''])[0]);
+        const rows = [...t.tBodies[0].rows].map(row => [...row.cells].map(c => c.textContent.replace(/[\s\u00a0]+/g, ' ').trim()));      // as written, also where a narrow corner hides the words
+        if (M.kind === 'drawN' || M.kind === 'draw0') { if (!box.querySelector('.mx-plain') || box.querySelector('.mx-rc') || (M.kind === 'drawN' && !text.includes(pct(M.p).replace(/\u00a0/g, ' ')))) say(0, 'the sheet without a rule is wrong'); if (rows[0][1] !== '–') say(0, 'the plate shows a rule: ' + rows[0][1]); return; }
+        // the numbers of the model against the engine
+        if (M.unseen !== M.deck - M.own - M.board - M.gone) say(0, `unseen ${M.unseen} is not ${M.deck} − ${M.own} − ${M.board} − ${M.gone}`);
+        const mine = new Set(h.cards.concat(G.board, h.gone || [])), outs = M.groups.reduce((a, g) => a.concat(g.cards), []);
+        if (outs.length !== M.outs || new Set(outs).size !== outs.length || outs.some(c => mine.has(c)) || (M.deck === 36 && outs.some(c => c < 16))) say(0, `the cards drawn as outs are not ${M.outs} unseen cards`);
+        if (M.kind === 'post') { const an = analyzeOuts(G.variant, M.hole, G.board, M.dead), want = an.groups.reduce((a, g) => a.concat(g.cards), []).sort((a, b) => a - b).join(); if (want !== outs.slice().sort((a, b) => a - b).join() || an.total !== M.outs || an.unseen !== M.unseen) say(0, 'not the outs of the engine'); if (M.side.length) sides++; if (M.toCome === 2) two++; }
+        if (M.kind === 'pre') { const fo = flopOuts(M.hole, M.dead, M.deck); if (fo.outs !== M.outs || fo.unseen !== M.unseen || outs.some(c => (c >> 2) !== (M.hole[0] >> 2) && (c >> 2) !== (M.hole[1] >> 2))) say(0, 'not the outs before the flop'); }
+        if (M.kind === 'draw') { const cur = evalCards(h.cards) >> 20; let n = 0; const used = new Set(h.cards); for (let c = 0; c < 52; c++) if (!used.has(c) && (evalCards(M.keep.concat([c])) >> 20) > cur) n++; if (n !== M.outs || outs.some(c => (evalCards(M.keep.concat([c])) >> 20) <= cur) || M.unseen !== 47) say(0, `draw: ${n} cards improve, the sheet says ${M.outs}`); }
+        if (M.picked) picked++; if (M.gone) gone++;
+        // the receipts against the plate, row by row
+        const rcs = [...box.querySelectorAll('.mx-rc')];
+        if (rcs.length !== rows.length || rcs.length !== M.sums.length) { say(0, `${rcs.length} receipts for ${rows.length} rows`); return; }
+        M.sums.forEach((sm, i) => {
+          const cells = [...rcs[i].querySelectorAll('tr')].map(r => [tx(r.cells[0]).replace(/ /g, ''), r.cells[1].firstChild.textContent.trim(), tx(r.cells[1].querySelector('small'))]), last = cells[cells.length - 1], rule = cells[cells.length - 2], P = (M.per + tr.pctSign).replace(/[\s\u00a0]/g, '');
+          const p = hitProb(M.outs, M.unseen, sm.n), want = ruleCalc(M.outs, sm.n, M.deck);
+          if (Math.abs(p - sm.p) > 1e-12) say(0, `the chance of sum ${sm.key} is not the engine's`);
+          if (want.v !== sm.c.v || want.lhs !== sm.c.lhs || want.ok !== sm.c.ok) say(0, `the rule of sum ${sm.key} is not the engine's`);
+          if (cells[0][0] !== String(M.outs) || cells[1][0] !== '×' + P || cells[2][0] !== '×' + sm.n) say(0, `factors ${cells.slice(0, 3).map(c => c[0]).join(' ')}`);
+          if (!cells[1][2].includes(String(M.unseen))) say(0, 'the unknown cards are not named: ' + cells[1][2]);
+          if (sm.c.ok && sm.c.cut) { cuts++; if (cells[3][0] !== '−' + sm.c.cut || cells.length !== 6) say(0, 'the deduction is missing'); } else if (cells.length !== 5) say(0, 'a row too many: ' + cells.length);
+          // what the plate shows in this row: "9 × 4 − 1 = 35 %", "35,0 %", "1 von 3"
+          const plateRule = rows[i][1], plateExact = rows[i][2], plateWords = rows[i][3];
+          if (sm.c.ok) { if (plateRule !== `${sm.c.lhs} = ${rulePct(sm.c.v)}`.replace(/\u00a0/g, ' ') || rule[0] !== ('=' + rulePct(sm.c.v)).replace(/[\s\u00a0]/g, '') || !rule[2].endsWith(sm.c.lhs)) say(0, `rule: plate "${plateRule}", sheet "${rule.join(' ')}"`); }
+          else if (plateRule !== '–' || rule[0] !== '–') say(0, `no rule: plate "${plateRule}", sheet "${rule[0]}"`);
+          if (last[0] !== plateExact.replace(/ /g, '') || last[0] !== pct(sm.p).replace(/[\s\u00a0]/g, '')) say(0, `exact: plate "${plateExact}", sheet "${last[0]}"`);
+          if (last[2].replace(/^(etwa|about) /, '') !== plateWords) say(0, `words: plate "${plateWords}", sheet "${last[2]}"`);
+          const how = mathHow(sm.c, sm.p); hows[how || 'none'] = (hows[how || 'none'] || 0) + 1;
+        });
+        // the steps: five, the answers are the numbers of the model; the cards drawn are the outs; the picture of the deck rings them
+        const steps = [...box.querySelectorAll('.mx-s')]; if (steps.length !== 5) { say(0, steps.length + ' steps'); return; }
+        const ans = steps.map(s => tx(s.querySelector('.mx-a')));
+        if (ans[0] !== tr.odOutsN(M.outs) || !ans[1].includes(String(M.per)) || ans[2] !== String(M.kind === 'pre' ? 3 : M.kind === 'post' ? M.toCome : 1) || ans[4] !== M.sums.map(sm => pct(sm.p).replace(/\u00a0/g, ' ')).join(' · ')) say(0, 'answers ' + ans.join(' / '));
+        if (box.querySelectorAll('.mx-g .card').length !== M.outs) say(0, 'cards drawn in step 1: ' + box.querySelectorAll('.mx-g .card').length);
+        const dk = box.querySelector('.dkp'); if (!dk || dk.children.length !== M.deck || dk.querySelectorAll('.dkp-out:not(.side)').length !== M.outs) say(0, 'the picture of the deck rings ' + (dk ? dk.querySelectorAll('.dkp-out:not(.side)').length : 'nothing'));
+        if (!steps[1].textContent.includes(`= ${M.unseen}`) || !tx(steps[1]).includes(`1 ÷ ${M.unseen} = `)) say(0, 'step 2 does not divide by the unknown cards');
+        const places = box.querySelectorAll('.mx-come .mx-slot:not(.later)').length; if (places !== (M.kind === 'pre' ? 3 : M.kind === 'post' ? M.toCome : 1)) say(0, 'places for cards to come: ' + places);
+        // the exact figures: one card is outs ÷ unseen; several go by the opposite, and the fractions multiply to what is printed; what is printed adds up to 100
+        [...box.querySelectorAll('.mx-x')].forEach((x, i) => {
+          const sm = M.sums[i], t = tx(x), fr = [...x.querySelectorAll('.mx-f')].map(f => f.textContent.split('/').map(Number));
+          if (sm.n === 1) { if (!t.includes(`${M.outs} ÷ ${M.unseen} = ${pct(sm.p).replace(/\u00a0/g, ' ')}`) || fr.length) say(0, 'one card is not a division: ' + t.slice(0, 80)); return; }
+          if (fr.length !== sm.n || fr.some((f, j) => f[0] !== M.unseen - M.outs - j || f[1] !== M.unseen - j)) { say(0, 'fractions ' + JSON.stringify(fr)); return; }
+          const miss = fr.reduce((a, f) => a * f[0] / f[1], 1); if (Math.abs(1 - miss - sm.p) > 1e-12) say(0, 'the fractions do not multiply to the chance');
+          const m = t.match(/= ([\d.,]+) ?%\. .*?100 − ([\d.,]+) = ([\d.,]+) ?%/); const f = s => parseFloat(s.replace(',', '.'));
+          if (!m || m[1] !== m[2] || Math.abs(100 - f(m[2]) - f(m[3])) > 1e-9 || Math.abs(f(m[1]) - miss * 100) > 0.0501 || (m[3] + tr.pctSign).replace(/[\s\u00a0]/g, '') !== pct(sm.p).replace(/[\s\u00a0]/g, '')) say(0, 'the printed sum does not add up: ' + (m ? m[0] : t.slice(0, 120)));
+        });
+        const here = [...box.querySelectorAll('.mx-memo tbody tr')].map(r => r.classList.contains('here')).join(), wantHere = M.kind === 'draw' ? 'true' : M.kind === 'pre' ? 'true,false,false' : M.toCome === 2 ? 'false,true,true' : 'false,false,true';
+        if (here !== wantHere) say(0, 'rows to remember marked: ' + here);
+      };
+      const step = () => {                                          // on to your next turn, by a move that keeps the hand going; in the drawing round with a random choice of cards
+        const h = G.players[0];
+        if (peek() !== 'hero') { window.__t.toHero(); return; }
+        if (G.phase === 'draw') { const n = [1, 1, 2, 3, 0][(Math.random() * 5) | 0]; UI.discard = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, n); render(); look(); heroDraw(); }
+        else if (G.phase === 'toss') { UI.discard = [0, 1, 2, 3].slice(0, rulesOf(G.variant).toss); heroDraw(); }
+        else heroAct(legal(G, 0).toCall > 0 ? 'call' : 'check', true);
+        window.__t.toHero();
+      };
+      for (const lang of ['de', 'en']) for (const variant of VARIANT_KEYS) {
+        setLang(lang); SET.variant = variant; SET.coach = 'show'; SET.n = 4 + ((Math.random() * 5) | 0); cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero();
+        const want = variant === 'omaha' || variant === 'omaha5' ? 26 : 60;
+        for (let i = 0, seen = states; i < 900 && states - seen < want; i++) { if ((variant === 'pineapple' || variant === 'irish') && tossPending()) tossNow(G.players[0], heroOpp(), true); render(); look(); step(); }
+      }
+      setLang('de'); SET.variant = 'holdem'; SET.n = 6; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.toHero();
+      return { states, per, kinds, hows, cuts, sides, picked, gone, two, plans, bad };
+    });
+    T(`whatever is dealt (${r.states} hands with a sum, in all eight games and both languages): the sheet exists exactly where the plate has numbers; its receipts say what the rows of the plate say (rule, exact figure, words); the cards drawn as outs are the engine's; 52 or 36 minus what you see is what it divides by; the fractions multiply to the exact chance, and what is printed adds up to 100`,
+      r.bad.length === 0 && r.states >= 700 && Object.keys(r.per).length === 8 && Object.values(r.per).every(n => n >= 40) && r.kinds.pre >= 150 && r.kinds.post >= 250 && r.kinds.draw >= 15 && r.kinds.drawN >= 15 && r.cuts >= 20 && r.sides >= 10 && r.picked >= 20 && r.gone >= 10 && r.two >= 100 && r.hows.fit >= 100 && r.hows.low >= 50 && r.hows.high >= 50 && r.hows.near >= 5,
+      J({ states: r.states, per: r.per, kinds: r.kinds, hows: r.hows, cuts: r.cuts, sides: r.sides, picked: r.picked, gone: r.gone, two: r.two, plans: r.plans, bad: r.bad }));
+    await k.context().close();
+
+    // ---- the look: nothing sticks out, on a phone as on a desk, in both languages; and the colours can be read, light and dark
+    {
+      const SC = [{ variant: 'holdem', hero: 'Ts 8h', board: '' }, { variant: 'holdem', hero: '9h 8h', board: '7h 6c 2h' }, { variant: 'short', hero: 'Ah Kh', board: 'Qh 9h 7c' }, { variant: 'draw', hero: 'Ah Kh 7h 2h 9c', board: '', anyPhase: true }, { variant: 'draw', hero: 'Ah Ad 7h 2c 9c', board: '', anyPhase: true }];
+      const bad = []; let looked = 0;
+      for (const [w, h] of [[320, 640], [360, 740], [390, 844], [430, 932], [641, 900], [768, 1024], [1024, 768], [1280, 900]]) {
+        const pg = await open(w, h, w === 390 || w === 1024 ? 'dark' : 'light');
+        for (const lang of ['de', 'en']) for (const sc of SC) {
+          if (!(await scene(pg, Object.assign({ lang }, sc)))) { bad.push(`${w} ${lang} ${sc.hero}: no scene`); continue; }
+          await pg.waitForTimeout(120); await pg.evaluate(() => openMath('top')); await pg.waitForTimeout(120);
+          const m = await pg.evaluate(() => { const d = $('dlgMath'), b = $('mathBody'), q = d.getBoundingClientRect(), box = b.getBoundingClientRect(), cs = getComputedStyle(b), right = box.right - parseFloat(cs.paddingRight), left = box.left + parseFloat(cs.paddingLeft), out = [];
+            for (const el of b.querySelectorAll('*')) { if (el.closest('.mx-fs')) continue; const e = el.getBoundingClientRect(); if (e.width && (e.right > right + 0.6 || e.left < left - 0.6)) out.push((el.className || el.tagName) + ' ' + Math.round(e.left - left) + '..' + Math.round(e.right - right)); }
+            const cut = [...b.querySelectorAll('.mx-n, .mx-a, .mx-slot, .mx-here, .mx-memo td, .mx-rc h3')].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className + ':' + el.textContent.trim().slice(0, 14));
+            const o = { open: d.open, inWin: q.left >= 0 && q.right <= innerWidth + 0.5 && q.top >= 0 && q.bottom <= innerHeight + 0.5, wide: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth, out: out.slice(0, 4), cut: cut.slice(0, 4), headH: d.querySelector('.dlg-head').offsetHeight, rcs: b.querySelectorAll('.mx-rc').length, cols: new Set([...b.querySelectorAll('.mx-rc')].map(x => Math.round(x.getBoundingClientRect().left))).size }; closeDlg('dlgMath'); return o; });
+          looked++;
+          if (!m.open || !m.inWin || m.wide > 0 || m.page > 0 || m.out.length || m.cut.length || m.headH > 84 || (m.rcs === 2 && m.cols !== (w >= 641 ? 2 : 1))) bad.push(`${w}×${h} ${lang} ${sc.variant} ${sc.hero}: ${J(m)}`);
+        }
+        if (w === 390) { await scene(pg, { variant: 'holdem', hero: 'Ts 8h', board: '' }); await pg.waitForTimeout(150); await pg.evaluate(() => { document.querySelector('#dockWhy .ybtn').click(); }); await pg.waitForTimeout(200); await shot(pg, 'v47-7-phone-dark', false); await pg.evaluate(() => { $('mathBody').scrollTop = 620; }); await pg.waitForTimeout(120); await shot(pg, 'v47-8-phone-dark-steps', false); await pg.evaluate(() => closeDlg('dlgMath')); }
+        await pg.context().close();
+      }
+      T(`the sheet at eight widths from 320 to 1280 px, five situations, both languages (${looked} views): it stands inside the window, nothing sticks out or is cut, the page behind does not scroll sideways; two receipts stand side by side on a wide sheet and one under the other on a phone`, bad.length === 0 && looked === 80, bad.slice(0, 5).join(' ;; '));
+      // every width in between, on one page that is made wider step by step
+      {
+        const pg = await open(320, 800), SW = [{ variant: 'holdem', hero: 'Ts 8h', board: '' }, { variant: 'holdem', hero: '9h 8h', board: '7h 6c 2h' }, { variant: 'draw', hero: 'Ah Kh 7h 2h 9c', board: '', anyPhase: true }], badW = []; let n = 0;
+        for (const [si, sc] of SW.entries()) {
+          await pg.setViewportSize({ width: 320, height: 800 }); await scene(pg, Object.assign({ lang: si === 1 ? 'en' : 'de' }, sc)); await pg.waitForTimeout(120);
+          for (let w = 320; w <= 1400; w += 10) {
+            await pg.setViewportSize({ width: w, height: 800 }); await pg.evaluate(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q, 25))))));      // the page behind lays itself out over two or three frames
+            const m = await pg.evaluate(() => { openMath('top'); const d = $('dlgMath'), b = $('mathBody'), q = d.getBoundingClientRect(), box = b.getBoundingClientRect(), cs = getComputedStyle(b), right = box.right - parseFloat(cs.paddingRight); let worst = 0;
+              for (const el of b.querySelectorAll('.mx-ask, .mx-rc, .mx-t, .mx-short, .mx-g li, .mx-s > p, .dkp, .dkp-lg, .mx-memo, .mx-come, .mx-sh, .terms')) worst = Math.max(worst, el.getBoundingClientRect().right - right);
+              const o = { open: d.open, in: q.left >= 0 && q.right <= innerWidth + 0.5, wide: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth, worst: Math.round(worst * 10) / 10 }; closeDlg('dlgMath'); return o; });
+            n++; if (!m.open || !m.in || m.wide > 0 || m.page > 0 || m.worst > 0.6) badW.push(`${w} ${sc.hero}: ${J(m)}`);
+          }
+        }
+        T(`every width from 320 to 1400 px in steps of 10, three situations (${n} views): the sheet stays inside the window and nothing in it sticks out`, badW.length === 0 && n === 327, badW.slice(0, 5).join(' ;; '));
+        await pg.context().close();
+      }
+      // contrast of the texts against what they stand on
+      const con = [];
+      for (const scheme of ['light', 'dark']) {
+        const pg = await open(900, 900, scheme); await scene(pg, { variant: 'holdem', hero: '9h 8h', board: '7h 6c 2h' }); await pg.waitForTimeout(150); await pg.evaluate(() => openMath('exact')); await pg.waitForTimeout(150);
+        const res = await pg.evaluate(() => {
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const rgb = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+          const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+          const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
+          const bgOf = el => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] >= 0.999) break; } } let b = [255, 255, 255, 1]; for (let i = stack.length - 1; i >= 0; i--) b = over(stack[i], b); return b; };
+          const out = {};
+          for (const [name, sel, min] of [['number', '.mx-t td.mx-n', 4.5], ['result', '.mx-t .mx-eq td.mx-n', 4.5], ['sign', '.mx-n i', 4.5], ['label', '.mx-t th', 4.5], ['note', '.mx-t th small', 4.5], ['receipt head', '.mx-rc h3', 4.5], ['ask', '.mx-ask', 4.5], ['short', '.mx-short', 4.5], ['step no', '.mx-no', 4.5], ['step no asked for', '.mx-s.mx-hit .mx-no', 4.5], ['question', '.mx-sh h3', 4.5], ['answer', '.mx-a', 4.5],
+            ['step text', '.mx-s > p', 4.5], ['small text', '.mx-s > p.c-small', 4.5], ['group', '.mx-gt b', 4.5], ['group note', '.mx-gt small', 4.5], ['sum', '.mx-sum b', 4.5], ['slot', '.mx-slot', 4.5], ['line head', '.mx-ll', 4.5], ['line result', '.mx-l b', 4.5], ['fraction', '.mx-f', 4.5], ['memo head', '.mx-memo thead th', 4.5], ['memo', '.mx-memo td:last-child', 4.5], ['memo here', '.mx-memo tr.here th', 4.5], ['here', '.mx-here', 4.5], ['memo note', '.mx-memo td small', 4.5], ['steps head', '.mx-h', 4.5], ['legend', '.dkp-lg', 4.5]]) {
+            const el = $('mathBody').querySelector(sel); if (!el) { out[name] = 'missing'; continue; }
+            const fg = over(rgb(getComputedStyle(el).color), bgOf(el)), bg = bgOf(el), a = lum(fg), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (!(ratio >= min)) out[name] = +ratio.toFixed(2);
+          }
+          const why = document.querySelector('#dockWhy .ybtn'); if (why) { const fg = over(rgb(getComputedStyle(why).color), bgOf(why)), bg = bgOf(why), a = lum(fg), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (!(ratio >= 4.5)) out.why = +ratio.toFixed(2); } else out.why = 'missing';
+          closeDlg('dlgMath'); return out; });
+        if (Object.keys(res).length) con.push(scheme + ': ' + J(res));
+        await pg.context().close();
+      }
+      T('light and dark: every kind of text on the sheet (numbers, signs, labels, notes, questions, answers, the marked step, the row marked "hier") and the button "Warum?" stand at least 4.5 to 1 against their ground', con.length === 0, con.join(' ;; '));
+    }
+
+    // ---- the music: "Alles gemischt, mit Band" is the standard; it stays off until switched on; what a visitor chose is kept
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } }), m = await ctx.newPage(); const errs = [];
+      m.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+      await m.goto(url); await m.waitForTimeout(400);
+      r = await m.evaluate(async () => { const wait = ms => new Promise(q => setTimeout(q, ms)); SET.deal = false; dealSkip(); const o = { style: SET.musicStyle, pref: MUSIC.pref, on: MUSIC.on, state: MUSIC.state, pressed: $('btnMusic').getAttribute('aria-pressed'), seen: SET.seen, stored: (JSON.parse(localStorage.getItem('pokertrainer1') || '{}').set || {}).musicStyle };
+        openSetup(); await wait(60); const sel = $('setStyle'); o.opts = [...sel.options].slice(0, 3).map(x => x.value + '=' + x.textContent + (x.selected ? '*' : '')); o.line = $('muNow').textContent; o.note = $('setupBody').innerText.includes('Zuerst aus.') && $('setupBody').innerText.includes('Im Standard spielt eine kleine Band alles gemischt');
+        setLang('en'); renderSetup(); o.en = [...$('setStyle').options].slice(0, 2).map(x => x.textContent); o.enNote = $('setupBody').innerText.includes('Off to begin with.') && $('setupBody').innerText.includes('By default a small band plays everything mixed'); setLang('de'); closeDlg('dlgSetup'); return o; });
+      T('a first visit: the music is off and no sound device is touched; the programme is "Alles gemischt, mit Band", which heads the list in the settings as the standard, before "Saloon-Klavier allein"; in English too',
+        r.style === 'mix' && r.pref === 'mix' && !r.on && r.state === 'none' && r.pressed === 'false' && r.seen === 10 && J(r.opts) === J(['mix=Alles gemischt, mit Band (Standard)*', 'auto=Saloon-Klavier allein', 'west=Nur Western, vier Stile im Wechsel']) && r.line === 'Die Musik ist aus.' && r.note
+        && J(r.en) === J(['Everything mixed, with a band (default)', 'Saloon piano on its own']) && r.enNote, J(r));
+      await m.click('#btnMusic'); await m.waitForFunction(() => MUSIC.on && MUSIC.info() && MUSIC.state === 'running', null, { timeout: 5000 });
+      r = await m.evaluate(async () => { const i = MUSIC.info(), o = { name: i.name, solo: i.solo, line: musicLine(), next: [] }; for (let n = 0; n < 9; n++) { MUSIC.skip(); await new Promise(q => setTimeout(q, 110)); const j = MUSIC.info(); o.next.push(j.name); } $('btnMusic').click(); o.off = !MUSIC.on; return o; });
+      T('switched on, it opens with a boogie-woogie played by the band, and the nine other styles follow, each once', r.name === 'boogie' && r.solo === false && /^Läuft gerade: Boogie-Woogie in .+, Tempo \d+\.$/.test(r.line) && new Set(r.next).size === 9 && !r.next.includes('boogie') && r.off, J(r));
+      // what earlier versions stored
+      const visit = async set => { await m.evaluate(s => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: s, lang: 'de', stats: {} })); }, set); await m.reload(); await m.waitForTimeout(350);
+        return m.evaluate(() => ({ style: SET.musicStyle, pref: MUSIC.pref, on: MUSIC.on, state: MUSIC.state, seen: SET.seen, hint: !$('hint').hidden, stored: JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, vol: SET.musicVol, banter: SET.banter })); };
+      const a = await visit({ banter: 1, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'auto', musicVol: 40 }), hintText = await m.evaluate(() => $('hint').textContent);
+      const b = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'tango' }), c = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'west' }), d = await visit({ banter: 0, seen: 8, hint: false, name: 'Tom', n: 6 }), e = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'polka' });
+      T('a visitor of 4.6 who had the old standard stored (piano alone): it moves along to the band once, the volume and the remarks stay, the music is still off, and the note says what is new; a style someone chose (Tango, Nur Western) is kept; nothing stored, or something unknown, gives the standard',
+        J([a.style, a.stored, a.on, a.state, a.seen, a.hint, a.vol, a.banter]) === J(['mix', 'mix', false, 'none', 10, true, 40, 1]) && /Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen\./.test(hintText) && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(hintText)
+        && b.style === 'tango' && b.stored === 'tango' && c.style === 'west' && d.style === 'mix' && e.style === 'mix' && [b, c, d, e].every(x => !x.on && x.state === 'none' && x.seen === 10), J([a, b, c, d, e, hintText.slice(0, 80)]));
+      // the piano alone stays a choice, and a choice is kept
+      await m.evaluate(async () => { SET.deal = false; dealSkip(); openSetup(); await new Promise(q => setTimeout(q, 60)); const s = $('setStyle'); s.value = 'auto'; s.dispatchEvent(new Event('change', { bubbles: true })); closeDlg('dlgSetup'); });
+      const before = await m.evaluate(() => ({ style: SET.musicStyle, stored: JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, seen: JSON.parse(localStorage.getItem('pokertrainer1')).set.seen }));
+      await m.reload(); await m.waitForTimeout(350); await m.evaluate(() => { SET.deal = false; dealSkip(); });
+      const kept = await m.evaluate(() => ({ style: SET.musicStyle, on: MUSIC.on, seen: SET.seen }));
+      await m.click('#btnMusic'); await m.waitForFunction(() => MUSIC.on && MUSIC.info() && MUSIC.state === 'running', null, { timeout: 5000 });
+      const alone = await m.evaluate(() => { const i = MUSIC.info(), o = { name: i.name, solo: i.solo, line: musicLine(), pref: MUSIC.pref }; $('btnMusic').click(); return o; });
+      T('"Saloon-Klavier allein", chosen in the settings afterwards, is kept over the next visit (the move to the band happens once only) and plays as before: a boogie-woogie for the piano alone opens it',
+        before.style === 'auto' && before.stored === 'auto' && before.seen === 10 && kept.style === 'auto' && !kept.on && kept.seen === 10 && alone.name === 'boogie' && alone.solo === true && alone.pref === 'auto' && /, Klavier allein\.$/.test(alone.line) && errs.length === 0, J([before, kept, alone, errs]));
+      await ctx.close();
+    }
   }
   if (p) await p.context().close();
   console.log('ERRORS:', errors.length ? '\n' + errors.slice(0, 20).join('\n') : 'none');

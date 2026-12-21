@@ -12,7 +12,7 @@ const SPEEDS = [1.7, 1, 0.5];
 const REF_TABS = ['rules', 'rank', 'combos', 'gloss'];
 const CAT_COLS = ['name', 'str', 'p0', 'p1', 'p2', 'p3', 'outs'];
 const SET = { variant: 'holdem', n: 6, blind: 1, buyinBB: 100, speed: 1, coach: 'show', name: 'Tom', open: false, hint: true, banter: 0, banterOn: 1, talkTips: 0,
-  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'auto', become: true, deal: true };
+  level: 1, warn: true, theme: 'auto', refTab: 'rules', catSort: 'name', catDir: 1, catKind: 'all', seen: 0, musicVol: 60, musicStyle: 'mix', become: true, deal: true };
 const STATS = { right: 0, total: 0, streak: 0, best: 0 };
 const UI = { betTo: 0, turnKey: '', discard: [], fast: false, hold: false, shownBoard: 0, shownHand: 0, drillType: 'all', draft: null,
   peekHand: -1, warn: null, rewound: false, dealing: false, refTab: 'rules', refGame: 'holdem', glossTerm: '', catOpen: '', catSuit: null, jokerNext: '', cheatSay: '' };
@@ -114,7 +114,7 @@ function cleanSet() {
   SET.name = String(SET.name || 'Tom').slice(0, 14);
   SET.banter = Math.max(0, Math.min(2, SET.banter | 0)); SET.banterOn = SET.banterOn === 2 ? 2 : 1; SET.talkTips = Math.max(0, SET.talkTips | 0);
   SET.musicVol = Math.max(0, Math.min(100, SET.musicVol === undefined ? 60 : SET.musicVol | 0));
-  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'mix') SET.musicStyle = 'auto';
+  if (!MUSIC.STYLE_KEYS.includes(SET.musicStyle) && !MUSIC.GROUP_KEYS.includes(SET.musicStyle) && SET.musicStyle !== 'auto') SET.musicStyle = 'mix';      // the standard: everything mixed, with the band
   SET.become = SET.become !== false; SET.deal = SET.deal !== false;
   SET.level = Math.max(0, Math.min(2, SET.level === undefined ? 1 : SET.level | 0));
   SET.warn = SET.warn !== false;
@@ -645,16 +645,16 @@ function oddsTable(D, cls, bars) {
   if (!D.rows.length) return '';
   const bar = r => (bars ? `<tr class="po-br" aria-hidden="true"><td colspan="4"><i class="po-bar"><i style="width:${Math.max(0.6, r[4] * 100).toFixed(1)}%"></i></i></td></tr>` : '');
   return `<table class="${cls}"><thead><tr>${D.outs ? `<th scope="col" class="o-o">${D.outs} ${tm('g:outs', tr.odOutsN(D.outs).replace(/^\d+\s*/, ''))}</th>` : '<td></td>'}<th scope="col">${tm('g:rule24', tr.odRule === tr.odRuleShort ? tr.odRule : `<span class="l-long">${tr.odRule}</span><span class="l-short">${tr.odRuleShort}</span>`)}</th><th scope="col">${tm('g:exact', tr.odExact)}</th><th scope="col" class="o-f">${tm('g:freq', `<span class="l-long">${tr.odFreq}</span><span class="l-short">${tr.odFreqShort}</span>`)}</th></tr></thead><tbody>`
-    + D.rows.map(r => `<tr${r[3] ? ` title="${esc(r[3])}"` : ''}><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td><td class="o-f" data-l="${tr.odFreq}">${fq(r[4])}</td></tr>${bar(r)}`).join('') + '</tbody></table>';
+    + D.rows.map(r => `<tr data-math="top" title="${esc((r[3] ? r[3] + ' ' : '') + tr.mxRowTip)}"><th scope="row">${r[0]}</th><td data-l="${tr.odRule}">${r[1] || '–'}</td><td data-l="${tr.odExact}">${r[2]}</td><td class="o-f" data-l="${tr.odFreq}">${fq(r[4])}</td></tr>${bar(r)}`).join('') + '</tbody></table>';
 }
 function oddsBox() {
   const D = oddsData(false);
-  if (!D.on) return { head: '', body: '', win: '', why: null };
+  if (!D.on) return { head: '', body: '', win: '', why: null, math: false };
   const nOpp = D.nOpp, eq = D.eq, t = oddsTable(D, 'o-t'); let why = D.why;
   const win = nOpp < 1 ? '' : eq == null ? '…' : pct(eq, 0), fair = pct(1 / (nOpp + 1), 0);
   const wl = win ? `<p class="o-w" title="${tr.cEq(nOpp)}. ${tr.odWinNote(nOpp, fair)}"><span>${tr.odWin}</span> <b>${win}</b>${eq == null || !(eq > 0.00001 && eq < 0.993) ? '' : ` <i class="o-wf">${fqAbout(eq)}</i>`} <small>${tr.odWinAvg(fair, nOpp + 1)}</small></p>` : '';
   if (!why && win) why = { a: tr.whySim(nOpp), b: '' };            // no rule of thumb to explain: then at least where the chance to win comes from
-  return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why };
+  return { head: D.head, body: t || D.note || wl ? `<div class="odds">${t}${D.note ? `<p class="o-n">${D.note}</p>` : ''}${wl}</div>` : '', win, why, math: D.rows.length > 0 };
 }
 /* the cards of one kind of out in words: "9 Herz", "4 Fünfen und 4 Zehnen", or simply "8 Karten" */
 function whyCards(cards) {
@@ -668,7 +668,9 @@ function renderInfo() {
   const V = rulesOf(G.variant), lab = heroLabel(), od = oddsBox();
   const top = lab || od.head || od.win ? `<div class="d-top"><div class="hlabel${V.board && G.board.length < 3 ? ' tag' : ''}">${lab}${od.win ? `<span class="o-wm">${lab ? ' · ' : ''}${tr.odWinShort} ${od.win}</span>` : ''}</div>${od.head ? `<p class="o-h">${od.head}</p>` : ''}</div>` : '';
   setHTML($('dockInfo'), top + od.body);
-  setHTML($('dockWhy'), od.why ? `<b>${tr.whyLab}</b> <span class="y-a">${od.why.a}</span>${od.why.b ? ` <span class="y-b">${od.why.b}</span>` : ''}` : SET.coach === 'off' ? '' : '\u200b');      // nothing to say just now: the line keeps its room
+  const yl = od.math ? `<button type="button" class="ybtn" data-math="top" title="${tr.mxOpenTip}">${tr.whyLab}</button>` : `<b>${tr.whyLab}</b>`;      // where there is a sum, the question is the way to its answer, step by step
+  if (od.math) $('dockWhy').dataset.math = 'top'; else delete $('dockWhy').dataset.math;      // the whole sentence is a way in, not only its first word (a marked term in it keeps its own short explanation)
+  setHTML($('dockWhy'), od.why ? `${yl} <span class="y-a">${od.why.a}</span>${od.why.b ? ` <span class="y-b">${od.why.b}</span>` : ''}` : SET.coach === 'off' ? '' : '\u200b');      // nothing to say just now: the line keeps its room
   fitDock(); fitTable();
 }
 function renderDock() {
@@ -1186,7 +1188,7 @@ function possHTML() {
           + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(total, unseen)}</p>`, 'outs');
       } else left += S(title, `<p class="c-note">${D.an && D.an.cat >= 4 ? tr.noOutsMade : tr.noOuts}</p>`, 'outs');
     }
-    if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
+    if (D.rows.length) right += S(tr.poNum, oddsTable(D, 'po-t', true) + mathLink() + (D.why ? `<p class="c-note">${D.why.a}</p>${D.why.b ? `<p class="c-small">${D.why.b}</p>` : ''}` : '')
       + (D.an && D.an.toCome === 2 && bouquet ? `<p class="c-small">${tr.poNumNote}</p>` : ''), 'rule24');
     else if (D.note && D.note !== tr.odDone) right += S(tr.poNum, `<p class="c-note">${D.note}</p>`);
   }
@@ -1196,6 +1198,149 @@ function possHTML() {
   s += bouquet;
   if (left || right) s += left && right ? `<div class="po-cols"><div class="po-col">${left}</div><div class="po-col">${right}</div></div>` : `<div class="po-col one">${left}${right}</div>`;
   return s + (D && D.on ? `<p class="c-small po-foot">${tr.poFoot}${qm('freq')}</p>` : '');
+}
+/* ---------- the sum, worked out ----------
+   A tap on the numbers beside your cards, on their headings or on "Warum?" opens this sheet: the same sum once more, with the cards and
+   the numbers of this very hand. At the top the sum as it is written on paper, factor under factor (so many outs, so much per out and
+   card, so many cards still to come). Under it one step for every factor: the outs drawn as cards, the cards you cannot see as a picture
+   of the deck, the cards still to come as places on the table; then the rule of thumb and the exact figure with its counter-check.
+   mathModel gathers the numbers (null where there is no sum to explain), mathHTML writes the sheet.
+     kind 'pre'    before the flop, with two own cards: will the flop pair one of them (or make three of a kind out of a pair)?
+          'post'   on the flop or the turn, with outs. sums: the next card alone, and with two cards to come both together
+          'draw'   Five Card Draw with one new card and outs; 'draw0': one new card, nothing helps; 'drawN': several new cards, no rule
+     sums: [{ key, n, c, p }]   key: flop | turn | river | both | draw. n: cards to come. c: the rule of thumb (ruleCalc). p: the exact chance */
+function mathModel() {
+  if (!G) return null;
+  const D = oddsData(true); if (!D.on || !D.rows.length) return null;
+  const h = G.players[0], V = rulesOf(G.variant), deck = V.deck, per = deck === 36 ? 3 : 2, bl = G.board.length;
+  const M = { kind: '', deck, per, use: V.use, outs: 0, unseen: 0, own: h.cards.length, board: bl, gone: (h.gone || []).length, toCome: 0, groups: [], side: [], sums: [], hole: h.cards.slice(), dead: (h.gone || []).slice(), picked: false, pair: false };
+  if (!V.board) {
+    const sel = D.sel || [], od = D.od; if (!od || !sel.length) return null;
+    M.unseen = 52 - h.cards.length; M.gone = 0; M.dead = []; M.toCome = sel.length;
+    M.keep = h.cards.filter((c, k) => !sel.includes(k)); M.drop = sel.map(k => h.cards[k]);
+    if (sel.length > 1) { M.kind = 'drawN'; M.p = od.improve; M.exact = od.exact; M.ways = od.n; return M; }
+    if (!(od.outs > 0)) { M.kind = 'draw0'; M.p = 0; return M; }
+    M.kind = 'draw'; M.outs = od.outs;
+    M.groups = drawBecome(h.cards, sel, od).help.map(g => ({ cat: g.cat, side: false, cards: g.cards.slice().sort(byRankSuit) }));
+    M.sums.push({ key: 'draw', n: 1, c: ruleCalc(od.outs, 1, 52), p: od.improve });
+    return M;
+  }
+  if (bl < 3) {
+    const fo = D.fo, two = D.two; if (!fo || !two || !(fo.outs > 0)) return null;
+    M.kind = 'pre'; M.outs = fo.outs; M.unseen = fo.unseen; M.pair = fo.pair; M.toCome = 3; M.hole = two.hole.slice(); M.dead = two.dead.slice(); M.picked = two.picked;
+    const cards = flopOutCards(two.hole, two.dead), ranks = [...new Set(cards.map(c => c >> 2))].sort((a, b) => b - a);
+    M.groups = ranks.map(r => { const cs = cards.filter(c => (c >> 2) === r).sort(byRankSuit); return { cat: fo.pair ? 3 : 1, side: false, cards: cs, words: tr.whyRank(cs.length, tr.rank1[r], tr.rankN[r]) }; });
+    M.sums.push({ key: 'flop', n: 3, c: ruleCalc(fo.outs, 3, deck), p: hitProb(fo.outs, fo.unseen, 3) });
+    return M;
+  }
+  const an = D.an; if (!an || an.toCome <= 0 || !(an.total > 0)) return null;
+  M.kind = 'post'; M.outs = an.total; M.unseen = an.unseen; M.toCome = an.toCome;
+  if (D.two) { M.hole = D.two.hole.slice(); M.dead = D.two.dead.slice(); M.picked = D.two.picked; }
+  const grp = (g, side) => ({ cat: g.cat, side, ranks: g.ranks, cards: g.cards.slice().sort(byRankSuit) });
+  M.groups = an.groups.map(g => grp(g, false)); M.side = an.side.map(g => grp(g, true));
+  M.sums.push({ key: an.toCome === 2 ? 'turn' : 'river', n: 1, c: ruleCalc(an.total, 1, deck), p: hitProb(an.total, an.unseen, 1) });
+  if (an.toCome === 2) M.sums.push({ key: 'both', n: 2, c: ruleCalc(an.total, 2, deck), p: hitProb(an.total, an.unseen, 2) });
+  return M;
+}
+/* a fraction, one number above the other; read out and copied as "44/50" */
+function frac(a, b) { return `<span class="mx-f"><i>${a}</i><span class="mx-fs">/</span><i>${b}</i></span>`; }
+/* how the rule of thumb compares with the exact figure: it fits (less than three quarters of a point apart), runs high (counts twice;
+   'high2': by five points and more), runs low (an out is worth a little more than the round number), or comes near after the deduction */
+function mathHow(c, p) {
+  const d = c.v - p * 100;
+  return !c.ok ? '' : Math.abs(d) < 0.75 ? 'fit' : c.cut ? 'near' : d >= 5 ? 'high2' : d > 0 ? 'high' : 'low';
+}
+function mathLink() { return `<p class="mx-go"><button type="button" class="link" data-math="top" title="${tr.mxOpenTip}">${tr.mxOpen}</button></p>`; }
+function mathHTML(M) {
+  const h = G.players[0], o = M.outs, u = M.unseen, per = M.per, P1 = num(per) + tr.pctSign, draw = M.kind === 'draw' || M.kind === 'draw0' || M.kind === 'drawN';
+  const sumTitle = sm => (sm.key === 'flop' ? tr.odFlop(M.pair) : tr.mxSumT[sm.key]);
+  const chips = `<section class="mx-more"><h3>${tr.mxGloss}</h3><div class="terms">${['outs', 'rule24', 'exact', 'head', 'freq', 'potodds'].map(k => `<button type="button" class="chipbtn" data-term="${k}">${tr.gloss.find(x => x.k === k).t}</button>`).join('')}</div></section>`;
+  const words = (p, key) => { const f = freqOf(p); return `<p class="mx-w"${key ? ` data-mx="${key}"` : ''}>${tr.mxWords(fqAbout(p), f.a, f.b)}</p>`; };
+  /* the three sums to remember, the one (or two) of this hand marked */
+  const memo = () => {
+    const here = `<span class="mx-here">${tr.mxMemoHere}</span>`, row = (lab, n, f, on, note) => `<tr${on ? ' class="here"' : ''}><th scope="row">${lab}${on ? ' ' + here : ''}</th><td>${n}</td><td>Outs × ${f}${note ? ` <small>${note}</small>` : ''}</td></tr>`;
+    const rows = draw ? row(tr.mxMemoRow.draw, 1, 2, true)
+      : row(tr.mxMemoRow.pre, 3, per * 3, M.kind === 'pre') + row(tr.mxMemoRow.both, 2, per * 2, M.kind === 'post' && M.toCome === 2, tr.mxMemoCut(M.deck)) + row(tr.mxMemoRow.one, 1, per, M.kind === 'post');
+    return `<section class="mx-more" data-mx="memo"><h3>${tr.mxMemo}</h3><table class="mx-memo"><thead><tr>${tr.mxMemoHead.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`
+      + `<p class="c-small">${tr.mxMemoWhy(draw ? 2 : per, draw ? 52 : M.deck)}${draw ? '' : ' ' + tr.rule4Note(per * 2, per)}</p></section>`;
+  };
+  if (M.kind === 'drawN' || M.kind === 'draw0') {                    // no sum for the head: say so, give the counted figure, and the one case in which a sum exists
+    const keep = M.keep.length ? cts(M.keep) : '', drop = cts(M.drop);
+    return `<p class="mx-ask">${M.kind === 'drawN' ? tr.mxAsk.drawN(keep, drop, M.toCome) : tr.mxAsk.draw(keep, drop)}</p>`
+      + `<div class="mx-plain">${M.kind === 'drawN' ? `<p>${tr.mxDrawN(M.toCome, pct(M.p), num(M.ways), M.exact)}</p>${words(M.p, 'words')}<p class="c-small">${tr.mxDrawNTip}</p>` : `<p>${tr.mxDraw0(u)}</p>`}</div>` + memo() + chips;
+  }
+  const ask = M.kind === 'pre' ? tr.mxAsk.pre(cts(M.hole), M.pair, M.picked) : M.kind === 'post' ? tr.mxAsk.post(cts(M.hole), cts(G.board), M.toCome, M.picked) : tr.mxAsk.draw(cts(M.keep), cts(M.drop));
+  let s = `<p class="mx-ask">${ask}</p>`;
+  /* the sum as on paper: one receipt for every row of the plate */
+  const outsWords = M.kind === 'pre' ? tr.whyList(M.groups.map(g => g.words)) : M.groups.map(g => whyCards(g.cards)).join(', '), outsNote = outsWords.length <= 38 ? outsWords : tr.mxRc.outsNote;
+  const line = (n, lab, note, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td class="mx-n">${n}</td><th scope="row">${lab} <small>${note}</small></th></tr>`, op = x => `<i>${x}</i> `;
+  const receipt = sm => {
+    const c = sm.c;
+    let r = line(o, tr.mxRc.outs(o), outsNote) + line(op('×') + P1, tr.mxRc.per, tr.mxRc.perNote(u)) + line(op('×') + sm.n, tr.mxRc.come(sm.n), tr.mxRc.comeNote[sm.key]);
+    if (c.ok && c.cut) r += line(op('−') + c.cut, tr.mxRc.cut, tr.mxRc.cutNote(M.deck, o));
+    r += c.ok ? line(op('=') + rulePct(c.v), tr.mxRc.rule, tr.mxRc.ruleNote(c.lhs), 'mx-eq') : line('–', tr.mxRc.rule, tr.mcTooMany, 'mx-eq');
+    return `<section class="mx-rc"><h3>${sumTitle(sm)}</h3><table class="mx-t">${r}${line(pct(sm.p), tr.mxRc.exact, fqAbout(sm.p), 'mx-ex')}</table></section>`;
+  };
+  s += `<div class="mx-rcs" data-mx="rule">${M.sums.map(receipt).join('')}</div>`;
+  s += `<p class="mx-short">${tr.mxShort[M.kind === 'pre' ? 'pre' : M.kind === 'draw' ? 'draw' : M.toCome === 2 ? 'post2' : 'post1'](per, P1)}</p>`;
+  const step = (no, key, title, ans, inner) => `<li class="mx-s" data-mx="${key}"><div class="mx-sh"><span class="mx-no">${no}</span><h3>${title}</h3><b class="mx-a">${ans}</b></div>${inner}</li>`;
+  /* 1: the outs, drawn, kind by kind */
+  const make = M.kind === 'draw' ? tr.mxMake : tr.whyMake;
+  const gtext = g => (M.kind === 'pre' ? `<b>${g.words}</b>` : `<b>${tr.whyGroup(whyCards(g.cards), g.cards.length, make[g.cat], false)}</b>`
+    + (M.kind !== 'post' ? '' : g.cat === 4 ? ` <small>${g.ranks >= 2 ? tr.oesd : tr.gutshot}</small>` : g.cat === 1 ? ` <small>${tr.overcards}</small>` : ''));
+  const glist = M.groups.map((g, i) => `<li class="kc${g.cat}"><i class="dkp-key kc${g.cat}">${i + 1}</i><span class="mx-gc">${g.cards.map(c => card(c, 'sm')).join('')}</span> <span class="mx-gt">${gtext(g)}</span></li>`).join('');
+  let s1 = `<p>${M.kind === 'pre' ? tr.mxS1Text.pre(M.pair) : tr.mxS1Text[M.kind]}</p><ul class="mx-g">${glist}</ul>`;
+  if (M.groups.length > 1) s1 += `<p class="mx-sum">${tr.mxSum(M.groups.map(g => g.cards.length).join(' + '), o)}</p>`;
+  if (M.kind === 'pre') s1 += `<p class="c-small">${tr.mxS1Four}</p>`;
+  if (M.side.length) s1 += `<p class="c-small">${tr.mxSide(cts(M.side.reduce((a, g) => a.concat(g.cards), [])))} ${tr.sideNote}</p>`;
+  if (M.use === 'two') s1 += `<p class="c-small">${tr.omahaRule}</p>`;
+  /* 2: what one of them is worth: one of the cards you cannot see. With the picture of the whole deck */
+  const x1 = 100 / u, even = Math.abs(x1 - per) < 1e-9, X = num(x1, even ? 0 : 2) + tr.pctSign;
+  const mine = new Set(draw ? M.keep : M.picked ? M.hole : h.cards), dead = new Set(draw ? M.drop : M.dead), groups = M.groups.concat(M.side);
+  const lg = groups.map((g, i) => `<li><i class="dkp-key kc${g.cat}${g.side ? ' side' : ''}">${i + 1}</i>${M.kind === 'pre' ? g.words : tr.poLg.out(g.cards.length, tr.catShort[g.cat])}${g.side ? ` <small>(${tr.poLg.side})</small>` : ''}</li>`).join('')
+    + `<li><i class="dkp-key mine"></i>${tr.poLg.mine}</li>` + (M.board ? `<li><i class="dkp-key on"></i>${tr.poLg.board}</li>` : '') + (dead.size ? `<li><i class="dkp-key gone"></i>${draw || M.picked ? tr.poLg.dead : tr.poLg.deadDone}</li>` : '') + `<li>${tr.poLg.rest}</li>`;
+  const s2 = `<p>${tr.mxS2Count(tr.mcSeen(M.deck, M.own, M.board, M.gone), u)} ${tr.mxS2One(u, X, P1, even)}</p>`
+    + deckGrid({ short: M.deck === 36, mine, board: new Set(G.board), dead, groups, aria: tr.poGridAria(o, u) }) + `<ul class="dkp-lg">${lg}</ul><p class="po-sum">${tr.poHelpSum(o, u)}</p>`
+    + (draw ? '' : `<p class="c-small">${tr.mxS2Opp}</p>`);
+  /* 3: how many cards are still to come, shown as places */
+  const slot = (k, later) => `<span class="mx-slot${later ? ' later' : ''}">${tr.mxSlot[k]}</span>`;
+  const places = M.kind === 'pre' ? slot('flop') + slot('flop') + slot('flop') + slot('turn', true) + slot('river', true)
+    : M.kind === 'post' ? G.board.map(c => card(c, 'sm')).join('') + (M.toCome === 2 ? slot('turn') : '') + slot('river') : M.keep.map(c => card(c, 'sm')).join('') + slot('draw');
+  const nCome = M.kind === 'pre' ? 3 : M.kind === 'post' ? M.toCome : 1;
+  const s3 = `<p>${tr.mxS3Text[M.kind === 'pre' ? 'pre' : M.kind === 'draw' ? 'draw' : M.toCome === 2 ? 'post2' : 'post1']}</p><div class="mx-come">${places}</div>`;
+  /* 4: the rule of thumb, written out and as you say it in your head */
+  const good = M.sums.filter(sm => sm.c.ok);
+  let s4 = M.sums.map(sm => `<p class="mx-l"><span class="mx-ll">${sumTitle(sm)}</span> ` + (sm.c.ok ? `<span class="nw">${tr.mxS4Line(o, P1, sm.n, rulePct(o * per * sm.n))}</span>${sm.c.cut ? ` <span class="nw">${tr.mxS4Cut(sm.c.cut, rulePct(sm.c.v))}</span>` : ''}` : `<span>${tr.mxS4TooMany(o)}</span>`) + '</p>').join('');
+  const cutSum = good.find(sm => sm.c.cut);
+  if (cutSum) s4 += `<p class="c-small">${tr.rule4Cut(per * 2, M.deck, o, cutSum.c.cut)}</p>`;
+  s4 += `<p>${tr.mxS4Head[M.kind === 'pre' ? 'pre' : good.length === 2 ? 'post2' : 'one'](per, good.map(sm => nb(`${sm.c.lhs} = ${rulePct(sm.c.v)}`)).join(` ${tr.mxAnd} `))}</p>`;
+  /* 5: the exact figure. One card: a division. Several: by the opposite, how often none of the outs comes */
+  const exact = (sm, i) => {
+    const hit = pct(sm.p), c = sm.c;
+    let t;
+    if (sm.n === 1) t = tr.mxS5One(o, u, hit);
+    else {
+      const chain = Array.from({ length: sm.n }, (_, k) => frac(u - o - k, u - k)).join(' × '), missN = num(100 - +(sm.p * 100).toFixed(1), 1);      // what is printed adds up to 100
+      t = tr.mxS5Many(sm.n, o, u, `<span class="nw">${chain}</span>`, missN, missN + tr.pctSign, hit);
+    }
+    return `<div class="mx-x">${M.sums.length > 1 ? `<h4>${sumTitle(sm)}</h4> ` : ''}<p>${t}</p> <p>${c.ok ? tr.mxS5Cmp(rulePct(c.v), hit, mathHow(c, sm.p), num(x1, 2) + tr.pctSign, P1) : tr.mxS5None(hit)}</p> ${words(sm.p, i === 0 ? 'words' : '')}</div>`;
+  };
+  const s5 = M.sums.map(exact).join('') + `<p>${tr.mxS5Table}</p><p class="c-small">${tr.mxNotWin}</p>`;
+  s += `<h3 class="mx-h">${tr.mxSteps}</h3><ol class="mx-steps">`
+    + step(1, 'outs', tr.mxS1, tr.odOutsN(o), s1) + step(2, 'per', tr.mxS2, even ? X : tr.mxS2Ans(P1), s2) + step(3, 'come', tr.mxS3, nCome, s3)
+    + step(4, 'head', tr.mxS4, good.map(sm => rulePct(sm.c.v)).join(' · ') || '–', s4) + step(5, 'exact', tr.mxS5, M.sums.map(sm => pct(sm.p)).join(' · '), s5) + '</ol>';
+  return s + memo() + chips;
+}
+/* Which part of the sheet a heading of the odds table asks for. Only there: the same words in running text keep their short explanation. */
+const MATH_AT = { 'g:outs': 'outs', 'g:rule24': 'rule', 'g:exact': 'exact', 'g:freq': 'words' };
+function mathAt(t) { return t.matches('dfn.term') && MATH_AT[t.dataset.k] && t.closest('.o-t thead, .po-t thead') && mathModel() ? MATH_AT[t.dataset.k] : ''; }
+function openMath(at) {
+  const M = mathModel(); if (!M || UI.dealing) return;
+  tipClose();
+  const body = $('mathBody'); body.innerHTML = mathHTML(M);
+  openDlg('dlgMath'); body.scrollTop = 0;
+  const el = at && at !== 'top' && at !== 'rule' ? body.querySelector(`[data-mx="${at}"]`) : null;
+  if (el) { el.classList.add('mx-hit'); const sec = el.closest('.mx-s, .mx-plain') || el; body.scrollTop = Math.max(0, sec.getBoundingClientRect().top - body.getBoundingClientRect().top - 6); }      // the part that was asked for stands at the top, marked
 }
 function formula(o, u, two) { return two ? `1 − ${u - o}/${u} × ${u - o - 1}/${u - 1}` : `${o} ÷ ${u}`; }
 function tossSec(h, plan) {
@@ -1223,7 +1368,7 @@ function coachPost(h, nOpp) {
       + `<tr><td>${two ? tr.nextTurn : tr.nextRiver}</td><td>${c1.lhs} = <b class="num">${rulePct(c1.v)}</b></td><td><b class="num">${pct(hitProb(o, u, 1))}</b><small>${formula(o, u, false)}</small></td></tr>`;
     if (two) t += `<tr><td>${tr.byRiver}</td><td>${c2.ok ? `${c2.lhs} = <b class="num">${rulePct(c2.v)}</b>` : `<small>${tr.mcTooMany}</small>`}</td><td><b class="num">${pct(e2)}</b><small>${formula(o, u, true)}</small></td></tr>`;
     s += sec(tr.cHit, t + '</table>' + `<p class="c-note c-fq">${tr.hitFreq(`<b>${fqAbout(hitProb(o, u, 1))}</b>`, two ? `<b>${fqAbout(e2)}</b>` : '')}${qm('freq')}</p>`
-      + (two ? `<p class="c-small">${c2.cut ? tr.rule4Cut(f2, an.deck, o, c2.cut) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : ''), 'rule24', tr.what.hit(f1));
+      + (two ? `<p class="c-small">${c2.cut ? tr.rule4Cut(f2, an.deck, o, c2.cut) + ' ' : ''}${tr.rule4Note(f2, f1)}</p>` : '') + mathLink(), 'rule24', tr.what.hit(f1));
   }
   const eq = pre ? plan.options[0].eq : eqNow(h, nOpp);
   return s + eqHTML(eq, nOpp, false, an) + poSec(an, eq) + tipSec(h, an, eq, nOpp);
@@ -1245,7 +1390,7 @@ function coachDraw(h, nOpp) {
     s += sec(tr.cDrawOdds(sel.length), `<table class="dist">${rows}</table>`
       + (sel.length === 1 && od.outs > 0 ? `<p class="c-note">${tr.drawRule(od.outs, num(od.outs * 2) + tr.pctSign, pct(od.outs / 47))}</p>` : '')
       + (sel.length > 1 ? `<p class="c-small">${tr.drawNoRule(sel.length)}</p>` : '')
-      + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`));
+      + (od.exact ? '' : `<p class="c-small">${tr.sampled}</p>`) + (sel.length ? mathLink() : ''));
   }
   const eq = eqNow(h, nOpp), ahead = drawAhead(), plan = ahead ? drawPlan(h.cards) : null, sel1 = !ahead ? [] : G.phase === 'draw' && G.drawIdx === 0 ? UI.discard : plan.discard;
   const od1 = sel1.length === 1 ? ODDS[h.cards.join('.') + '|' + sel1.slice().sort((a, b) => a - b).join('.')] : null;      // one new card: the outs are what you can reckon yourself
@@ -1459,7 +1604,7 @@ function explainHTML() {
       }
     }
   }
-  s += blk(tr.exHand, `<p>${hd}</p>`);
+  s += blk(tr.exHand, `<p>${hd}</p>` + (mathModel() ? mathLink() : ''));
   s += blk(tr.exSeats, `<p>${tr.exSeatsLine(nm(G.button), nm(G.sbPos), eur(G.sb), nm(G.bbPos), eur(G.bb))} ${tr.posLine(tr.posName[posKey(G, 0)], tr.posHint[posClass(G, 0)])}</p>`);
   s += blk(tr.exStyles, `<ul class="styles">${G.players.slice(1).map(p => `<li><b>${esc(p.name)}</b> ${tr.botType[p.style.type]}.${SET.banter ? ` <i>${tr.botTalk[p.style.voice]}</i>` : ''}</li>`).join('')}</ul><p class="c-small">${tr.suLevel}: ${tr.suLevels[SET.level]}.</p>`);
   const terms = (TERMS[st] || []).slice(); if (VTERM[G.variant] && !terms.includes(VTERM[G.variant])) terms.unshift(VTERM[G.variant]);
@@ -1675,7 +1820,7 @@ function renderSetup() {
     <p class="c-small">${tr.suBanterNote}</p>
     <div class="row2"><fieldset class="f"><legend>${tr.suMusic}</legend>${seg('setMusic', 'music', tr.suOnOff.map((x, i) => [i, x]), MUSIC.on ? 1 : 0)}</fieldset>
     <div class="f"><label for="setVol">${tr.suVol}</label><input type="range" id="setVol" min="0" max="100" step="5" value="${SET.musicVol}"></div></div>
-    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['auto', 'mix'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
+    <div class="row2"><div class="f"><label for="setStyle">${tr.suStyle}</label><select id="setStyle">${['mix', 'auto'].concat(MUSIC.GROUP_KEYS, MUSIC.STYLE_KEYS).map(k => `<option value="${k}"${k === SET.musicStyle ? ' selected' : ''}>${tr.suStyles[k]}</option>`).join('')}</select></div>
     <div class="f end"><button type="button" class="btn" id="muSkip"${MUSIC.on ? '' : ' disabled'}>${tr.suSkip}</button></div></div>
     <p class="c-note" id="muNow" aria-live="polite">${musicLine()}</p>
     <p class="c-small">${tr.suMusicNote}</p>
@@ -1886,8 +2031,8 @@ async function askCoach() {
 /* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
-const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, .foot';
-const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk';      // .said: what the opponents say is talk, not teaching
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, .foot';
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
   if (TERM_RX && TERM_LANG === LANG) return;
@@ -2012,13 +2157,14 @@ function tipClose(back) {                                           // back: giv
 function wireTerms() {
   document.addEventListener('click', e => {
     const t = e.target.closest('dfn.term, .qm');
-    if (t) { e.preventDefault(); if (TIP.open && TIP.from === t) tipClose(); else tipOpen(t, t.dataset.k || 'g:' + t.dataset.term); return; }
+    if (t) { e.preventDefault(); const at = mathAt(t); if (at) openMath(at); else if (TIP.open && TIP.from === t) tipClose(); else tipOpen(t, t.dataset.k || 'g:' + t.dataset.term); return; }      // a heading of the odds table: its sum, worked out
+    const m = e.target.closest('[data-math]'); if (m) { e.preventDefault(); openMath(m.dataset.math); return; }      // the numbers beside your cards, "Warum?", the links under the numbers
     const b = e.target.closest('[data-term]'); if (b) { e.preventDefault(); openGloss(b.dataset.term); }      // the chips in the pause dialog go to the glossary
   });
   document.addEventListener('keydown', e => {
     if (TIP.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tipClose(true); return; }
     const t = e.target;
-    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('dfn.term')) { e.preventDefault(); e.stopPropagation(); if (TIP.open && TIP.from === t) tipClose(true); else tipOpen(t, t.dataset.k, true); }
+    if ((e.key === 'Enter' || e.key === ' ') && t && t.matches && t.matches('dfn.term')) { e.preventDefault(); e.stopPropagation(); const at = mathAt(t); if (at) openMath(at); else if (TIP.open && TIP.from === t) tipClose(true); else tipOpen(t, t.dataset.k, true); }
   }, true);
   document.addEventListener('pointerdown', e => { if (TIP.open && !e.target.closest('.gtip') && !(TIP.from && TIP.from.contains(e.target))) tipClose(); }, true);
   document.addEventListener('scroll', e => { if (TIP.open && !(e.target.closest && e.target.closest('.gtip, #log'))) tipClose(); }, true);
@@ -2193,7 +2339,11 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 9) { if (![4, 5, 6, 7, 8].includes(SET.seen)) SET.banter = 0; SET.seen = 9; SET.hint = true; save(); }   // new since the last visit: the short note once more (and, coming from before version 4, the remarks start switched off)
+  if (SET.seen !== 10) {                                          // new since the last visit: the short note once more
+    if (![4, 5, 6, 7, 8, 9].includes(SET.seen)) SET.banter = 0;   // coming from before version 4, the remarks start switched off
+    if (SET.musicStyle === 'auto') SET.musicStyle = 'mix';        // the standard programme of the music is the band now. What was stored is the old standard, so it moves along once; the piano on its own stays a choice in the settings
+    SET.seen = 10; SET.hint = true; save();
+  }
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();
   newGame(data && data.game, true);
