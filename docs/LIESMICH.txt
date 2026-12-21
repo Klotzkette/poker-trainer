@@ -1,4 +1,4 @@
-POKER TRAINER – Website-Ordner (Stand 2026-12-18)
+POKER TRAINER – Website-Ordner (Stand 2026-12-21)
 
 STARTEN
   index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet.
@@ -16,7 +16,7 @@ WAS IM ORDNER LIEGT
   js/texts.js         alle Texte, deutsch und englisch (hier lassen sich Formulierungen ändern)
   js/data.js          die exakt ausgezählten Häufigkeiten und Wahrscheinlichkeiten
   js/engine.js        Karten, Mischen, Regeln der acht Spiele, Wahrscheinlichkeiten, Computergegner
-  js/music.js         Hintergrundmusik: schreibt jedes Stück neu und spielt es mit kleinen Synthesizern
+  js/music.js         Hintergrundmusik: schreibt jedes Stück neu; es spielt ein Saloon-Klavier oder eine kleine Band
   js/app.js           die Oberfläche: Tisch, Coach, Dialoge, Zurück und Vor
   fonts/              die Schriften Bodoni Moda und Instrument Sans mit ihren Lizenztexten
   img/                Symbol der Seite (favicon.svg, PNG-Größen) und Vorschaubild (social.jpg)
@@ -34,11 +34,16 @@ GUT ZU WISSEN
     lässt es sich abschalten. Wer im System "weniger Bewegung" gewählt hat, sieht keine fliegenden Karten.
   - Wichtige Begriffe sind rot unterstrichen; ein Klick zeigt eine kurze Erklärung. Die Wörter und
     ihre Formen stehen in js/texts.js unter "terms", die Erklärungen im Glossar darunter.
-  - Ein Klick auf die eigenen Karten öffnet "Was ist möglich?": jede Hand, die daraus noch werden
-    kann, gezeichnet und mit ihrer Chance, dazu das ganze Kartenspiel als Bild mit den Karten, die
-    helfen. Jede Chance steht als Prozentzahl und in Worten da ("1 von 5").
+  - Ein Klick auf die eigenen Karten öffnet "Was ist möglich?": ein bunter Strauß, in dem jede
+    Hand, die daraus noch werden kann, ihre eigene Farbe hat und als Fächer von Karten gezeichnet
+    ist (was schon liegt, was noch fehlt, welche Karten genau passen), mit ihrer Chance. Darunter
+    das ganze Kartenspiel als Bild mit den Karten, die helfen, in denselben Farben. Jede Chance
+    steht als Prozentzahl und in Worten da ("1 von 5"). Die zehn Farben stehen in css/style.css
+    ganz oben als --k0 (High Card) bis --k9 (Royal Flush), hell und dunkel.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
+    Im Standard spielt ein verstimmtes Saloon-Klavier allein; unter "Einstellungen" lässt sich
+    "Alles gemischt, mit Band" oder ein einzelner Stil wählen.
   - Die Seite lädt nichts von fremden Servern (auch die Schriften liegen im Ordner), setzt keine
     Cookies und zählt keine Besuche. Sprache, Einstellungen und der Trainingszähler werden nur im
     Browser des Besuchers gespeichert (localStorage, Eintrag "pokertrainer1").

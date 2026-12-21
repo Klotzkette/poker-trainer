@@ -1,4 +1,4 @@
-POKER TRAINER – website folder (as of 2026-12-18)
+POKER TRAINER – website folder (as of 2026-12-21)
 
 START
   Double-click index.html. The page runs in the browser at once, without an internet connection too.
@@ -16,7 +16,7 @@ WHAT IS IN THE FOLDER
   js/texts.js         every text, German and English (change wording here)
   js/data.js          the exactly counted frequencies and odds
   js/engine.js        cards, shuffling, the rules of the eight games, odds, computer players
-  js/music.js         background music: writes every piece afresh and plays it with small synthesizers
+  js/music.js         background music: writes every piece afresh; a saloon piano or a small band plays it
   js/app.js           the interface: table, coach, dialogs, back and forward
   fonts/              the typefaces Bodoni Moda and Instrument Sans with their licence texts
   img/                the page's icon (favicon.svg, PNG sizes) and the preview picture (social.jpg)
@@ -34,11 +34,16 @@ GOOD TO KNOW
     asked their system for reduced motion see no flying cards.
   - Key terms are underlined in red; a click shows a short explanation. The words and their forms
     are in js/texts.js under "terms", the explanations in the glossary below them.
-  - A click on your own cards opens "What is possible?": every hand they can still become, drawn
-    and with its chance, plus a picture of the whole deck with the cards that help. Every chance
-    is given as a percentage and in words ("1 in 5").
+  - A click on your own cards opens "What is possible?": a colourful bouquet in which every hand
+    they can still become has its own colour and is drawn as a fan of cards (what is there, what
+    is still missing, exactly which cards fit), with its chance. Below it a picture of the whole
+    deck with the cards that help, in the same colours. Every chance is given as a percentage and
+    in words ("1 in 5"). The ten colours are at the top of css/style.css as --k0 (high card) to
+    --k9 (royal flush), light and dark.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
+    By default an out-of-tune saloon piano plays on its own; under "Settings" you can choose
+    "Everything mixed, with a band" or a single style.
   - The page loads nothing from other servers (the fonts are in the folder too), sets no cookies and
     counts no visits. Language, settings and the training counter are stored only in the visitor's
     browser (localStorage, entry "pokertrainer1").
