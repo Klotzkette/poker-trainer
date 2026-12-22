@@ -684,6 +684,10 @@ const WORDS = {
   rcEndWin: P((n, hand, a) => `${n} zeigt <b>${hand}</b> und gewinnt <b>${a}</b>.`, (n, hand, a) => `${n} shows <b>${hand}</b> and wins <b>${a}</b>.`),
   rcEndSplit: P((n, hand, a) => `${n} zeigt <b>${hand}</b>. Das ist gleich gut wie die beste andere Hand: Der Pot wird geteilt, ${n} bekommt <b>${a}</b>.`, (n, hand, a) => `${n} shows <b>${hand}</b>. That is as good as the best other hand: the pot is split and ${n} gets <b>${a}</b>.`),
   rcEndLose: P((n, hand, w, whand) => `${n} zeigt <b>${hand}</b> und verliert gegen <b>${whand}</b> von ${w}.`, (n, hand, w, whand) => `${n} shows <b>${hand}</b> and loses to ${w}’s <b>${whand}</b>.`),
+  rcEndSide: P((n, hand, w, whand, a) => `${n} zeigt <b>${hand}</b>. Besser war <b>${whand}</b> von ${w}. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber gewinnt ${n}: <b>${a}</b>.`,
+    (n, hand, w, whand, a) => `${n} shows <b>${hand}</b>. ${w}’s <b>${whand}</b> was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that goes to ${n}: <b>${a}</b>.`),
+  rcEndSideSplit: P((n, hand, w, whand, a) => `${n} zeigt <b>${hand}</b>. Besser war <b>${whand}</b> von ${w}. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber teilt ${n} mit einer gleich guten Hand und bekommt <b>${a}</b>.`,
+    (n, hand, w, whand, a) => `${n} shows <b>${hand}</b>. ${w}’s <b>${whand}</b> was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that is split with an equally good hand, and ${n} gets <b>${a}</b>.`),
   rcTipT: P('Für die nächste Hand', 'For the next hand'),
   rcTip: {
     tag: P(n => `${n} spielt wenige Hände, die aber mit Druck. Setzt oder erhöht ${n}, steckt meistens etwas dahinter: Mit mittelmäßigen Karten steigst du dann besser aus.`, n => `${n} plays few hands, but those with pressure. When ${n} bets or raises there is usually something behind it: with middling cards you had better give up then.`),
