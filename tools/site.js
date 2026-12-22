@@ -4,7 +4,7 @@
    In the folder lies the same page once more as ONE file with everything built in (poker-trainer-single-file.html):
    for phones and readers that can open a single file only, and for passing on. */
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.7.0';
+const root = path.resolve(__dirname, '..'), src = path.join(root, 'src'), out = path.join(root, 'site', 'poker-trainer'), V = '4.8.0';
 const read = f => fs.readFileSync(path.join(src, f), 'utf8');
 const write = (f, s) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s); };
 const copy = (from, f) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.copyFileSync(from, p); };
@@ -197,6 +197,10 @@ GUT ZU WISSEN
     dieser Hand, Faktor unter Faktor (Outs mal 2 % je Out und Karte mal Karten, die noch kommen),
     und darunter Schritt für Schritt: die Outs als Karten, was eine davon wert ist, wie viele
     Karten noch kommen, die Faustregel und die exakte Zahl mit ihrer Gegenprobe.
+  - Rückblick: Ist eine Hand vorbei, öffnet ein Tipp auf die Karten eines Gegners, der bis zum
+    Ende dabei war (oder der Knopf "Rückblick"), ein Blatt: was er hatte, wie seine Gewinnchance
+    vom Start über Flop, Turn und River stand, was er in jeder Runde getan hat und warum. Vorher
+    bleiben die Karten der Gegner verdeckt.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt eine kleine Band alles gemischt; unter "Einstellungen" lässt sich
@@ -277,6 +281,10 @@ GOOD TO KNOW
     factor (outs times 2% per out and card times the cards still to come), and below it step by
     step: the outs as cards, what one of them is worth, how many cards are still to come, the
     rule of thumb and the exact figure with its counter-check.
+  - Looking back: once a hand is over, a tap on the cards of an opponent who stayed to the end
+    (or the button "Look back") opens a sheet: what they held, how their chance to win stood from
+    the start through flop, turn and river, what they did in every round and why. Before that
+    the opponents' cards stay face down.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default a small band plays everything mixed; under "Settings" you can choose "Saloon piano
