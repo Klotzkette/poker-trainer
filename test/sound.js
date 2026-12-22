@@ -75,11 +75,16 @@ const SECS = +process.argv[2] || 22;
     // Near 0: it fades evenly, as on a piano that is in tune. Several dB: its strings beat against each other
     const wobble = x => { const y = []; for (let i = at(300); i + 706 < at(900); i += 706) y.push(20 * Math.log10(rms(x, i, i + 706) + 1e-9)); const n = y.length, mx = (n - 1) / 2, my = y.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; y.forEach((v, i) => { sxy += (i - mx) * (v - my); sxx += (i - mx) ** 2; }); const k = sxy / sxx; let lo = 1e9, hi = -1e9; y.forEach((v, i) => { const r = v - my - k * (i - mx); lo = Math.min(lo, r); hi = Math.max(hi, r); }); return hi - lo; };
     const fallen = x => 20 * Math.log10(rms(x, at(300), at(700)) / rms(x, at(20), at(120)));      // how far a held note has fallen from its first tenth of a second to the time around half a second, in dB
+    /* The brightness of the stroke is the mean of 16 strokes. The hammer is made of noise, and every stroke takes another stretch of it, drawn at random
+       (the saloon piano's hammer has two such parts, the knock and the tick of a hammer gone hard, which lasts a few thousandths of a second). One stroke
+       alone therefore measures the dice as much as the instrument: high up, the saloon piano is 13 to 15 % brighter than the plain one on average, give or
+       take 2 %, and one stroke in ten came out below the mark of 10 %. */
+    const stroke = async (p, midi, first) => { let s = bright(first, at(0), at(25)); for (let k = 1; k < 16; k++) s += bright(await play(p, midi, .4, true), at(0), at(25)); return s / 16; };
     for (const midi of [48, 60, 72, 84]) {
       const h = await play('honky', midi, 1.2, true), pn = await play('piano', midi, 1.2, true), gr = await play('grand', midi, 1.4, true);
-      out['honky' + midi] = { dip: dip(h), wobble: wobble(h), attack: bright(h, at(0), at(25)), later: bright(h, at(250), at(310)), db400: fallen(h) };
-      out['piano' + midi] = { dip: dip(pn), wobble: wobble(pn), attack: bright(pn, at(0), at(25)), later: bright(pn, at(250), at(310)), db400: fallen(pn) };
-      out['grand' + midi] = { dip: dip(gr), wobble: wobble(gr), attack: bright(gr, at(0), at(25)), later: bright(gr, at(250), at(310)), db400: fallen(gr) };
+      out['honky' + midi] = { dip: dip(h), wobble: wobble(h), attack: await stroke('honky', midi, h), later: bright(h, at(250), at(310)), db400: fallen(h) };
+      out['piano' + midi] = { dip: dip(pn), wobble: wobble(pn), attack: await stroke('piano', midi, pn), later: bright(pn, at(250), at(310)), db400: fallen(pn) };
+      out['grand' + midi] = { dip: dip(gr), wobble: wobble(gr), attack: await stroke('grand', midi, gr), later: bright(gr, at(250), at(310)), db400: fallen(gr) };
     }
     for (const midi of [60, 72]) { const ep = await play('epiano', midi, 1); out['epiano' + midi] = { attack: bright(ep, at(0), at(25)), later: bright(ep, at(250), at(310)) }; }
     // the hammer: the first milliseconds of a note with and without its knock
@@ -93,7 +98,7 @@ const SECS = +process.argv[2] || 22;
   const d1 = x => x.toFixed(1);
   for (const m of [48, 60, 72, 84]) {
     const h = ch['honky' + m], pn = ch['piano' + m], g = ch['grand' + m];
-    console.log(`note ${m}: a held note of the saloon piano wavers by ${d1(h.wobble)} dB (plain piano ${d1(pn.wobble)}, piano for slow pieces ${d1(g.wobble)}) and never falls below ${f1(h.dip)} of what comes after; brightness at the stroke and a quarter of a second later: saloon ${hz(h.attack)} and ${hz(h.later)}, plain ${hz(pn.attack)} and ${hz(pn.later)}, slow ${hz(g.attack)} and ${hz(g.later)}; fallen by half a second: ${d1(h.db400)}, ${d1(pn.db400)}, ${d1(g.db400)} dB`);
+    console.log(`note ${m}: a held note of the saloon piano wavers by ${d1(h.wobble)} dB (plain piano ${d1(pn.wobble)}, piano for slow pieces ${d1(g.wobble)}) and never falls below ${f1(h.dip)} of what comes after; brightness at the stroke (the mean of 16 strokes) and a quarter of a second later: saloon ${hz(h.attack)} and ${hz(h.later)}, plain ${hz(pn.attack)} and ${hz(pn.later)}, slow ${hz(g.attack)} and ${hz(g.later)}; fallen by half a second: ${d1(h.db400)}, ${d1(pn.db400)}, ${d1(g.db400)} dB`);
     // the saloon piano: its strings have drifted apart, so a held note wavers; but they are never equally loud, so it does not drop out
     if (!(h.wobble > 2.5)) fails.push(`saloon piano, note ${m}: its strings should beat against each other (a held note wavers by only ${d1(h.wobble)} dB)`);
     if (!(h.dip > 0.2)) fails.push(`saloon piano, note ${m}: the strings cancel each other, the note drops to ${f1(h.dip)} of its level and comes back`);
