@@ -717,7 +717,7 @@ const BOTS = [
 ];
 function mkPlayer(id, name, hero, stack, style) {
   return { id, name, hero, stack, style, buyins: 1, extra: 0, cards: [], folded: false, allIn: false, bet: 0, total: 0, acted: false,
-    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [] };     // gone: own cards thrown away or swapped in this hand
+    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [], dealt: [] };     // gone: own cards thrown away or swapped in this hand; dealt: the cards the hand began with
 }
 /* cfg: variant, n, sb, bb, buyin, heroName, and optionally level (0 easy, 1 medium, 2 hard) and seed. */
 function createGame(cfg) {
@@ -756,7 +756,7 @@ function startHand(G) {
   G.handNo++; G.board = []; G.result = null; G.street = 0; G.raises = 0; G.drawIdx = -1; G.drawQueue = []; G.tossed = false; G.pfr = -1; G.tick = 0;
   for (const p of P) {
     p.cards = []; p.folded = false; p.allIn = false; p.bet = 0; p.total = 0; p.acted = false; p.last = ''; p.lastAmt = 0;
-    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = [];
+    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = []; p.dealt = [];
   }
   G.button = (G.button + 1) % n;
   if (G.fair) { G.rs = rand32() | 0; G.deck = fairShuffle(freshDeck(V.deck)); }   // a new hand owes nothing to the one before
@@ -771,7 +771,7 @@ function startHand(G) {
   G.currentBet = G.bb; G.minRaise = G.bb;
   const hc = V.hole;
   for (let r = 0; r < hc; r++) for (let k = 1; k <= n; k++) P[(G.button + k) % n].cards.push(G.deck.pop());
-  for (const p of P) p.cards.sort((a, b) => b - a);
+  for (const p of P) { p.cards.sort((a, b) => b - a); p.dealt = p.cards.slice(); }      // dealt: for looking back at the hand once it is over
   for (const p of P) if (p.stack === 0 && p.total === 0) { p.folded = true; p.last = 'fold'; }   // no chips, no hand
   G.phase = 'betting';
   G.toAct = bettingDone(G) ? -1 : nextToAct(G, G.bbPos);
@@ -820,15 +820,15 @@ function act(G, i, a) {
   if (type === 'check' && L.toCall > 0) type = 'fold';
   if (type === 'fold' && L.canCheck) type = 'check';
   if (type === 'call' && L.toCall === 0) type = 'check';
-  const ev = { t: 'act', i, a: type, amt: 0, allin: false };
+  const ev = { t: 'act', i, a: type, amt: 0, allin: false, pot: potTotal(G), owe: L.toCall, put: 0 };      // pot, owe: before the move; put: what the move put in
   if (type === 'fold') { p.folded = true; p.last = 'fold'; }
   else if (type === 'check') { p.last = 'check'; }
-  else if (type === 'call') { ev.amt = commit(p, L.toCall); p.last = p.allIn ? 'allin' : 'call'; ev.allin = p.allIn; }
+  else if (type === 'call') { ev.amt = ev.put = commit(p, L.toCall); p.last = p.allIn ? 'allin' : 'call'; ev.allin = p.allIn; }
   else {
     let to = Math.round(a.to / G.unit) * G.unit;
     to = Math.max(L.minTo, Math.min(L.maxTo, to));
     const prev = G.currentBet, inc = to - prev;
-    commit(p, to - p.bet);
+    ev.put = commit(p, to - p.bet);
     if (inc >= G.minRaise) { G.minRaise = inc; for (const q of G.players) if (q !== p) q.acted = false; }
     G.currentBet = to; G.raises++;
     ev.a = prev === 0 ? 'bet' : 'raise'; ev.amt = to; ev.allin = p.allIn;
@@ -836,6 +836,7 @@ function act(G, i, a) {
     if (G.street === 0) G.pfr = i;
   }
   p.acted = true; p.lastAmt = ev.amt;
+  if (a.why) ev.why = a.why;                                        // a computer player: which line of its reasoning decided (see botAct)
   G.log.push(ev);
   return ev;
 }
@@ -967,7 +968,16 @@ function showdown(G) {
 /* =====================================================================
    COMPUTER PLAYERS
    ===================================================================== */
-/* How good they are is a setting: 0 easy, 1 medium, 2 hard. Medium is the plain personality.
+/* Every decision carries its reason (why.k), so that the hand can be looked back on once it is over:
+     before the flop / before the draw   open (strong cards, raised first), openLight (good cards, raised first anyway), steal (late seat, nobody in),
+                                         limp (called the blind), free (checked, it cost nothing), re, reAll (raised a raise), callRaise (paid for a raise),
+                                         cheap (Five Card Draw: a weak hand, a small price, several players in)
+     nobody has bet                      value, thin (a good hand bets), cbet (bets again after raising before the flop), semi (bets a draw),
+                                         bluff (bets a hand below the average), probe (bets a middling hand); strongCheck, okCheck, weakCheck
+     facing a bet                        raiseValue, raiseDraw, raiseBluff; odds (called: its own estimate lay above the price), loose (called although it lay below);
+                                         Five Card Draw: solid (called with a good hand), cheap (a middling hand against a small bet)
+   why.eq: the player's own rough estimate of its chance to win at that moment (where it made one). The reason is only written down; it changes no decision.
+   How good they are is a setting: 0 easy, 1 medium, 2 hard. Medium is the plain personality.
    Easy players call too much, rarely raise or bluff, and misjudge their cards more.
    Hard players judge more exactly, give up weak hands against real pressure, bet again after raising before the flop,
    push their draws and steal blinds from late seats. The personalities stay recognisable at every level. */
@@ -1013,35 +1023,38 @@ function botPreHoldem(G, i) {
   if (G.raises === 0) {
     let limpers = 0; for (const q of G.players) if (!q.folded && q.bet === G.bb && q.id !== G.bbPos) limpers++;
     const steal = st.lv === 2 && pc === 'late' && limpers === 0 && v >= 6 && RNG() < 0.6;       // nobody in yet, late seat: take the blinds
-    if (v >= 9.5 || (v >= 7.5 && RNG() < st.aggr * 0.5) || steal)
-      return { type: 'raise', to: G.bb * (2.5 + limpers + (RNG() < 0.3 ? 0.5 : 0)) };
-    if (v >= 6 - st.station * 1.5) return { type: L.toCall > 0 ? 'call' : 'check' };
-    return { type: L.toCall > 0 ? 'fold' : 'check' };
+    const top = v >= 9.5, lively = !top && v >= 7.5 && RNG() < st.aggr * 0.5;
+    if (top || lively || steal)
+      return { type: 'raise', to: G.bb * (2.5 + limpers + (RNG() < 0.3 ? 0.5 : 0)), why: { k: top ? 'open' : lively ? 'openLight' : 'steal' } };
+    if (v >= 6 - st.station * 1.5) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+    return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
   }
-  if (v >= 12.5 || (v >= 11 && RNG() < st.aggr * 0.5)) {
-    if (G.raises >= 3 || press > 0.35) return { type: 'raise', to: L.allInTo };
-    return { type: 'raise', to: G.currentBet * 3 };
+  const top = v >= 12.5, lively = !top && v >= 11 && RNG() < st.aggr * 0.5;
+  if (top || lively) {
+    if (G.raises >= 3 || press > 0.35) return { type: 'raise', to: L.allInTo, why: { k: 'reAll' } };
+    return { type: 'raise', to: G.currentBet * 3, why: { k: 're' } };
   }
   let need = bbs <= 4 ? 8 : bbs <= 10 ? 10 : 12;
   need -= st.station * 2; if (pc === 'blind') need -= 0.5;
   if (st.lv === 2 && G.raises >= 2) need += 1;                      // a raise and a re-raise: only the real hands go on
   if (press > 0.4) need = Math.max(need, 11.5);
-  return { type: v >= need ? 'call' : (L.toCall > 0 ? 'fold' : 'check') };
+  return v >= need ? { type: 'call', why: { k: 'callRaise' } } : { type: L.toCall > 0 ? 'fold' : 'check' };
 }
 function botPreOmaha(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), pc = posClass(G, i), m = omahaMarks(p.cards.length), STRONG = m[0], PLAY = m[1];
   const v = omahaPre(p.cards) + (RNG() - 0.5) * 2 * st.noise + (pc === 'late' ? 1.2 : pc === 'early' ? -0.8 : 0) - (st.tight - 0.5) * 5;
   const bbs = G.currentBet / G.bb, press = L.toCall / Math.max(1, p.stack);
   if (G.raises === 0) {
-    if (v >= STRONG + 1 || (v >= STRONG - 2 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: G.bb * 3.5 };
-    if (v >= PLAY - st.station * 2) return { type: L.toCall > 0 ? 'call' : 'check' };
-    return { type: L.toCall > 0 ? 'fold' : 'check' };
+    const top = v >= STRONG + 1, lively = !top && v >= STRONG - 2 && RNG() < st.aggr * 0.4;
+    if (top || lively) return { type: 'raise', to: G.bb * 3.5, why: { k: top ? 'open' : 'openLight' } };
+    if (v >= PLAY - st.station * 2) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+    return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
   }
-  if (v >= STRONG + 6 || (v >= STRONG + 3 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: L.maxTo };
+  if (v >= STRONG + 6 || (v >= STRONG + 3 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: L.maxTo, why: { k: 're' } };
   let need = bbs <= 4 ? PLAY + 1 : bbs <= 12 ? STRONG : STRONG + 4;
   need -= st.station * 2; if (pc === 'blind') need -= 0.5;
   if (press > 0.4) need = Math.max(need, STRONG + 3);
-  return { type: v >= need ? 'call' : (L.toCall > 0 ? 'fold' : 'check') };
+  return v >= need ? { type: 'call', why: { k: 'callRaise' } } : { type: L.toCall > 0 ? 'fold' : 'check' };
 }
 function botPost(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), V = rulesOf(G.variant), hard = st.lv === 2;
@@ -1051,18 +1064,21 @@ function botPost(G, i) {
   const pot = potTotal(G), rel = eq * (nOpp + 1), river = G.street === 3;
   let draw = 0;                                                    // hard players know when they hold a real draw
   if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board, p.gone).strong;
+  const est = Math.round(eq * 1000) / 1000;                         // for the record: what this player took its chance to be
   if (L.toCall === 0) {
-    let pb;
-    if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) pb = 0.55 + 0.4 * st.aggr;
-    else if (eq > 0.52 || rel > 1.5) pb = 0.2 + 0.45 * st.aggr;
-    else pb = st.bluff * (nOpp <= 1 ? 0.4 : nOpp === 2 ? 0.2 : 0.08);
+    let pb, tier;                                                   // tier: 1 a strong hand, 2 a good one, 3 neither
+    if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) { pb = 0.55 + 0.4 * st.aggr; tier = 1; }
+    else if (eq > 0.52 || rel > 1.5) { pb = 0.2 + 0.45 * st.aggr; tier = 2; }
+    else { pb = st.bluff * (nOpp <= 1 ? 0.4 : nOpp === 2 ? 0.2 : 0.08); tier = 3; }
+    const again = hard && G.street === 1 && G.pfr === i && nOpp <= 2;
     if (hard) {
-      if (G.street === 1 && G.pfr === i && nOpp <= 2) pb = Math.max(pb, 0.62);     // bet again after raising before the flop
+      if (again) pb = Math.max(pb, 0.62);                                          // bet again after raising before the flop
       if (draw >= 8) pb = Math.max(pb, 0.45);                                      // bet the draw
       if (river && nOpp === 1 && eq > 0.6) pb = Math.max(pb, 0.7);                 // bet good hands for value on the river
     }
-    if (L.canRaise && RNG() < pb) return { type: 'raise', to: p.bet + Math.max(G.bb, pot * (0.4 + 0.4 * RNG())) };
-    return { type: 'check' };
+    if (L.canRaise && RNG() < pb) return { type: 'raise', to: p.bet + Math.max(G.bb, pot * (0.4 + 0.4 * RNG())),
+      why: { k: tier === 1 ? 'value' : tier === 2 ? 'thin' : draw >= 8 ? 'semi' : again ? 'cbet' : rel < 1 ? 'bluff' : 'probe', eq: est } };
+    return { type: 'check', why: { k: tier === 1 ? 'strongCheck' : tier === 2 ? 'okCheck' : 'weakCheck', eq: est } };
   }
   const odds = L.toCall / (pot + L.toCall);
   const betFrac = L.toCall / Math.max(G.bb, pot - L.toCall);
@@ -1070,10 +1086,10 @@ function botPost(G, i) {
   const margin = 0.04 + 0.1 * st.tight - 0.12 * st.station;
   const press = L.toCall / Math.max(1, p.stack);
   if ((eq > 0.8 || (rel > 2.6 && eq > 0.6)) && L.canRaise && RNG() < 0.3 + 0.5 * st.aggr)
-    return { type: 'raise', to: G.currentBet + (pot + L.toCall) * (0.6 + 0.4 * RNG()) };
-  if (hard && draw >= 12 && L.canRaise && press < 0.3 && RNG() < 0.35) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.75 };
-  if (eqAdj > odds + margin && !(press > 0.5 && eq < 0.5)) return { type: 'call' };
-  if (L.canRaise && !river && RNG() < st.bluff * 0.05) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.7 };
+    return { type: 'raise', to: G.currentBet + (pot + L.toCall) * (0.6 + 0.4 * RNG()), why: { k: 'raiseValue', eq: est } };
+  if (hard && draw >= 12 && L.canRaise && press < 0.3 && RNG() < 0.35) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.75, why: { k: 'raiseDraw', eq: est } };
+  if (eqAdj > odds + margin && !(press > 0.5 && eq < 0.5)) return { type: 'call', why: { k: eq > odds ? 'odds' : 'loose', eq: est } };      // loose: the price lay above its own estimate, and it called all the same (the players who rarely give up)
+  if (L.canRaise && !river && RNG() < st.bluff * 0.05) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.7, why: { k: 'raiseBluff', eq: est } };
   return { type: 'fold' };
 }
 function botDrawBet(G, i) {
@@ -1082,25 +1098,86 @@ function botDrawBet(G, i) {
   const pot = potTotal(G), bbs = G.currentBet / G.bb, nOpp = liveCount(G) - 1;
   if (G.street === 0) {
     if (G.raises === 0) {
-      if (v >= 5.2 || (v >= 4 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: G.bb * 3 };
-      if (v >= 2.8 - st.station) return { type: L.toCall > 0 ? 'call' : 'check' };
-      return { type: L.toCall > 0 ? 'fold' : 'check' };
+      const top = v >= 5.2, lively = !top && v >= 4 && RNG() < st.aggr * 0.4;
+      if (top || lively) return { type: 'raise', to: G.bb * 3, why: { k: top ? 'open' : 'openLight' } };
+      if (v >= 2.8 - st.station) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+      return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
     }
-    if (v >= 7.5) return { type: 'raise', to: G.currentBet * 3 };
+    if (v >= 7.5) return { type: 'raise', to: G.currentBet * 3, why: { k: 're' } };
     const need = (bbs <= 4 ? 4.6 : 6.3) - st.station;
-    if (v >= need || (v >= 3 && bbs <= 3 && nOpp >= 2)) return { type: 'call' };
+    if (v >= need || (v >= 3 && bbs <= 3 && nOpp >= 2)) return { type: 'call', why: { k: v >= need ? 'callRaise' : 'cheap' } };
     return { type: L.toCall > 0 ? 'fold' : 'check' };
   }
   if (L.toCall === 0) {
+    const tier = v >= 6.3 ? 1 : v >= 5 ? 2 : 3;
     let pb = v >= 6.3 ? 0.5 + 0.4 * st.aggr : v >= 5 ? 0.25 * st.aggr + 0.1 : st.bluff * (p.drew === 1 ? 0.3 : 0.12);
-    if (L.canRaise && RNG() < pb) return { type: 'raise', to: Math.max(G.bb, pot * (0.5 + 0.3 * RNG())) };
-    return { type: 'check' };
+    if (L.canRaise && RNG() < pb) return { type: 'raise', to: Math.max(G.bb, pot * (0.5 + 0.3 * RNG())), why: { k: tier === 1 ? 'value' : tier === 2 ? 'thin' : 'bluff' } };
+    return { type: 'check', why: { k: tier === 1 ? 'strongCheck' : tier === 2 ? 'okCheck' : 'weakCheck' } };
   }
   const betFrac = L.toCall / Math.max(G.bb, pot - L.toCall);
-  if (v >= 8 && L.canRaise && RNG() < 0.4 + 0.4 * st.aggr) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.8 };
-  if (v >= 6 - st.station) return { type: 'call' };
-  if (v >= 4.8 - st.station && betFrac <= 0.5) return { type: 'call' };
+  if (v >= 8 && L.canRaise && RNG() < 0.4 + 0.4 * st.aggr) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.8, why: { k: 'raiseValue' } };
+  if (v >= 6 - st.station) return { type: 'call', why: { k: 'solid' } };
+  if (v >= 4.8 - st.station && betFrac <= 0.5) return { type: 'call', why: { k: 'cheap' } };
   return { type: 'fold' };
+}
+
+/* =====================================================================
+   LOOKING BACK at a hand that is over
+   ===================================================================== */
+/* handStory(G) tells the hand from its log and from what every player held.
+     stages  [{ key, fresh, board, in, pot }]   key: pre, flop, turn, river (games with shared cards), d1, d2 (Five Card Draw: before and after the draw)
+                                                fresh: the shared cards that came with the stage; board: all of them so far;
+                                                in: who was still in when it began; pot: what lay in the pot then
+     end     who was still in when the hand ended, in the order of the seats
+     of(i)   player i at each of these stages: [{ key, in, cards, dead, moves }]
+               cards: what the player held then (before throwing cards away or swapping: the cards that were dealt); dead: own cards given away before
+               moves: [{ k: 'blind', kind, amt } | { k: 'act', a, amt, put, pot, owe, allin, why, vs } | { k: 'toss' | 'draw', n, out, got }], in order
+   Only for a hand that is over: before that it would give the hidden cards away. */
+function handStory(G) {
+  const V = rulesOf(G.variant), P = G.players, moved = new Set();
+  for (const e of G.log) if (e.t === 'act' || e.t === 'blind') moved.add(e.i);
+  const first = p => (p.dealt && p.dealt.length ? p.dealt : p.cards);
+  const live = new Set(); for (const p of P) if (first(p).length > 0 && (!p.folded || moved.has(p.id))) live.add(p.id);      // folded without a move: had no chips and got no hand
+  const stages = [{ key: V.board ? 'pre' : 'd1', fresh: [], board: [], in: [...live], pot: 0 }];
+  const moves = P.map(() => [[]]), late = P.map(() => -1);          // late[i]: from this stage on player i holds the cards of the end
+  let pot = 0, board = [];
+  for (const e of G.log) {
+    const k = stages.length - 1;
+    if (e.t === 'blind') { pot += e.amt; moves[e.i][k].push({ k: 'blind', kind: e.kind, amt: e.amt }); }
+    else if (e.t === 'act') {
+      moves[e.i][k].push({ k: 'act', a: e.a, amt: e.amt, put: e.put || 0, pot: e.pot || 0, owe: e.owe || 0, allin: !!e.allin, why: e.why || null, vs: live.size - 1 });      // vs: opponents still in at that moment
+      pot += e.put || 0; if (e.a === 'fold') live.delete(e.i);
+    } else if (e.t === 'refund') pot -= e.amt;
+    else if (e.t === 'toss' || e.t === 'draw') {
+      const p = P[e.i], d = first(p);
+      moves[e.i][k].push({ k: e.t, n: e.n, out: d.filter(c => !p.cards.includes(c)), got: p.cards.filter(c => !d.includes(c)) });
+      late[e.i] = k + 1;
+    } else if (e.t === 'street' && (e.s === 1 || e.s === 2 || e.s === 3 || e.s === 'postdraw')) {
+      board = board.concat(e.cards);
+      stages.push({ key: e.s === 'postdraw' ? 'd2' : ['', 'flop', 'turn', 'river'][e.s], fresh: e.cards.slice(), board: board.slice(), in: [...live], pot });
+      for (const m of moves) m.push([]);
+    }
+  }
+  const of = i => {
+    const p = P[i];
+    return stages.map((st, k) => {                                // whoever never gave a card away holds the same cards from the first stage to the last
+      const before = late[i] >= 0 && k < late[i];
+      return { key: st.key, in: st.in.includes(i), cards: (before ? first(p) : p.cards).slice(), dead: late[i] >= 0 && !before ? (p.gone || []).slice() : [], moves: moves[i][k] };
+    });
+  };
+  return { stages, end: [...live].sort((a, b) => a - b), of };
+}
+/* How the chance to win of player i stood at stage k of the story, as that player could reckon it then: own cards against random cards for
+   everyone who was still in (the figure the page shows beside your own cards). Returns { nOpp, eq }; null where the player was out, or alone.
+   The random numbers are the hand's own (seeded by the hand, the seat and the stage): the same hand always gives the same figures. */
+function storyChance(G, story, i, k, iters) {
+  const st = story.stages[k], me = story.of(i)[k], nOpp = st.in.length - 1;
+  if (!me.in || nOpp < 1) return null;
+  const V = rulesOf(G.variant), it = iters || (V.use === 'two' ? (me.cards.length >= 5 ? 320 : 700) : me.cards.length > 2 ? 1500 : 5000);
+  let seed = (Math.imul(G.handNo | 0, 7919) + Math.imul(i + 1, 104729) + Math.imul(k + 1, 1299709)) | 0;
+  for (const c of me.cards) seed = (Math.imul(seed, 31) + c + 1) | 0;
+  const R = () => { let t = (seed = (seed + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { nOpp, eq: simEquity(G.variant, me.cards, st.board, nOpp, it, R, me.dead) };
 }
 
 /* =====================================================================
@@ -1183,7 +1260,7 @@ function genPotOdds(unit) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { RANK_CH, VARIANTS, VARIANT_KEYS, rulesOf, freshDeck, shuffle, rnd, parseCards, evalCards, catId, handScore, bestFive, hitProb, ruleOfThumb,
     analyzeOuts, simEquity, omahaCan, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
-    liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
+    liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, handStory, storyChance, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
     rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome, headMath, headCut, HEAD_MAX };
 }

@@ -1,4 +1,4 @@
-POKER TRAINER – Website-Ordner (Stand 2026-12-21)
+POKER TRAINER – Website-Ordner (Stand 2026-12-22)
 
 STARTEN
   index.html doppelt anklicken. Die Seite läuft sofort im Browser, auch ohne Internet,
@@ -59,6 +59,10 @@ GUT ZU WISSEN
     dieser Hand, Faktor unter Faktor (Outs mal 2 % je Out und Karte mal Karten, die noch kommen),
     und darunter Schritt für Schritt: die Outs als Karten, was eine davon wert ist, wie viele
     Karten noch kommen, die Faustregel und die exakte Zahl mit ihrer Gegenprobe.
+  - Rückblick: Ist eine Hand vorbei, öffnet ein Tipp auf die Karten eines Gegners, der bis zum
+    Ende dabei war (oder der Knopf "Rückblick"), ein Blatt: was er hatte, wie seine Gewinnchance
+    vom Start über Flop, Turn und River stand, was er in jeder Runde getan hat und warum. Vorher
+    bleiben die Karten der Gegner verdeckt.
   - Musik und die Sprüche der Gegner sind aus, bis der Besucher sie einschaltet. Die Musik ist
     keine Aufnahme: Sie entsteht im Browser (Web Audio), es liegen keine Tondateien im Ordner.
     Im Standard spielt eine kleine Band alles gemischt; unter "Einstellungen" lässt sich
