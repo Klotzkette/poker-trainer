@@ -6424,8 +6424,10 @@ const RC_OK = { check: ['free', 'strongCheck', 'okCheck', 'weakCheck'], call: ['
 function recapEnd() { return G && G.phase === 'over' ? G.players.filter(p => !p.folded && p.cards.length > 0).map(p => p.id) : []; }      // who stayed to the end, you included
 function recapOpps() { return recapEnd().filter(i => i > 0); }
 function recapCan() { return !!G && !UI.dealing && recapOpps().length > 0; }
+/* What was worked out is kept for as long as the hand is the same: the same cards, the same money and the same course, entry for entry of the log.
+   (Going back and playing on differently can end with the same cards, the same money and the same number of moves.) */
 function recapSync() {
-  const key = [G.handNo, G.tick, G.board.join('.'), G.players.map(p => [p.cards.join('.'), p.folded ? 'f' : '', p.invested, p.won].join(':')).join('/')].join('|');
+  const key = [G.handNo, G.tick, G.board.join('.'), G.players.map(p => [p.cards.join('.'), p.folded ? 'f' : '', p.invested, p.won].join(':')).join('/'), JSON.stringify(G.log)].join('|');
   if (RECAP.key !== key) { clearTimeout(RECAP.job); RECAP.key = key; RECAP.story = handStory(G); RECAP.of = {}; RECAP.eq = {}; }
 }
 function recapOf(i) { return RECAP.of[i] || (RECAP.of[i] = RECAP.story.of(i)); }
