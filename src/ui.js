@@ -1545,8 +1545,12 @@ function recapHTML(i) {
   let fin;
   if (!sd) fin = `<p>${tr.rcHid(nm(i), eur(p.won))}</p>`;
   else {
-    const split = r.pots.some(pt => pt.winners.includes(i) && pt.winners.length > 1), best = G.players[r.order[0]];
-    fin = `<p>${p.won > 0 ? (split ? tr.rcEndSplit : tr.rcEndWin)(nm(i), describe(p.score), eur(p.won)) : tr.rcEndLose(nm(i), describe(p.score), nm(best.id), describe(best.score))}</p>`
+    /* Whoever wins money with a hand that is not the best one has won a side pot: the best hand was all-in for less and did not play for it.
+       Then the sentence says so, instead of calling the hand the best or as good as the best. */
+    const split = r.pots.some(pt => pt.winners.includes(i) && pt.winners.length > 1), best = G.players[r.order[0]], side = p.score < best.score;
+    fin = `<p>${p.won <= 0 ? tr.rcEndLose(nm(i), describe(p.score), nm(best.id), describe(best.score))
+      : side ? (split ? tr.rcEndSideSplit : tr.rcEndSide)(nm(i), describe(p.score), nm(best.id), describe(best.score), eur(p.won))
+      : (split ? tr.rcEndSplit : tr.rcEndWin)(nm(i), describe(p.score), eur(p.won))}</p>`
       + (V.board ? `<div class="rc-cards rc-five" role="group" aria-label="${tr.rcFive}"><span class="rc-k">${tr.rcFive}</span><span class="rc-brd">${p.best.slice().sort(byRankSuit).map(x => card(x, 'sm' + (p.cards.includes(x) ? ' mine' : ''))).join('')}</span></div>` : '');      // (in Five Card Draw the hand is the five cards)
   }
   steps += step(++no, sd ? tr.rcShow : tr.rcOver, `<span class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${seur(net)}</span>`, fin);

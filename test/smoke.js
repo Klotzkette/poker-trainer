@@ -2529,12 +2529,12 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       [0, 'check'], [1, 'check', 0, 'weakCheck', 0.3], [2, 'check', 0, 'weakCheck', 0.3], 'street',
       [0, 'check'], [1, 'raise', 200, 'thin', 0.55], [2, 'call', 0, 'loose', 0.1], [0, 'call'], 'street'];
     /* moves: [seat, move, raise to, reason, the player's own estimate] or 'street' (the next cards, at the end the showdown); upTo: only so many of them */
-    const script = (page, lang, upTo, moves) => page.evaluate(([lang, upTo, moves]) => {
+    const script = (page, lang, upTo, moves, opt) => page.evaluate(([lang, upTo, moves, opt]) => {
       if (LANG !== lang) setLang(lang);
       $('dlgRecap').open && closeDlg('dlgRecap');
-      SET.variant = 'holdem'; SET.n = 4; SET.blind = 1; SET.buyinBB = 100; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; SET.level = 1; cleanSet(); applyStatic(); newGame(); stopTimer();
-      G.log.length = 0; G.button = 2; for (const p of G.players) { p.stack = G.buyin; p.buyins = 1; } startHand(G);
-      const want = ['Ah Kh', 'Qs Qd', 'Ac 5c', 'Js 4d'].map(parseCards), board = parseCards('Kd 9c 6c 2h 3s'), used = new Set(board.concat(...want));
+      SET.variant = 'holdem'; SET.n = opt.n || 4; SET.blind = 1; SET.buyinBB = 100; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; SET.level = 1; cleanSet(); applyStatic(); newGame(); stopTimer();
+      G.log.length = 0; G.button = opt.button === undefined ? 2 : opt.button; G.players.forEach((p, i) => { p.stack = (opt.stacks || [])[i] || G.buyin; p.buyins = 1; }); startHand(G);      // (opt: another table than the one of the main hand)
+      const want = (opt.cards || ['Ah Kh', 'Qs Qd', 'Ac 5c', 'Js 4d']).map(parseCards), board = parseCards(opt.board || 'Kd 9c 6c 2h 3s'), used = new Set(board.concat(...want));
       G.players.forEach((p, i) => { p.cards = want[i].slice().sort((a, b) => b - a); p.dealt = p.cards.slice(); });
       G.deck = freshDeck(52).filter(c => !used.has(c)).concat(board.slice().reverse());
       HIST.past.length = 0; HIST.future.length = 0; EQ = {}; ODDS = {}; QUIZ = null;
@@ -2546,7 +2546,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       }
       render();
       return { phase: G.phase, street: G.street, toAct: G.toAct, showdown: !!(G.result && G.result.showdown), won: G.players.map(p => p.won), inv: G.players.map(p => p.invested) };
-    }, [lang, upTo === undefined ? null : upTo, moves || MAIN]);
+    }, [lang, upTo === undefined ? null : upTo, moves || MAIN, opt || {}]);
     /* the ways into the look back that the page offers right now, and whether anything on the table gives a hidden card away */
     const ways = page => page.evaluate(() => ({ seats: [...document.querySelectorAll('#seats .seat.can')].map(s => +s.id.slice(4)), btns: [...document.querySelectorAll('#seats button.hc')].map(b => +b.dataset.recap), glass: document.querySelectorAll('#seats .hc .lk').length,
       bar: !!document.querySelector('#actions [data-act="recap"]'), coach: [...document.querySelectorAll('#coach [data-recap]')].map(b => +b.dataset.recap), faces: [...document.querySelectorAll('#seats .seat')].map(s => s.querySelectorAll('.card:not(.back)').length).join(''),
@@ -2684,6 +2684,37 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       stepForward(); o.fwd = [G.phase, document.querySelectorAll('#seats .seat.can').length, recapCan()]; openRecap(2); o.again = [$('dlgRecap').open, RECAP.who, $('recapBody').querySelector('.rc-name').textContent]; closeDlg('dlgRecap'); return o; });
     T('one step back (the last call is open again) takes the ways in away, and the sheet cannot be asked for; one step forward, the hand is over again and they are back', J(r.back) === J(['betting', 0, false]) && r.refused && J(r.fwd) === J(['over', 2, true]) && J(r.again) === J([true, 2, 'Ben']), J(r));
 
+    // ---- a side pot: whoever wins money with a hand that is not the best one is told why
+    {
+      /* You (Tom, small blind) have 1,00 € and two aces and go all-in before the flop; Fatma gives up, Anna raises to 3,00 € and Ben calls, then both check to the end.
+         Main pot 3,00 € (everyone played for it), side pot 4,00 € (only Anna and Ben). Board 2c 3d 7h 8s 9c: nobody improves. */
+      const SIDE = [[2, 'call', 0, 'limp'], [3, 'fold'], [0, 'raise', 100], [1, 'raise', 300, 're'], [2, 'call', 0, 'callRaise'], 'street', [1, 'check', 0, 'okCheck', 0.6], [2, 'check', 0, 'okCheck', 0.6], 'street',
+        [1, 'check', 0, 'okCheck', 0.6], [2, 'check', 0, 'okCheck', 0.6], 'street', [1, 'check', 0, 'okCheck', 0.6], [2, 'check', 0, 'okCheck', 0.6], 'street'];
+      const lay = (lang, ben) => script(pg, lang, undefined, SIDE, { stacks: [100, 0, 0, 0], cards: ['As Ah', 'Ks Kh', ben, 'Js 4d'], board: '2c 3d 7h 8s 9c' });
+      const last = async who => {
+        await pg.evaluate(i => { openRecap(i > 0 ? i : undefined); if (i === 0) { RECAP.who = 0; renderRecap(); } }, who); await settle(pg); const s = await snap(pg); await pg.keyboard.press('Escape');
+        return { name: s.name, end: s.steps[s.steps.length - 1].p.join(' '), rows: s.rows.map(x => x[0].replace('*', '') + ':' + x[x.length - 1]).join(', '), net: s.net, quiet: s.steps.slice(1, 4).map(x => x.p.join(' ')).join(' | ') };
+      };
+      const pots = () => pg.evaluate(() => G.result.pots.map(p => [p.amt, p.winners.join('+'), p.el.join('+')]));
+      const h1 = await lay('de', 'Kd Kc'), p1 = await pots(), a1 = await last(1), b1 = await last(2), t1 = await last(0);
+      T('a short stack with the best hand: you are all-in with aces for 1,00 € and win the main pot; Anna and Ben both hold kings and share the side pot of 4,00 €. Their sheets do not call kings "as good as the best hand": they name the aces, say that whoever is all-in for less plays only for the part of the pot he matched, and that the side pot is split; the table says "teilt" for both and "gewinnt" for you',
+        h1.phase === 'over' && h1.showdown && J(p1) === J([[300, '0', '0+1+2'], [400, '1+2', '1+2']]) && J(h1.won) === J([300, 200, 200, 0])
+        && a1.end === 'Anna zeigt Paar Könige. Besser war Paar Asse von Tom. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber teilt Anna mit einer gleich guten Hand und bekommt 2,00 €.'
+        && b1.end === 'Ben zeigt Paar Könige. Besser war Paar Asse von Tom. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber teilt Ben mit einer gleich guten Hand und bekommt 2,00 €.'
+        && a1.rows === 'Anna:teilt, Ben:teilt, Tom (du):gewinnt' && a1.net === 'Ergebnis dieser Hand: −1,00 €' && t1.name === 'Tom (du)' && t1.end === 'Tom zeigt Paar Asse und gewinnt 3,00 €.' && t1.net === 'Ergebnis dieser Hand: +2,00 €'
+        && t1.quiet === 'Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in). | Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in). | Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in).', J([h1, p1, a1, b1, t1]));
+      const h2 = await lay('de', 'Qd Qc'), p2 = await pots(), a2 = await last(1), b2 = await last(2);
+      T('the same hand with queens for Ben: Anna wins the side pot alone and her sheet says so ("Den Side Pot darüber gewinnt Anna: 4,00 €"), again naming your aces as the better hand; Ben, who wins nothing, loses to the aces',
+        h2.showdown && J(p2) === J([[300, '0', '0+1+2'], [400, '1', '1+2']]) && J(h2.won) === J([300, 400, 0, 0])
+        && a2.end === 'Anna zeigt Paar Könige. Besser war Paar Asse von Tom. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber gewinnt Anna: 4,00 €.'
+        && a2.rows === 'Anna:gewinnt, Ben:verliert, Tom (du):gewinnt' && a2.net === 'Ergebnis dieser Hand: +1,00 €' && b2.end === 'Ben zeigt Paar Damen und verliert gegen Paar Asse von Tom.' && b2.net === 'Ergebnis dieser Hand: −3,00 €', J([h2, p2, a2, b2]));
+      const h3 = await lay('en', 'Kd Kc'), a3 = await last(1); await lay('en', 'Qd Qc'); const a4 = await last(1);
+      T('both sentences in English',
+        h3.showdown && a3.end === 'Anna shows Pair of Kings. Tom’s Pair of Aces was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that is split with an equally good hand, and Anna gets €2.00.'
+        && a4.end === 'Anna shows Pair of Kings. Tom’s Pair of Aces was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that goes to Anna: €4.00.' && a3.rows === 'Anna:splits, Ben:splits, Tom (you):wins', J([a3, a4]));
+      await pg.evaluate(() => setLang('de'));
+    }
+
     // ---- back in time and played on differently: the sheet tells the hand as it was played now, also where cards, money and the number of moves end up the same
     {
       /* Everybody stays to the end. First Ben bets the flop and the turn is checked through; then, 17 steps back, the flop is checked through and Ben bets the turn.
@@ -2774,12 +2805,12 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         if (LANG !== lang) setLang(lang);
         $('dlgRecap').open && closeDlg('dlgRecap');
         SET.variant = variant; SET.n = 6; SET.blind = 1; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; cleanSet(); applyStatic(); newGame(); stopTimer();
-        const bad = [], seen = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, kinds: {}, widest: 0 };
+        const bad = [], seen = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, pots2: 0, side: 0, shared: 0, kinds: {}, widest: 0 };
         const tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), lab = c => c.getAttribute('aria-label'), name = c => `${tr.rank1[c >> 2]} ${tr.suit[c & 3]}`, plain = h => { const d = document.createElement('div'); d.innerHTML = h; return tx(d); }, V = rulesOf(variant);
         const whys = new Map(Object.entries(tr.rcWhy).filter(x => typeof x[1] === 'string').map(x => [plain(x[1]), x[0]])), plans = new Set(Object.values(tr.planKinds).map(plain));
         const fail = (i, what) => { if (bad.length < 12) bad.push(`${variant}/${lang} hand ${G.handNo} seat ${i}: ${what}`); };
         for (let tries = 0; tries < 500 && seen.hands < hands; tries++) {
-          if (peek() === 'over') { const me = G.players[0]; if (me.stack < G.bb * 20) me.stack = G.buyin; nextHand(); stopTimer(); }
+          if (peek() === 'over') { const me = G.players[0]; if (me.stack < G.bb * 20) me.stack = G.buyin; if (seen.hands % 3 === 1) { G.players[1].stack = G.bb * 4; G.players[2].stack = G.bb * 9; } nextHand(); stopTimer(); }      // every third hand two opponents have few chips: all-ins for less, and with them side pots
           for (let g = 0; g < 900 && peek() !== 'over'; g++) {      // you call or check, give up now and then, and throw away or swap what the coach would
             if ($('dlgBust').open) $('bustRebuy').click();
             if (peek() !== 'hero') { autoStep(); continue; }
@@ -2791,7 +2822,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
           const opps = recapOpps(), cans = [...document.querySelectorAll('#seats .seat.can')].map(x => +x.id.slice(4));
           if (cans.join() !== opps.join() || !!document.querySelector('#actions [data-act="recap"]') !== opps.length > 0) fail(0, 'ways in ' + cans + ' against ' + opps);
           if (!opps.length) { seen.noOpp++; continue; }
-          seen.hands++; const sd = G.result.showdown; if (sd) seen.sd++; else seen.unseen++;
+          seen.hands++; const sd = G.result.showdown; if (sd) seen.sd++; else seen.unseen++; if (G.result.pots.length > 1) seen.pots2++;
           const St = handStory(G), CH = {}; St.end.forEach(x => St.stages.forEach((st, k) => { CH[x + '|' + k] = storyChance(G, St, x, k); })); const chance = (x, k) => CH[x + '|' + k];      // the engine's figures for this hand, asked for once
           openRecap(opps[0]);
           for (const i of St.end) {
@@ -2854,6 +2885,13 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
             });
             const fin = steps[steps.length - 1], five = [...fin.querySelectorAll('.rc-five .card')].map(lab);
             if (tx(fin.querySelector('h3')) !== (sd ? tr.rcShow : tr.rcOver) || tx(fin.querySelector('.mx-a')) !== plain(seur(p.won - p.invested))) fail(i, 'the last step');
+            { const said = tx(fin.querySelector(':scope > p')), top = Math.max(...St.end.map(x => G.players[x].score)), first = G.result.order[0], shares = G.result.pots.some(pt => pt.winners.includes(i) && pt.winners.length > 1), lesser = sd && p.won > 0 && p.score < top;
+              // money won with a hand that is not the best one is a side pot, and the sentence says so; otherwise it wins, shares or loses
+              const want = !sd ? tr.rcHid(nm(i), eur(p.won)) : p.won <= 0 ? tr.rcEndLose(nm(i), describe(p.score), nm(first), describe(top)) : lesser ? (shares ? tr.rcEndSideSplit : tr.rcEndSide)(nm(i), describe(p.score), nm(first), describe(top), eur(p.won)) : (shares ? tr.rcEndSplit : tr.rcEndWin)(nm(i), describe(p.score), eur(p.won));
+              if (said !== plain(want)) fail(i, 'the sentence of the end: ' + said + ' against ' + plain(want));
+              if (sd && G.players[first].score !== top) fail(i, 'the best hand is not the first of the order');
+              if (/Side Pot|side pot/.test(said) !== lesser) fail(i, 'a side pot named where there is none, or not named where money was won with a lesser hand: ' + said);
+              if (lesser) seen.side++; if (sd && p.won > 0 && !lesser && shares) seen.shared++; }
             if (five.join() !== (sd && V.board ? p.best.slice().sort(byRankSuit).map(name).join() : '')) fail(i, 'the five cards that count: ' + five);
             if (!!b.querySelector('.mx-short') !== !sd) fail(i, 'the note on hidden cards');
             const tip = b.querySelector('.rc-tip'); if (bot ? !tip || tx(tip) !== plain(tr.rcTip[p.style.type](nm(i))) : !!tip) fail(i, 'the sentence for the next hand');
@@ -2865,13 +2903,13 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         }
         return { bad, seen };
       }, [variant, lang, hands]);
-      const tot = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, widest: 0 }, kinds = {}, bad = [], per = [];
+      const tot = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, pots2: 0, side: 0, shared: 0, widest: 0 }, kinds = {}, bad = [], per = [];
       for (const lang of ['de', 'en']) for (const variant of GAMES) {
         const o = await sweep(pg, variant, lang, variant === 'omaha5' ? 6 : 9); bad.push(...o.bad); per.push(`${variant}/${lang} ${o.seen.hands}:${o.seen.sheets}`);
         for (const k of Object.keys(tot)) tot[k] = k === 'widest' ? Math.max(tot[k], o.seen[k]) : tot[k] + o.seen[k]; for (const k of Object.keys(o.seen.kinds)) kinds[k] = (kinds[k] || 0) + o.seen.kinds[k];
       }
-      T(`all eight games in both languages, ${tot.hands} hands played out at random (${tot.sd} with a showdown, ${tot.unseen} taken unseen) and ${tot.sheets} sheets, one for everyone who stayed: the cards, the table of chances, the dots, every step and every move agree with the engine and the log; ${tot.reasons} reasons of ${Object.keys(kinds).length} kinds stand where the engine wrote one down and fit their move and the rating above them; ${tot.toss} discards and ${tot.draw} swaps name their cards; your own ${tot.mine} moves have none; ${tot.lead} lines on who was ahead name the right player and hand (${tot.leadFlat} of them a hand with brackets of its own, which it drops inside the line's brackets); no text has brackets inside brackets; nothing sticks out; before the end of a hand there was never a way in`,
-        bad.length === 0 && tot.hands === 2 * (7 * 9 + 6) && tot.sheets >= tot.hands * 1.5 && tot.sd >= 40 && tot.unseen >= 3 && tot.toss >= 20 && tot.draw >= 10 && tot.reasons >= 600 && Object.keys(kinds).length >= 16 && tot.mine >= 100 && tot.lead >= 300 && tot.leadFlat >= 10 && tot.widest <= 0, bad.length ? bad.slice(0, 6).join(' ;; ') : J([per, kinds, tot]));
+      T(`all eight games in both languages, ${tot.hands} hands played out at random (${tot.sd} with a showdown, ${tot.unseen} taken unseen) and ${tot.sheets} sheets, one for everyone who stayed: the cards, the table of chances, the dots, every step and every move agree with the engine and the log; ${tot.reasons} reasons of ${Object.keys(kinds).length} kinds stand where the engine wrote one down and fit their move and the rating above them; ${tot.toss} discards and ${tot.draw} swaps name their cards; your own ${tot.mine} moves have none; ${tot.lead} lines on who was ahead name the right player and hand (${tot.leadFlat} of them a hand with brackets of its own, which it drops inside the line's brackets); no text has brackets inside brackets; the sentence of every end says what the pots say (${tot.pots2} hands had a side pot; ${tot.side} times money was won with a hand that was not the best, and the sheet named the side pot; ${tot.shared} times the best hand shared); nothing sticks out; before the end of a hand there was never a way in`,
+        bad.length === 0 && tot.hands === 2 * (7 * 9 + 6) && tot.sheets >= tot.hands * 1.5 && tot.sd >= 40 && tot.unseen >= 3 && tot.toss >= 20 && tot.draw >= 10 && tot.reasons >= 600 && Object.keys(kinds).length >= 16 && tot.mine >= 100 && tot.lead >= 300 && tot.leadFlat >= 10 && tot.pots2 >= 4 && tot.widest <= 0, bad.length ? bad.slice(0, 6).join(' ;; ') : J([per, kinds, tot]));
     }
 
     // ---- the new words: four entries of the glossary, marked in the sheet, explained on the spot, and one layer at a time back to the game
