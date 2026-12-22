@@ -14,16 +14,40 @@ const root = path.resolve(__dirname, '..'), dir = path.join(root, 'shots-modes')
     ['math', 1440, 900, () => { G.players[0].cards = parseCards('9h 8h'); G.board = parseCards('7h 6c 2h'); EQ = {}; ODDS = {}; render(); openMath('top'); }],
     ['math-steps', 1440, 900, () => { G.players[0].cards = parseCards('9h 8h'); G.board = parseCards('7h 6c 2h'); EQ = {}; ODDS = {}; render(); openMath('exact'); }],
     ['tablet-math', 820, 1000, () => { G.players[0].cards = parseCards('Ts 8h'); G.board = []; EQ = {}; ODDS = {}; render(); openMath('top'); $('mathBody').scrollTop = 560; }],
-    ['phone-math', 390, 844, () => { G.players[0].cards = parseCards('9h 8h'); G.board = parseCards('7h 6c 2h'); EQ = {}; ODDS = {}; render(); openMath('top'); $('mathBody').scrollTop = 640; }]
+    ['phone-math', 390, 844, () => { G.players[0].cards = parseCards('9h 8h'); G.board = parseCards('7h 6c 2h'); EQ = {}; ODDS = {}; render(); openMath('top'); $('mathBody').scrollTop = 640; }],
+    // 4.8: looking back at a hand (the seeded game is played on, you calling or checking, to the first showdown with two opponents and more)
+    ['over', 1440, 900, () => { window.__end(); }],
+    ['recap', 1440, 900, () => { window.__end(); window.__recap(0); }],
+    ['recap-steps', 1440, 900, () => { window.__end(); window.__recap(760); }],
+    ['tablet-recap', 820, 1000, () => { window.__end(); window.__recap(420); }],
+    ['phone-recap', 390, 844, () => { window.__end(); window.__recap(560); }],
+    ['phone-recap-top', 390, 844, () => { window.__end(); window.__recap(0); }],
+    ['phone-recap-end', 390, 844, () => { window.__end(); window.__recap(99999); }],
+    ['small-recap', 320, 700, () => { window.__end(); window.__recap(1300); }],
+    // the coach's list of results beside four or five cards: under the cards where the room is small (a phone, and with five cards the column beside the table)
+    ['phone-over-draw', 390, 844, () => { window.__end(); document.querySelector('#coach ol.sd').scrollIntoView(); }],
+    ['phone-over-omaha', 390, 844, () => { window.__end(); document.querySelector('#coach ol.sd').scrollIntoView(); }],
+    ['over-draw', 1440, 900, () => { window.__end(); }]
   ];
   const fix = (name) => {   // the same game in both pages: seeded, with fixed cards
     let s = 7; Math.random = () => { let t = (s = (s + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const variant = name === 'omaha' ? 'omaha' : name === 'draw' ? 'draw' : 'holdem';
+    const variant = name === 'omaha' || name === 'phone-over-omaha' ? 'omaha' : name === 'draw' || name === 'phone-over-draw' || name === 'over-draw' ? 'draw' : 'holdem';
     setLang('de'); SET.hint = false; SET.variant = variant; SET.n = 6; SET.coach = 'show'; SET.banter = 0; cleanSet(); applyStatic(); stopTimer(); hideTalk();
     G = createGame(Object.assign(cfg(), { seed: 4242 })); HIST.past.length = 0; HIST.future.length = 0; buildSeats(); EQ = {}; ODDS = {}; QUIZ = null; G.log.length = 0; startHand(G);
     const street = name === 'preflop' || name === 'draw' ? 0 : 1;
     for (let g = 0; g < 400; g++) { const k = peek(); if (k === 'over') break; if (k === 'hero' && G.street >= street) break; if (k === 'hero') { if (G.phase === 'betting') { act(G, 0, { type: legal(G, 0).toCall > 0 ? 'call' : 'check' }); afterAction(G); G.tick++; } else break; } else autoStep(); }
     render(); document.querySelectorAll('*').forEach(e => { e.style.animation = 'none'; e.style.transition = 'none'; });
+    window.__end = () => {                                           // on to the end of a hand that two opponents and more see through to the showdown
+      SET.deal = false;
+      for (let h = 0; h < 60; h++) {
+        for (let g = 0; g < 600 && peek() !== 'over'; g++) { if (peek() !== 'hero') { autoStep(); continue; } if (G.phase === 'draw') { UI.discard = []; heroDraw(); stopTimer(); continue; } remember(); act(G, 0, { type: legal(G, 0).toCall > 0 ? 'call' : 'check' }); afterAction(G); G.tick++; }      // (in Five Card Draw you keep your five cards)
+        if (G.result.showdown && recapOpps().length >= 2 && !G.players[0].folded) break;
+        if (G.players[0].stack < G.bb * 20) G.players[0].stack = G.buyin;
+        nextHand(); stopTimer();
+      }
+      stopTimer(); hideTalk(); render();
+    };
+    window.__recap = top => { openRecap(); RECAP.story.end.forEach(x => RECAP.story.stages.forEach((st, k) => recapEq(x, k))); renderRecap(); $('recapBody').scrollTop = top; };      // every figure at once, so that both pages show the same
     return [peek(), G.street, G.handNo].join('/');
   };
   const { PNG } = (() => { try { return require('pngjs'); } catch (e) { return {}; } })();

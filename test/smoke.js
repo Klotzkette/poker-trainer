@@ -1,4 +1,4 @@
-/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,shots,phone,live node test/smoke.js
+/* Browser checks of the built page. Run all, or some parts: PARTS=func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,v48,shots,phone,live node test/smoke.js
    SITE=<path to index.html> runs the same checks against the website copy. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 const url = 'file://' + (process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'test', process.env.QUIRKS ? 'local-quirks.html' : 'local.html'));   // QUIRKS=1: the page without a doctype
 const shotDir = path.join(root, process.env.SITE ? 'shots-site' : process.env.QUIRKS ? 'shots-quirks' : 'shots');
 fs.mkdirSync(shotDir, { recursive: true });
-const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,shots,phone,live').split(',');
+const PARTS = (process.env.PARTS || 'func,ui,time,talk,v4,v41,v43,v44,v45,v46,v47,v48,shots,phone,live').split(',');
 const on = k => PARTS.includes(k);
 const shot = (p, name, full) => p.screenshot({ path: path.join(shotDir, name + '.png'), fullPage: full !== false });
 const GAMES = ['holdem', 'limit', 'short', 'pineapple', 'irish', 'omaha', 'omaha5', 'draw'];
@@ -52,6 +52,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
           else for (const p of G.players) { const k = p.cards.indexOf(c); if (k >= 0) { p.cards[k] = old; break; } }
           h.cards[j] = c;
         });
+        for (const p of G.players) p.dealt = p.cards.slice();      // what a player "was dealt" follows (for looking back at the hand)
         EQ = {}; ODDS = {}; QUIZ = null; render();
       },
       sound() {                                                     // every card exists once
@@ -560,47 +561,47 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
     console.log('V4');
     // a fresh visit: everything quiet
     let r = await v.evaluate(() => ({ banter: SET.banter, music: MUSIC.on, state: MUSIC.state, mp: $('btnMusic').getAttribute('aria-pressed'), tp: $('btnTalk').getAttribute('aria-pressed'), seen: SET.seen, fair: G.fair, title: $('btnMusic').title }));
-    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 10 && r.fair === true, JSON.stringify(r));
+    T('fresh visit: music and remarks off, no sound device touched', r.banter === 0 && !r.music && r.state === 'none' && r.mp === 'false' && r.tp === 'false' && r.seen === 11 && r.fair === true, JSON.stringify(r));
     // a visitor of the earlier version, who had the remarks on: off now, once
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const v2 = await ctx2.newPage();
     await v2.goto(url); await v2.waitForTimeout(300);
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 3, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });   // what Version 3 left behind
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, saved: JSON.parse(localStorage.getItem('pokertrainer1')).set }));
-    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 10 && r.hint && r.saved.banter === 0 && r.saved.seen === 10, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
+    T('earlier visitor: remarks switched off once, note shown again', r.banter === 0 && r.seen === 11 && r.hint && r.saved.banter === 0 && r.saved.seen === 11, JSON.stringify({ banter: r.banter, seen: r.seen, hint: r.hint }));
     await v2.evaluate(() => { document.querySelector('#btnTalk').click(); }); await v2.waitForTimeout(100); await v2.reload(); await v2.waitForTimeout(500);
-    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 10));
+    T('switching the remarks on afterwards is kept', await v2.evaluate(() => SET.banter === 1 && SET.seen === 11));
     // a visitor of version 4, with the remarks on and the note put away: the remarks stay, the note comes once more (it says what is new)
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 4, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(500);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, deal: SET.deal }));
-    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 10 && r.hint && /unterstrichene Begriffe/.test(r.text) && /Dann steht die Rechnung Schritt für Schritt da, mit deinen Karten/.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
+    T('a visitor of version 4: the remarks stay as they were, the note shows once more and names what is new', r.banter === 1 && r.seen === 11 && r.hint && /unterstrichene Begriffe/.test(r.text) && /Ein Tipp auf die Zahlen neben deinen Karten oder auf „Warum\?“ zeigt die Rechnung Schritt für Schritt\./.test(r.text) && /Klick auf deine Karten/.test(r.text) && /bunten Strauß/.test(r.text) && r.deal === true, JSON.stringify(r));
     // and a visitor of version 4.1 or 4.2, who has seen that note: the remarks stay, and the note comes once more for what is new now
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 5, hint: false, name: 'Tom', n: 6 }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent }));
-    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\. Dann steht die Rechnung Schritt für Schritt da/.test(r.text), JSON.stringify(r));
+    T('a visitor of version 4.2: the remarks stay as they were, and the note shows once more with what is new', r.banter === 2 && r.seen === 11 && r.hint && /^Neu: Ist eine Hand vorbei, kannst du am Tisch auf die Karten eines Gegners tippen, der bis zum Ende dabei war \(oder auf „Rückblick“\)\. Du siehst, was er hatte/.test(r.text), JSON.stringify(r));
     // and a visitor of version 4.3: the same once more, for the bouquet and the saloon piano
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 6, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(400);
     r = await v2.evaluate(() => ({ banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }));
-    T('a visitor of version 4.3: the remarks stay as they were, the note names the worked sum and the bouquet, the stored old standard of the music (piano alone) moves along to the band, and the music is still off', r.banter === 1 && r.seen === 10 && r.hint && /bunten Strauß/.test(r.text) && /Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung\./.test(r.text) && /Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen\./.test(r.text) && r.style === 'mix' && !r.on, JSON.stringify(r));
+    T('a visitor of version 4.3: the remarks stay as they were, the note names the worked sum and the bouquet, the stored old standard of the music (piano alone) moves along to the band, and the music is still off', r.banter === 1 && r.seen === 11 && r.hint && /bunten Strauß/.test(r.text) && /Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung\./.test(r.text) && /Ein Tipp auf die Zahlen neben deinen Karten oder auf „Warum\?“ zeigt die Rechnung Schritt für Schritt\./.test(r.text) && r.style === 'mix' && !r.on, JSON.stringify(r));
     // and a visitor of version 4.4, who knows the bouquet: the note comes once more, for the sums that now stand beside every chance; after "Verstanden" it stays away
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 2, seen: 7, hint: false, name: 'Tom', n: 6, musicStyle: 'mix' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(300);
     r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
-    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
+    T('a visitor of version 4.4: remarks and music setting stay as they were, the note shows once more and starts with what is new, and "Verstanden" puts it away', r.banter === 2 && r.seen === 11 && r.hint && /^Neu: Ist eine Hand vorbei, kannst du am Tisch auf die Karten eines Gegners tippen, der bis zum Ende dabei war \(oder auf „Rückblick“\)\./.test(r.text) && r.style === 'mix' && !r.on && r.gone, JSON.stringify(r));
     // and a visitor of version 4.5, who knows the sums: the note comes once more, for the dark look and the boogie-woogie that opens the music; nothing else of theirs changes
     await v2.evaluate(() => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: { banter: 1, seen: 8, hint: false, name: 'Tom', n: 6, musicStyle: 'west', theme: 'auto' }, lang: 'de', stats: {} })); });
     await v2.reload(); await v2.waitForTimeout(300);
     r = await v2.evaluate(() => { const o = { banter: SET.banter, seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, theme: SET.theme, look: document.documentElement.getAttribute('data-app-theme'), on: MUSIC.on }; $('hintOk').click(); o.gone = $('hint').hidden && SET.hint === false; return o; });
-    T('a visitor of version 4.5: remarks, a chosen music style and the look stay as they were, and the note shows once more: the sum step by step, the band as the standard, light and dark (the button with the moon, the D key)',
-      r.banter === 1 && r.seen === 10 && r.hint && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(r.text) && /Die Seite gibt es hell und dunkel \(Knopf mit dem Mond, Taste D\)\./.test(r.text) && r.style === 'west' && r.theme === 'auto' && r.look === null && !r.on && r.gone, JSON.stringify(r));
+    T('a visitor of version 4.5: remarks, a chosen music style and the look stay as they were, and the note shows once more: the look back first, then the sum step by step, light and dark (the button with the moon, the D key)',
+      r.banter === 1 && r.seen === 11 && r.hint && /^Neu: Ist eine Hand vorbei, kannst du am Tisch auf die Karten eines Gegners tippen, der bis zum Ende dabei war \(oder auf „Rückblick“\)\./.test(r.text) && /Die Seite gibt es hell und dunkel \(Knopf mit dem Mond, Taste D\)\./.test(r.text) && r.style === 'west' && r.theme === 'auto' && r.look === null && !r.on && r.gone, JSON.stringify(r));
     await v2.reload(); await v2.waitForTimeout(300);
-    T('the note of 4.7, once put away, stays away on the next visit', await v2.evaluate(() => $('hint').hidden && SET.seen === 10 && SET.hint === false));
+    T('the note of 4.8, once put away, stays away on the next visit', await v2.evaluate(() => $('hint').hidden && SET.seen === 11 && SET.hint === false));
     await v2.evaluate(() => { SET.hint = true; $('hint').hidden = false; });
     await v2.evaluate(() => { setLang('en'); }); r = await v2.evaluate(() => $('hint').textContent); await v2.evaluate(() => { setLang('de'); });
-    T('the note in English', /^New: tap the numbers beside your cards, or “Why\?”\. The sum is then set out step by step, with your cards: which cards count, what one is worth and how many are still to come\. By default the music now plays everything mixed, with a band; the saloon piano on its own is in the settings\. The page comes in light and dark \(the button with the moon, D key\)\./.test(r) && /colourful bouquet/.test(r), r);
+    T('the note in English', /^New: once a hand is over, you can tap the cards of an opponent who stayed to the end \(or “Look back”\)\. You see what they held, how their chance to win stood from the start to the river, and why they played that way\. Before that their cards stay face down\. A tap on the numbers beside your cards, or on “Why\?”, sets out the sum step by step\. The page comes in light and dark \(the button with the moon, D key\)\./.test(r) && /colourful bouquet/.test(r), r);
     await ctx2.close();
 
     // the numbers beside the cards
@@ -2488,7 +2489,7 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         openSetup(); await wait(60); const sel = $('setStyle'); o.opts = [...sel.options].slice(0, 3).map(x => x.value + '=' + x.textContent + (x.selected ? '*' : '')); o.line = $('muNow').textContent; o.note = $('setupBody').innerText.includes('Zuerst aus.') && $('setupBody').innerText.includes('Im Standard spielt eine kleine Band alles gemischt');
         setLang('en'); renderSetup(); o.en = [...$('setStyle').options].slice(0, 2).map(x => x.textContent); o.enNote = $('setupBody').innerText.includes('Off to begin with.') && $('setupBody').innerText.includes('By default a small band plays everything mixed'); setLang('de'); closeDlg('dlgSetup'); return o; });
       T('a first visit: the music is off and no sound device is touched; the programme is "Alles gemischt, mit Band", which heads the list in the settings as the standard, before "Saloon-Klavier allein"; in English too',
-        r.style === 'mix' && r.pref === 'mix' && !r.on && r.state === 'none' && r.pressed === 'false' && r.seen === 10 && J(r.opts) === J(['mix=Alles gemischt, mit Band (Standard)*', 'auto=Saloon-Klavier allein', 'west=Nur Western, vier Stile im Wechsel']) && r.line === 'Die Musik ist aus.' && r.note
+        r.style === 'mix' && r.pref === 'mix' && !r.on && r.state === 'none' && r.pressed === 'false' && r.seen === 11 && J(r.opts) === J(['mix=Alles gemischt, mit Band (Standard)*', 'auto=Saloon-Klavier allein', 'west=Nur Western, vier Stile im Wechsel']) && r.line === 'Die Musik ist aus.' && r.note
         && J(r.en) === J(['Everything mixed, with a band (default)', 'Saloon piano on its own']) && r.enNote, J(r));
       await m.click('#btnMusic'); await m.waitForFunction(() => MUSIC.on && MUSIC.info() && MUSIC.state === 'running', null, { timeout: 5000 });
       r = await m.evaluate(async () => { const i = MUSIC.info(), o = { name: i.name, solo: i.solo, line: musicLine(), next: [] }; for (let n = 0; n < 9; n++) { MUSIC.skip(); await new Promise(q => setTimeout(q, 110)); const j = MUSIC.info(); o.next.push(j.name); } $('btnMusic').click(); o.off = !MUSIC.on; return o; });
@@ -2498,9 +2499,9 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
         return m.evaluate(() => ({ style: SET.musicStyle, pref: MUSIC.pref, on: MUSIC.on, state: MUSIC.state, seen: SET.seen, hint: !$('hint').hidden, stored: JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, vol: SET.musicVol, banter: SET.banter })); };
       const a = await visit({ banter: 1, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'auto', musicVol: 40 }), hintText = await m.evaluate(() => $('hint').textContent);
       const b = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'tango' }), c = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'west' }), d = await visit({ banter: 0, seen: 8, hint: false, name: 'Tom', n: 6 }), e = await visit({ banter: 0, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'polka' });
-      T('a visitor of 4.6 who had the old standard stored (piano alone): it moves along to the band once, the volume and the remarks stay, the music is still off, and the note says what is new; a style someone chose (Tango, Nur Western) is kept; nothing stored, or something unknown, gives the standard',
-        J([a.style, a.stored, a.on, a.state, a.seen, a.hint, a.vol, a.banter]) === J(['mix', 'mix', false, 'none', 10, true, 40, 1]) && /Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen\./.test(hintText) && /^Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum\?“\./.test(hintText)
-        && b.style === 'tango' && b.stored === 'tango' && c.style === 'west' && d.style === 'mix' && e.style === 'mix' && [b, c, d, e].every(x => !x.on && x.state === 'none' && x.seen === 10), J([a, b, c, d, e, hintText.slice(0, 80)]));
+      T('a visitor of 4.6 who had the old standard stored (piano alone): it moves along to the band once, the volume and the remarks stay, the music is still off, and the note shows once more; a style someone chose (Tango, Nur Western) is kept; nothing stored, or something unknown, gives the standard',
+        J([a.style, a.stored, a.on, a.state, a.seen, a.hint, a.vol, a.banter]) === J(['mix', 'mix', false, 'none', 11, true, 40, 1]) && /^Neu: /.test(hintText)
+        && b.style === 'tango' && b.stored === 'tango' && c.style === 'west' && d.style === 'mix' && e.style === 'mix' && [b, c, d, e].every(x => !x.on && x.state === 'none' && x.seen === 11), J([a, b, c, d, e, hintText.slice(0, 80)]));
       // the piano alone stays a choice, and a choice is kept
       await m.evaluate(async () => { SET.deal = false; dealSkip(); openSetup(); await new Promise(q => setTimeout(q, 60)); const s = $('setStyle'); s.value = 'auto'; s.dispatchEvent(new Event('change', { bubbles: true })); closeDlg('dlgSetup'); });
       const before = await m.evaluate(() => ({ style: SET.musicStyle, stored: JSON.parse(localStorage.getItem('pokertrainer1')).set.musicStyle, seen: JSON.parse(localStorage.getItem('pokertrainer1')).set.seen }));
@@ -2509,7 +2510,534 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       await m.click('#btnMusic'); await m.waitForFunction(() => MUSIC.on && MUSIC.info() && MUSIC.state === 'running', null, { timeout: 5000 });
       const alone = await m.evaluate(() => { const i = MUSIC.info(), o = { name: i.name, solo: i.solo, line: musicLine(), pref: MUSIC.pref }; $('btnMusic').click(); return o; });
       T('"Saloon-Klavier allein", chosen in the settings afterwards, is kept over the next visit (the move to the band happens once only) and plays as before: a boogie-woogie for the piano alone opens it',
-        before.style === 'auto' && before.stored === 'auto' && before.seen === 10 && kept.style === 'auto' && !kept.on && kept.seen === 10 && alone.name === 'boogie' && alone.solo === true && alone.pref === 'auto' && /, Klavier allein\.$/.test(alone.line) && errs.length === 0, J([before, kept, alone, errs]));
+        before.style === 'auto' && before.stored === 'auto' && before.seen === 11 && kept.style === 'auto' && !kept.on && kept.seen === 11 && alone.name === 'boogie' && alone.solo === true && alone.pref === 'auto' && /, Klavier allein\.$/.test(alone.line) && errs.length === 0, J([before, kept, alone, errs]));
+      await ctx.close();
+    }
+  }
+  if (on('v48')) {
+    const S = require('./scene.js');
+    const T = (name, ok, detail) => { console.log('  ' + (ok ? 'ok  ' : 'FAIL') + ' ' + name + (detail ? ' · ' + detail : '')); check(ok, 'v48 ' + name + (detail ? ': ' + detail : '')); };
+    const J = x => JSON.stringify(x);
+    console.log('V4.8 looking back at a hand: what the others held, how their chances stood, and why they played that way');
+    let r, r2;
+    const pg = await open(1280, 900);
+    /* One hand of Texas Hold'em laid out card by card and move by move, the reasons of the computer players included (the engine writes them down
+       with every move; here they are given). Four players: you (Tom, small blind), Anna (big blind), Ben, Fatma (button).
+       Tom Ah Kh · Anna Qs Qd · Ben Ac 5c · Fatma Js 4d · board Kd 9c 6c, 2h, 3s. Fatma gives up on the flop; Tom wins the showdown against Anna and Ben. */
+    const MAIN = [[2, 'call', 0, 'limp'], [3, 'raise', 60, 'openLight'], [0, 'call'], [1, 'call', 0, 'callRaise'], [2, 'call', 0, 'callRaise'], 'street',
+      [0, 'check'], [1, 'check', 0, 'okCheck', 0.5], [2, 'raise', 120, 'bluff', 0.3], [3, 'fold'], [0, 'call'], [1, 'call', 0, 'odds', 0.45], 'street',
+      [0, 'check'], [1, 'check', 0, 'weakCheck', 0.3], [2, 'check', 0, 'weakCheck', 0.3], 'street',
+      [0, 'check'], [1, 'raise', 200, 'thin', 0.55], [2, 'call', 0, 'loose', 0.1], [0, 'call'], 'street'];
+    /* moves: [seat, move, raise to, reason, the player's own estimate] or 'street' (the next cards, at the end the showdown); upTo: only so many of them */
+    const script = (page, lang, upTo, moves) => page.evaluate(([lang, upTo, moves]) => {
+      if (LANG !== lang) setLang(lang);
+      $('dlgRecap').open && closeDlg('dlgRecap');
+      SET.variant = 'holdem'; SET.n = 4; SET.blind = 1; SET.buyinBB = 100; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; SET.level = 1; cleanSet(); applyStatic(); newGame(); stopTimer();
+      G.log.length = 0; G.button = 2; for (const p of G.players) { p.stack = G.buyin; p.buyins = 1; } startHand(G);
+      const want = ['Ah Kh', 'Qs Qd', 'Ac 5c', 'Js 4d'].map(parseCards), board = parseCards('Kd 9c 6c 2h 3s'), used = new Set(board.concat(...want));
+      G.players.forEach((p, i) => { p.cards = want[i].slice().sort((a, b) => b - a); p.dealt = p.cards.slice(); });
+      G.deck = freshDeck(52).filter(c => !used.has(c)).concat(board.slice().reverse());
+      HIST.past.length = 0; HIST.future.length = 0; EQ = {}; ODDS = {}; QUIZ = null;
+      for (const m of moves.slice(0, upTo === null ? moves.length : upTo)) {
+        remember();
+        if (m === 'street') { if (G.toAct !== -1 || G.phase !== 'betting') throw new Error('the round is not over'); nextStreet(G); }
+        else { if (G.toAct !== m[0]) throw new Error('seat ' + m[0] + ' should act, it is ' + G.toAct); const a = { type: m[1] }; if (m[2]) a.to = m[2]; if (m[3]) a.why = m[4] === undefined ? { k: m[3] } : { k: m[3], eq: m[4] }; act(G, m[0], a); afterAction(G); }
+        G.tick++;
+      }
+      render();
+      return { phase: G.phase, street: G.street, toAct: G.toAct, showdown: !!(G.result && G.result.showdown), won: G.players.map(p => p.won), inv: G.players.map(p => p.invested) };
+    }, [lang, upTo === undefined ? null : upTo, moves || MAIN]);
+    /* the ways into the look back that the page offers right now, and whether anything on the table gives a hidden card away */
+    const ways = page => page.evaluate(() => ({ seats: [...document.querySelectorAll('#seats .seat.can')].map(s => +s.id.slice(4)), btns: [...document.querySelectorAll('#seats button.hc')].map(b => +b.dataset.recap), glass: document.querySelectorAll('#seats .hc .lk').length,
+      bar: !!document.querySelector('#actions [data-act="recap"]'), coach: [...document.querySelectorAll('#coach [data-recap]')].map(b => +b.dataset.recap), faces: [...document.querySelectorAll('#seats .seat')].map(s => s.querySelectorAll('.card:not(.back)').length).join(''),
+      backs: [...document.querySelectorAll('#seats .seat')].map(s => s.querySelectorAll('.card.back').length).join(''), end: recapEnd().join(), can: recapCan(), open: $('dlgRecap').open }));
+    /* what the sheet says, part by part (spaces of every kind read as one space) */
+    const snap = page => page.evaluate(() => {
+      const b = $('recapBody'), d = $('dlgRecap'), tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), all = sel => [...b.querySelectorAll(sel)], lab = c => c.getAttribute('aria-label');
+      const tc = el => { if (!el) return ''; const c = el.cloneNode(true); c.querySelectorAll('.ct').forEach(x => x.replaceWith('[' + x.getAttribute('aria-label') + ']')); return tx(c); };      // a small card inside a sentence, by its name
+      return { open: d.open, title: tx($('dlgRecapT')), close: tx(d.querySelector('[data-close]')), who: RECAP.who, chips: all('.rc-who .chipbtn').map(x => tx(x) + (x.getAttribute('aria-pressed') === 'true' ? '*' : '')), whoLab: tx(b.querySelector('.rc-who .rc-k')),
+        name: tx(b.querySelector('.rc-name')), hand: all('.rc-hand .card').map(lab).join(', '), dim: all('.rc-hand .card.dim').length, lead: tx(b.querySelector('.rc-lead')), net: tx(b.querySelector('.rc-net')), netCls: (b.querySelector('.rc-net b') || {}).className, style: tx(b.querySelector('.rc-top .c-small')), hid: tx(b.querySelector('.mx-short')),
+        oddsH: tx(b.querySelector('.rc-odds .mx-h')), cols: all('.rc-t thead th').map(tx), rows: all('.rc-t tbody tr').map(t => [tx(t.cells[0]) + (t.classList.contains('here') ? '*' : '')].concat([...t.cells].slice(1).map(c => tx(c) + (c.querySelector('.rc-dot') ? '●' : '')))), foot: [...b.querySelector('.rc-t tfoot tr').cells].map(tx),
+        bars: all('.rc-t tbody td[data-eq] .rc-bar > i').length, wait: all('.rc-w').length, note: tx(b.querySelector('.rc-odds .c-small')), stepsH: tx(all('.mx-h')[1]),
+        steps: all('.rc-s').map(s => ({ no: tx(s.querySelector('.mx-no')), h: tx(s.querySelector('h3')), a: tx(s.querySelector('.mx-a')), own: [...s.querySelectorAll('.rc-own .card')].map(lab).join(', '), board: [...s.querySelectorAll('.rc-cards:not(.rc-five) .rc-brd .card')].map(c => lab(c) + (c.classList.contains('fresh') ? '+' : '')).join(', '),
+          hand: tc(s.querySelector('.rc-h')), lead: tx(s.querySelector('.rc-lead2')), dot: s.querySelector('.rc-lead2 .rc-dot') ? (s.querySelector('.rc-lead2 .rc-dot.off') ? 'o' : '●') : '', ch: tx(s.querySelector('.rc-ch')), meter: !!s.querySelector('.meter'), moves: [...s.querySelectorAll('.rc-moves li')].map(li => [tc(li.querySelector('b')), tc(li.querySelector('.rc-y'))]),
+          p: [...s.querySelectorAll(':scope > p:not(.rc-h):not(.rc-lead2):not(.rc-ch)')].map(tx), five: [...s.querySelectorAll('.rc-five .card')].map(c => lab(c) + (c.classList.contains('mine') ? '*' : '')).join(', '), fiveLab: tx(s.querySelector('.rc-five .rc-k')) })),
+        more: all('.mx-more').map(m => ({ h: tx(m.querySelector('h3')), p: [...m.querySelectorAll('p')].map(tx), chips: [...m.querySelectorAll('.chipbtn')].map(c => c.dataset.term + '=' + tx(c)) })),
+        text: tx(b), over: b.scrollWidth - b.clientWidth, paused, terms: all('dfn.term').map(x => x.dataset.k + ':' + x.textContent) };
+    });
+    /* the chances as the engine gives them for the hand on the table, written as the page writes them */
+    const engine = page => page.evaluate(() => { const St = handStory(G); return { end: St.end, stages: St.stages.map(st => ({ key: st.key, in: st.in.length, board: st.board.length })),
+      eq: Object.fromEntries(St.end.map(i => [i, St.stages.map((st, k) => { const c = storyChance(G, St, i, k); return c ? pct(c.eq, 0).replace(/\u00a0/g, ' ') : '–'; })])), raw: Object.fromEntries(St.end.map(i => [i, St.stages.map((st, k) => (storyChance(G, St, i, k) || {}).eq)])) }; });
+    const settle = page => page.waitForFunction(() => $('dlgRecap').open && !$('recapBody').querySelector('.rc-w'), null, { timeout: 8000 });
+
+    // ---- never before the hand is over
+    {
+      const seen = [];
+      for (const upTo of [0, 3, 6, 9, 13, 17, 20]) { await script(pg, 'de', upTo); const w = await ways(pg); await pg.evaluate(() => { openRecap(); openRecap(1); openRecap(2); }); const w2 = await ways(pg); seen.push([upTo, w.seats.length, w.btns.length, w.glass, w.bar, w.coach.length, w.faces, w.end, w.can, w2.open].join('/')); }
+      T('while a hand is running (before the flop, on the flop, the turn and the river, up to the last call) nothing leads to the look back and no card of an opponent shows: no button at a seat, none under the table, none in the coach, and asking for the sheet does nothing',
+        seen.every(x => /^\d+\/0\/0\/0\/false\/0\/000\/\/false\/false$/.test(x)), J(seen));
+    }
+
+    // ---- the hand is over: the ways in, and the sheet word for word
+    r = await script(pg, 'de');
+    const W = await ways(pg);
+    T('the laid-out hand ends in a showdown: Tom wins 12,00 € against Anna and Ben, Fatma gave up on the flop', r.phase === 'over' && r.showdown && J(r.won) === J([1200, 0, 0, 0]) && J(r.inv) === J([380, 380, 380, 60]), J(r));
+    T('now the cards of everyone who stayed to the end are a button with a small glass (Anna, Ben), Fatma, who gave up, has none; a button "Rückblick" stands beside "Nächste Hand", and the coach\'s list has a link for each of the two',
+      J(W.seats) === '[1,2]' && J(W.btns) === '[1,2]' && W.glass === 2 && W.bar && J(W.coach) === '[1,2]' && W.faces === '220' && W.end === '0,1,2' && W.can && !W.open, J(W));
+    r = await pg.evaluate(() => { const b = document.querySelector('#seat2 button.hc'), tx = el => el.textContent.replace(/[\s\u00a0]+/g, ' ').trim(); return { title: b.title, cards: [...b.querySelectorAll('.card')].map(c => c.getAttribute('aria-label')).join(', '), says: tx(b.querySelector('.vh')), glassHidden: b.querySelector('.lk').getAttribute('aria-hidden'), type: b.type,
+      hint: tx(document.querySelector('#coachBody .rc-hint')), links: [...document.querySelectorAll('#coachBody .rc-go')].map(tx).join('|'), bar: tx(document.querySelector('#actions [data-act="recap"]')), barTip: document.querySelector('#actions [data-act="recap"]').title, cursor: getComputedStyle($('seat2')).cursor, cursorOut: getComputedStyle($('seat3')).cursor }; });
+    T('the button at a seat is read out as its cards and what it does; the coach says how to look back',
+      r.title === 'Rückblick: Was hatte Ben, und wie standen die Chancen?' && r.cards === 'Ass Kreuz, Fünf Kreuz' && r.says === r.title && r.glassHidden === 'true' && r.type === 'button' && /^Tippe am Tisch auf die Karten eines Gegners, der bis zum Ende dabei war: Du siehst, was er hatte, wie seine Chancen von Anfang an standen und warum er so gespielt hat\.$/.test(r.hint)
+      && r.links === 'Rückblick|Rückblick' && r.bar === 'Rückblick' && /Was hatten die anderen/.test(r.barTip) && r.cursor === 'pointer' && r.cursorOut !== 'pointer', J(r));
+    await pg.click('#seat2 button.hc'); await settle(pg);
+    let s = await snap(pg); const E = await engine(pg);
+    T('a tap on Ben\'s cards opens the sheet "Rückblick auf diese Hand" at Ben: his two cards, what they came to, what the hand cost him and how he plays; the game holds meanwhile',
+      s.open && s.title === 'Rückblick auf diese Hand' && s.close === 'Schließen' && s.who === 2 && s.name === 'Ben' && s.hand === 'Ass Kreuz, Fünf Kreuz' && s.lead === 'Am Ende: High Card (Ass)' && s.net === 'Ergebnis dieser Hand: −3,80 €' && s.netCls === 'down'
+      && s.style === 'Spielweise: geht fast immer mit und erhöht selten. Spielstärke: Mittel.' && s.hid === '' && s.paused === true && s.over === 0, J([s.title, s.name, s.hand, s.lead, s.net, s.netCls, s.style, s.paused]));
+    T('everyone who stayed to the end can be chosen, the opponents first and you last',
+      s.whoLab === 'Bis zum Ende dabei' && J(s.chips) === J(['Anna', 'Ben*', 'Tom (du)']), J(s.chips));
+    const row = (i, name) => [name].concat(E.eq[i]);
+    T('the table gives the chance to win of each of them at every stage, as the engine reckons it from that player\'s own cards against random cards for everyone still in; a dot marks the best hand of the moment (Tom, from the flop on), and the last line says how many players were in',
+      s.oddsH === 'Gewinnchance im Verlauf' && J(s.cols) === J(['Start', 'Flop', 'Turn', 'River', 'Ende']) && s.rows.length === 3
+      && J(s.rows[0]) === J(row(1, 'Anna').concat(['verliert'])) && J(s.rows[1]) === J(row(2, 'Ben*').concat(['verliert'])) && J(s.rows[2]) === J(['Tom (du)', E.eq[0][0], E.eq[0][1] + '●', E.eq[0][2] + '●', E.eq[0][3] + '●', 'gewinnt'])
+      && J(s.foot) === J(['Spieler dabei', '4', '4', '3', '3', '3']) && s.bars === 12 && s.wait === 0 && E.raw[0][1] > 0.5 && E.raw[0][1] > E.raw[1][1] && E.raw[0][3] > E.raw[1][3] && E.raw[2][3] < 0.2 && E.raw[1][0] > 0.45 && E.raw[1][0] > E.raw[0][0] && E.raw[0][0] > E.raw[2][0]
+      && /^Gerechnet wie neben deinen eigenen Karten: die Karten eines Spielers gegen zufällige Karten aller, die in dem Moment noch dabei waren\. Mehr konnte am Tisch niemand wissen, denn die Karten der anderen lagen verdeckt\. hatte in dem Moment die beste Hand unter diesen Spielern\.$/.test(s.note), J([s.cols, s.rows, s.foot, E.raw]));
+    const BEN = [
+      ['1', 'Vor dem Flop', E.eq[2][0], 'Ass Kreuz, Fünf Kreuz', '', 'A5s: Ass und Fünf in einer Farbe (suited). Als Starthand spielbar.', '', '', `Gewinnchance ${E.eq[2][0]} gegen 3 Gegner Schnitt bei 4 Spielern: 25 %`,
+        [['Call 0,20 €', 'Spielbare Karten, und niemand hatte erhöht: billig mitgegangen, um die nächsten Karten zu sehen (Limp).'], ['Call 0,40 €', 'Gut genug, um die Erhöhung zu bezahlen, aber nicht stark genug, um selbst noch einmal zu erhöhen.']]],
+      ['2', 'Flop', E.eq[2][1], 'Ass Kreuz, Fünf Kreuz', 'König Karo+, Neun Kreuz+, Sechs Kreuz+', 'In dem Moment: High Card (Ass). Dazu 9 Outs (Flush), nach der Faustregel 9 × 4 − 1 = 35 % bis zum River.', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[2][1]} gegen 3 Gegner Schnitt bei 4 Spielern: 25 %`,
+        [['Bet 1,20 €', 'Noch keine starke Hand, aber ein Draw mit vielen Outs: gesetzt als Semi-Bluff. Geben die anderen auf, ist es gut. Wenn nicht, kann der Draw noch ankommen.']]],
+      ['3', 'Turn', E.eq[2][2], 'Ass Kreuz, Fünf Kreuz', 'König Karo, Neun Kreuz, Sechs Kreuz, Zwei Herz+', 'In dem Moment: High Card (Ass). Dazu 9 Outs (Flush), nach der Faustregel 9 × 2 = 18 % mit der letzten Karte.', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[2][2]} gegen 2 Gegner Schnitt bei 3 Spielern: 33 %`,
+        [['Check', 'Nichts, was einen Einsatz lohnt. Schieben kostet nichts.']]],
+      ['4', 'River', E.eq[2][3], 'Ass Kreuz, Fünf Kreuz', 'König Karo, Neun Kreuz, Sechs Kreuz, Zwei Herz, Drei Pik+', 'In dem Moment: High Card (Ass).', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[2][3]} gegen 2 Gegner Schnitt bei 3 Spielern: 33 %`,
+        [['Call 2,00 €', 'Mitgehen kostete 2,00 €, gespielt wurde dann um 10,00 €. Das lohnt sich erst ab 20 % Gewinnchance (2,00 € ÷ 10,00 €, die Pot Odds). Ben sah die eigene Chance eher darunter und ging trotzdem mit.']]]];
+    const stepIs = (st, x) => J([st.no, st.h, st.a, st.own, st.board, st.hand, st.lead, st.dot, st.ch, st.moves]) === J(x) && st.meter;
+    T('Ben\'s way through the hand, step by step: before the flop his starting hand with its rating and why he called twice; on the flop the 9 outs of his flush draw with their rule of thumb (9 × 4 − 1 = 35 %), who was ahead, and his bet named for what it was, a semi-bluff; on the river the price of his call (2,00 € ÷ 10,00 € = 20 %) and that he called although he put his chance lower',
+      s.stepsH === 'Schritt für Schritt: Ben' && s.steps.length === 5 && BEN.every((x, n) => stepIs(s.steps[n], x)), J(s.steps.slice(0, 4).map((st, n) => stepIs(st, BEN[n]) ? 'ok' : [st.no, st.h, st.a, st.own, st.board, st.hand, st.lead, st.dot, st.ch, st.moves])));
+    const fin = s.steps[4];
+    T('the last step is the showdown: what Ben showed, against whom he lost, the five cards that counted with his own two marked, and what the hand cost',
+      fin.no === '5' && fin.h === 'Showdown' && fin.a === '−3,80 €' && J(fin.p) === J(['Ben zeigt High Card (Ass) und verliert gegen Paar Könige von Tom.']) && fin.fiveLab === 'Diese fünf Karten zählen' && fin.five === 'Ass Kreuz*, König Karo, Neun Kreuz, Sechs Kreuz, Fünf Kreuz*' && fin.moves.length === 0, J(fin));
+    T('at the end a sentence on how to play against Ben, a note that the computer players only estimate, and the entries of the glossary to read up',
+      J(s.more[0]) === J({ h: 'Für die nächste Hand', p: ['Ben geht fast immer mit und erhöht selten. Bluffen lohnt sich gegen Ben kaum. Mit einer guten Hand darfst du dafür ruhig mehr setzen: Es wird bezahlt.', 'Die Computerspieler überschlagen ihre Chance nur grob, so wie ein Mensch am Tisch. Darum passt nicht jede Entscheidung genau zur ausgerechneten Zahl.'], chips: [] })
+      && s.more[1].h === 'Zum Nachlesen' && J(s.more[1].chips) === J(['equity=Equity (Gewinnchance)', 'potodds=Pot Odds', 'valuebet=Value Bet', 'bluff=Bluff', 'semibluff=Semi-Bluff', 'cbet=Continuation Bet (C-Bet)', 'position=Position']) && !/undefined|NaN|\[object|=>|function/.test(s.text), J(s.more));
+    T('the key terms of the sheet are marked where they stand (Limp, Outs, Faustregel, Semi-Bluff, Pot Odds, Gewinnchance, the moves and the kinds of hand), but not in the table and not in the headings',
+      ['g:limp:Limp', 'g:outs:Outs', 'g:rule24:Faustregel', 'g:semibluff:Semi-Bluff', 'g:potodds:Pot Odds', 'g:equity:Gewinnchance', 'g:call:Call', 'g:check:Check', 'g:bet:Bet', 'h:0:High Card', 'h:5:Flush'].every(x => s.terms.includes(x))
+      && (await pg.evaluate(() => $('recapBody').querySelectorAll('.rc-t dfn, .mx-sh dfn, .rc-who dfn, .rc-name dfn, .mx-h dfn, .chipbtn dfn').length)) === 0, J(s.terms.slice(0, 40)));
+
+    // ---- another player: by the chip and by the row of the table; Anna's reasons; your own way without reasons
+    await pg.click('#recapBody .rc-who [data-rc="1"]'); await settle(pg); s = await snap(pg);
+    r = await pg.evaluate(() => ({ focus: document.activeElement.textContent.trim(), inChips: !!document.activeElement.closest('.rc-who') }));
+    const ANNA = [
+      ['1', 'Vor dem Flop', E.eq[1][0], 'Dame Karo, Dame Pik', '', 'QQ: Paar Damen auf der Hand (Pocket Pair). Als Starthand stark.', '', '', `Gewinnchance ${E.eq[1][0]} gegen 3 Gegner Schnitt bei 4 Spielern: 25 %`,
+        [['Big Blind 0,20 €', 'Pflichteinsatz, reihum fällig: keine Entscheidung.'], ['Call 0,40 €', 'Starke Karten: die Erhöhung bezahlt, ohne selbst noch einmal zu erhöhen.']]],
+      ['2', 'Flop', E.eq[1][1], 'Dame Karo, Dame Pik', 'König Karo+, Neun Kreuz+, Sechs Kreuz+', 'In dem Moment: Paar Damen. Dazu 2 Outs (Drilling), nach der Faustregel 2 × 4 = 8 % bis zum River.', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[1][1]} gegen 3 Gegner Schnitt bei 4 Spielern: 25 %`,
+        [['Check', 'Gute Hand, aber kein Einsatz: den Pot klein gehalten.'], ['Call 1,20 €', 'Mitgehen kostete 1,20 €, gespielt wurde dann um 6,00 €. Das lohnt sich ab 20 % Gewinnchance (1,20 € ÷ 6,00 €, die Pot Odds). Anna schätzte die eigene Chance höher. In dem Moment waren nur noch 2 Gegner dabei: Das hebt die Chance.']]],
+      ['3', 'Turn', E.eq[1][2], 'Dame Karo, Dame Pik', 'König Karo, Neun Kreuz, Sechs Kreuz, Zwei Herz+', 'In dem Moment: Paar Damen. Dazu 2 Outs (Drilling), nach der Faustregel 2 × 2 = 4 % mit der letzten Karte.', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[1][2]} gegen 2 Gegner Schnitt bei 3 Spielern: 33 %`,
+        [['Check', 'Nichts, was einen Einsatz lohnt. Schieben kostet nichts.']]],
+      ['4', 'River', E.eq[1][3], 'Dame Karo, Dame Pik', 'König Karo, Neun Kreuz, Sechs Kreuz, Zwei Herz, Drei Pik+', 'In dem Moment: Paar Damen.', 'Vorn lag in dem Moment Tom (Paar Könige).', 'o', `Gewinnchance ${E.eq[1][3]} gegen 2 Gegner Schnitt bei 3 Spielern: 33 %`,
+        [['Bet 2,00 €', 'Gute Hand, besser als der Schnitt am Tisch: gesetzt, damit schwächere Hände bezahlen (Value Bet).']]]];
+    T('the chip "Anna" shows her way instead, and the chip keeps the focus: pocket queens rated strong; the call on the flop with its price (1,20 € ÷ 6,00 € = 20 %) and the remark that only two opponents were left by then; on the river a bet for value, as no card was to come',
+      s.who === 1 && J(s.chips) === J(['Anna*', 'Ben', 'Tom (du)']) && r.focus === 'Anna' && r.inChips && s.name === 'Anna' && s.lead === 'Am Ende: Paar Damen' && s.style === 'Spielweise: spielt wenige Hände, die aber mit Druck. Spielstärke: Mittel.' && s.rows[0][0] === 'Anna*' && s.rows[1][0] === 'Ben'
+      && ANNA.every((x, n) => stepIs(s.steps[n], x)) && J(s.steps[4].p) === J(['Anna zeigt Paar Damen und verliert gegen Paar Könige von Tom.']) && /^Anna spielt wenige Hände, die aber mit Druck\./.test(s.more[0].p[0]), J(s.steps.slice(0, 4).map((st, n) => stepIs(st, ANNA[n]) ? 'ok' : [st.no, st.h, st.a, st.own, st.board, st.hand, st.lead, st.dot, st.ch, st.moves])));
+    await pg.click('#recapBody .rc-t [data-rc="0"]'); await settle(pg); s = await snap(pg);
+    r = await pg.evaluate(() => ({ focus: document.activeElement.textContent.replace(/\s+/g, ' ').trim(), inTable: !!document.activeElement.closest('.rc-t') }));
+    T('your own row of the table shows your way through the hand: what you held and did, without reasons (they are written down for the computer players only), the best hand of the moment from the flop on, and what you won',
+      s.who === 0 && r.focus === 'Tom (du)' && r.inTable && s.name === 'Tom (du)' && s.lead === 'Am Ende: Paar Könige' && s.net === 'Ergebnis dieser Hand: +8,20 €' && s.netCls === 'up' && s.style === '' && s.steps.length === 5
+      && J(s.steps.map(st => st.moves)) === J([[['Small Blind 0,10 €', 'Pflichteinsatz, reihum fällig: keine Entscheidung.'], ['Call 0,50 €', '']], [['Check', ''], ['Call 1,20 €', '']], [['Check', '']], [['Check', ''], ['Call 2,00 €', '']], []])
+      && s.steps[0].hand === 'AKs: Ass und König in einer Farbe (suited). Als Starthand stark.' && s.steps[1].hand === 'In dem Moment: Paar Könige. Dazu 5 Outs (Drilling 2, Zwei Paare 3), nach der Faustregel 5 × 4 = 20 % bis zum River.' && J(s.steps.slice(1, 4).map(st => st.lead + st.dot)) === J(Array(3).fill('In dem Moment die beste Hand unter denen, die bis zum Ende blieben.●'))
+      && J(s.steps[4].p) === J(['Tom zeigt Paar Könige und gewinnt 12,00 €.']) && s.steps[4].a === '+8,20 €' && s.steps[4].five === 'Ass Herz*, König Herz*, König Karo, Neun Kreuz, Sechs Kreuz' && s.more[0].h === '' && /^Das war dein eigener Weg durch die Hand\./.test(s.more[0].p[0]), J([s.name, s.lead, s.net, s.steps.map(st => [st.hand, st.lead, st.dot, st.moves]), s.steps[4], s.more[0]]));
+
+    // ---- closing, and the other ways in
+    {
+      const out = {};
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(80); out.esc = !(await ways(pg)).open; out.unpaused = await pg.evaluate(() => paused === false && peek() === 'over');
+      await pg.click('#seat1 .plate'); await settle(pg); out.plate = (await snap(pg)).who;
+      const hand0 = await pg.evaluate(() => G.handNo);
+      await pg.keyboard.press(' '); await pg.waitForTimeout(80); out.space = await pg.evaluate(h => !$('dlgRecap').open && G.phase === 'over' && G.handNo === h && !UI.dealing, hand0);      // the space bar belongs to the sheet (its button "Schließen" has the focus), not to "next hand"
+      await pg.click('#seat1 .plate'); await settle(pg);
+      await pg.click('#dlgRecap [data-close]'); await pg.waitForTimeout(60); out.closeBtn = !(await ways(pg)).open;
+      await pg.focus('#seat2 button.hc'); await pg.keyboard.press('Enter'); await settle(pg); out.key = (await snap(pg)).who; out.focusIn = await pg.evaluate(() => $('dlgRecap').contains(document.activeElement));
+      await pg.mouse.click(8, 8); await pg.waitForTimeout(80); out.backdrop = !(await ways(pg)).open;
+      await pg.click('#coachBody .rc-go[data-recap="1"]'); await settle(pg); out.coach = (await snap(pg)).who; await pg.keyboard.press('Escape');
+      await pg.click('#actions [data-act="recap"]'); await settle(pg); out.bar = (await snap(pg)).who; await pg.keyboard.press('Escape'); await pg.waitForTimeout(60);      // the button under the table: the opponent with the best hand
+      out.fatma = await pg.evaluate(() => { openRecap(3); const w = RECAP.who; closeDlg('dlgRecap'); return w; });      // someone who gave up cannot be looked at: the sheet opens at the best opponent
+      out.hero = await pg.evaluate(() => { document.querySelector('#dock .hand').click(); const o = [$('dlgPoss').open, $('dlgRecap').open]; closeDlg('dlgPoss'); return o; });
+      T('Escape, "Schließen" and a click beside the sheet close it and the game goes on; a tap on the name plate, the Enter key on the cards, the coach\'s link and the button under the table open it (that one at the opponent with the best hand, Anna); the space bar closes the sheet and does not start the next hand; your own cards still open "Was ist möglich?"',
+        out.esc && out.unpaused && out.plate === 1 && out.space && out.closeBtn && out.key === 2 && out.focusIn && out.backdrop && out.coach === 1 && out.bar === 1 && out.fatma === 1 && J(out.hero) === '[true,false]', J(out));
+    }
+
+    // ---- the other rows fill in after the sheet is there; the same hand gives the same figures
+    r = await pg.evaluate(async () => {
+      RECAP.key = ''; openRecap(2); const b = $('recapBody'), cell = (i, k) => b.querySelector(`td[data-eq="${i}|${k}"]`).textContent.replace(/[\s\u00a0]+/g, ' ').trim();
+      const at0 = { mine: [0, 1, 2, 3].map(k => cell(2, k)), others: b.querySelectorAll('.rc-w').length };
+      for (let g = 0; g < 400 && b.querySelector('.rc-w'); g++) await new Promise(q => setTimeout(q, 10));
+      const first = [...b.querySelectorAll('td[data-eq]')].map(td => td.textContent.replace(/[\s\u00a0]+/g, ' ').trim()); closeDlg('dlgRecap');
+      RECAP.key = ''; openRecap(1); for (let g = 0; g < 400 && b.querySelector('.rc-w'); g++) await new Promise(q => setTimeout(q, 10));
+      const second = [...b.querySelectorAll('td[data-eq]')].map(td => td.textContent.replace(/[\s\u00a0]+/g, ' ').trim()); closeDlg('dlgRecap');
+      return { at0, first, second };
+    });
+    T('the sheet is there at once with the figures of the player it shows; the rows of the others follow within a moment; worked out afresh, the same hand gives the same figures',
+      r.at0.mine.every(x => /^\d+ %$/.test(x)) && J(r.at0.mine) === J(E.eq[2]) && r.at0.others === 8 && r.first.length === 12 && r.first.every(x => /^\d+ %$/.test(x)) && J(r.first) === J(r.second), J(r));
+
+    // ---- back and forward in time: the way in goes and comes with the end of the hand
+    r = await pg.evaluate(() => { const o = {}; stepBack(); o.back = [G.phase, document.querySelectorAll('#seats .seat.can, [data-recap], [data-act="recap"]').length, recapCan()]; openRecap(1); o.refused = !$('dlgRecap').open;
+      stepForward(); o.fwd = [G.phase, document.querySelectorAll('#seats .seat.can').length, recapCan()]; openRecap(2); o.again = [$('dlgRecap').open, RECAP.who, $('recapBody').querySelector('.rc-name').textContent]; closeDlg('dlgRecap'); return o; });
+    T('one step back (the last call is open again) takes the ways in away, and the sheet cannot be asked for; one step forward, the hand is over again and they are back', J(r.back) === J(['betting', 0, false]) && r.refused && J(r.fwd) === J(['over', 2, true]) && J(r.again) === J([true, 2, 'Ben']), J(r));
+
+    // ---- in English
+    await script(pg, 'en'); await pg.click('#seat2 button.hc'); await settle(pg); s = await snap(pg); const EE = await engine(pg);
+    T('the same hand in English: every part of the sheet, word for word',
+      s.title === 'Looking back at this hand' && s.close === 'Close' && s.whoLab === 'Stayed to the end' && J(s.chips) === J(['Anna', 'Ben*', 'Tom (you)']) && s.lead === 'In the end: High card (Ace)' && s.net === 'Result of this hand: −€3.80' && s.style === 'Style: calls almost everything and rarely raises. Strength: Medium.'
+      && s.oddsH === 'The chance to win, stage by stage' && J(s.cols) === J(['Start', 'Flop', 'Turn', 'River', 'End']) && J(s.rows[1]) === J(['Ben*'].concat(EE.eq[2], ['loses'])) && s.rows[2][5] === 'wins' && J(s.foot) === J(['Players in', '4', '4', '3', '3', '3']) && s.stepsH === 'Step by step: Ben'
+      && J(s.steps.map(st => st.h)) === J(['Before the flop', 'Flop', 'Turn', 'River', 'Showdown'])
+      && s.steps[0].hand === 'A5s: Ace and Five of one suit (suited). As a starting hand: playable.' && s.steps[0].ch === `Chance to win ${EE.eq[2][0]} against 3 opponents average with 4 players: 25%`
+      && J(s.steps[0].moves) === J([['Call €0.20', 'Playable cards, and nobody had raised: called cheaply to see the next cards (a limp).'], ['Call €0.40', 'Good enough to pay for the raise, not strong enough to raise again.']])
+      && s.steps[1].hand === 'At that moment: High card (Ace). Plus 9 outs (Flush), by the rule of thumb 9 × 4 − 1 = 35% by the river.' && s.steps[1].lead === 'Ahead at that moment: Tom (Pair of Kings).'
+      && J(s.steps[1].moves) === J([['Bet €1.20', 'No strong hand yet, but a draw with many outs: bet as a semi-bluff. If the others give up, fine. If not, the draw can still come in.']])
+      && J(s.steps[3].moves) === J([['Call €2.00', 'Calling cost €2.00 to play for €10.00. That only pays from a 20% chance to win (€2.00 ÷ €10.00, the pot odds). Ben put the chance rather lower and called all the same.']])
+      && J(s.steps[4].p) === J(['Ben shows High card (Ace) and loses to Tom’s Pair of Kings.']) && s.steps[4].fiveLab === 'These five cards count'
+      && s.more[0].h === 'For the next hand' && /^Ben calls almost everything and rarely raises\. Bluffing Ben hardly pays\./.test(s.more[0].p[0]) && /only estimate their chance roughly/.test(s.more[0].p[1]) && s.more[1].h === 'To read up'
+      && J(s.more[1].chips) === J(['equity=Equity (chance to win)', 'potodds=Pot odds', 'valuebet=Value bet', 'bluff=Bluff', 'semibluff=Semi-bluff', 'cbet=Continuation bet (c-bet)', 'position=Position']) && !/undefined|NaN|\[object|=>|function/.test(s.text),
+      J([s.title, s.chips, s.lead, s.net, s.style, s.cols, s.rows, s.steps.map(st => [st.h, st.hand, st.lead, st.ch, st.moves, st.p]), s.more]));
+    await pg.click('#recapBody .rc-who [data-rc="1"]'); await settle(pg); s = await snap(pg);
+    T('Anna in English: the price of her call and the opponents left, the bet for value on the river',
+      s.steps[0].hand === 'QQ: a pair of Queens in the hand (a pocket pair). As a starting hand: strong.' && J(s.steps[0].moves) === J([['Big blind €0.20', 'A forced bet, due in turn: not a decision.'], ['Call €0.40', 'Strong cards: paid for the raise without raising again.']])
+      && s.steps[1].moves[1][1] === 'Calling cost €1.20 to play for €6.00. That pays from a 20% chance to win (€1.20 ÷ €6.00, the pot odds). Anna put the chance higher than that. At that moment only 2 opponents were left in, which lifts the chance.'
+      && s.steps[3].moves[0][1] === 'A good hand, better than the average at the table: bet so that weaker hands pay (a value bet).' && J(s.steps[4].p) === J(['Anna shows Pair of Queens and loses to Tom’s Pair of Kings.']), J(s.steps.map(st => [st.hand, st.moves, st.p])));
+    r = await pg.evaluate(() => { closeDlg('dlgRecap'); const tx = el => el.textContent.replace(/[\s\u00a0]+/g, ' ').trim(); return { seat: document.querySelector('#seat1 button.hc').title, bar: tx(document.querySelector('#actions [data-act="recap"]')), hint: tx(document.querySelector('#coachBody .rc-hint')), links: tx(document.querySelector('#coachBody .rc-go')) }; });
+    T('the ways in speak English too', r.seat === 'Look back: what did Anna hold, and how did the chances stand?' && r.bar === 'Look back' && /^Tap the cards of an opponent who stayed to the end: you see what they held, how their chances stood from the start and why they played that way\.$/.test(r.hint) && r.links === 'Look back', J(r));
+    await pg.evaluate(() => setLang('de'));
+
+    // ---- a pot taken unseen: the winner's cards stay face down on the table, and the sheet shows them all the same
+    r = await script(pg, 'de', undefined, [[2, 'raise', 60, 'open'], [3, 'fold'], [0, 'fold'], [1, 'fold']]);
+    {
+      const w = await ways(pg), coach = await pg.evaluate(() => document.querySelector('#coachBody .c-note').textContent.replace(/[\s\u00a0]+/g, ' ').trim());
+      T('Ben raises and everybody gives up: no showdown, his two cards stay face down on the table; they are a button all the same, and the coach says that in the trainer you may look',
+        r.phase === 'over' && !r.showdown && J(r.won) === J([0, 0, 50, 0]) && J(w.seats) === '[2]' && J(w.btns) === '[2]' && w.faces === '000' && w.backs === '020' && w.bar && J(w.coach) === '[2]'
+        && coach === 'Alle anderen sind ausgestiegen. Es gibt keinen Showdown (das Aufdecken am Ende), die Karten bleiben verdeckt. Im Trainer darfst du trotzdem nachsehen: Tippe auf die Karten von Ben. Rückblick', J([r, w, coach]));
+      await pg.click('#seat2 .plate'); await settle(pg); s = await snap(pg); const EU = await engine(pg), w2 = await ways(pg);
+      T('the sheet shows what Ben held and says that at a real table it would have stayed hidden: one row, nobody to compare with (no chips, no dot), his raise with its reason, and the end without a showdown; the table behind still shows the backs',
+        s.name === 'Ben' && s.hand === 'Ass Kreuz, Fünf Kreuz' && s.dim === 0 && s.lead === 'Alle anderen sind ausgestiegen: Ben gewann 0,50 €, ohne die Karten zu zeigen.' && s.net === 'Ergebnis dieser Hand: +0,30 €' && s.netCls === 'up'
+        && s.hid === 'Am echten Tisch wären diese Karten verdeckt geblieben. Wer gewinnt, weil alle aussteigen, muss nichts zeigen. Im Trainer darfst du nachsehen.' && s.chips.length === 0 && J(s.cols) === J(['Start', 'Ende']) && J(s.rows) === J([['Ben*', EU.eq[2][0], 'gewinnt']]) && J(s.foot) === J(['Spieler dabei', '4', '1'])
+        && !/hatte in dem Moment die beste Hand/.test(s.note) && s.steps.length === 2 && s.steps[0].h === 'Vor dem Flop' && J(s.steps[0].moves) === J([['Raise auf 0,60 €', 'Spielbare, aber keine starken Karten, und trotzdem erhöht: Wer als Erster erhöht, gewinnt den Pot oft auch ohne Treffer.']])
+        && s.steps[1].h === 'Ende ohne Showdown' && s.steps[1].a === '+0,30 €' && J(s.steps[1].p) === J(['Alle anderen sind ausgestiegen: Ben gewann 0,50 €, ohne die Karten zu zeigen.']) && s.steps[1].five === '' && w2.faces === '000' && w2.backs === '020', J([s.name, s.hand, s.lead, s.net, s.hid, s.chips, s.cols, s.rows, s.foot, s.steps, w2]));
+      await pg.keyboard.press('Escape');
+      r = await script(pg, 'de', undefined, [[2, 'fold'], [3, 'fold'], [0, 'raise', 60], [1, 'fold']]); const w3 = await ways(pg);
+      r2 = await pg.evaluate(() => { openRecap(); openRecap(1); const o = { open: $('dlgRecap').open, coach: document.querySelector('#coachBody .c-note').textContent.replace(/[\s\u00a0]+/g, ' ').trim() }; return o; });
+      T('you raise and everybody gives up: there is nobody to look back at, so there is no way in', r.phase === 'over' && !r.showdown && J(r.won) === J([40, 0, 0, 0]) && w3.seats.length === 0 && w3.btns.length === 0 && !w3.bar && w3.coach.length === 0 && !w3.can && !r2.open
+        && r2.coach === 'Alle anderen sind ausgestiegen. Es gibt keinen Showdown (das Aufdecken am Ende), die Karten bleiben verdeckt.', J([r, w3, r2]));
+    }
+
+    // ---- the reasons follow the rating of the starting hand that stands above them; a raise that could not be all the chips is not called "everything"
+    r = await script(pg, 'de', undefined, [[2, 'call', 0, 'limp'], [3, 'raise', 60, 'open'], [0, 'fold'], [1, 'raise', 180, 'reAll'], [2, 'fold'], [3, 'call', 0, 'callRaise'], 'street', [1, 'raise', 2000, 'value', 0.8], [3, 'call', 0, 'odds', 0.4], 'street', 'street', 'street']);
+    await pg.evaluate(() => openRecap(3)); await settle(pg); s = await snap(pg);
+    r2 = await pg.evaluate(() => { RECAP.who = 1; renderRecap(); const b = $('recapBody'), tx = el => el.textContent.replace(/[\s\u00a0]+/g, ' ').trim(); const o = [...b.querySelectorAll('.rc-s')].map(st => [...st.querySelectorAll('.rc-moves li')].map(li => [tx(li.querySelector('b')), tx(li.querySelector('.rc-y') || { textContent: '' })])).concat([[...b.querySelectorAll('.rc-s > p.c-small')].map(tx)]); closeDlg('dlgRecap'); return o; });
+    T('Fatma raises first with jack-four, rated weak, and the sheet says so ("Schwache Karten, und trotzdem erhöht"), then pays for a raise with it ("Keine guten Karten"); Anna\'s re-raise with queens is "sehr starke Karten", not "alles gesetzt", as it was not all her chips; her all-in on the flop is marked, and once all chips are in no decision is left',
+      r.showdown && s.name === 'Fatma' && s.steps[0].hand === 'J4o: Bube und Vier in zwei Farben (offsuit). Als Starthand schwach.'
+      && J(s.steps[0].moves) === J([['Raise auf 0,60 €', 'Schwache Karten, und trotzdem erhöht: ein Versuch, den Pot gleich zu holen. Wer als Erster erhöht, gewinnt oft auch ohne Treffer.'], ['Call 1,20 €', 'Keine guten Karten, und trotzdem die Erhöhung bezahlt. So spielt, wer selten aufgibt.']])
+      && /^Call 18,20 € \(All-in\)$/.test(s.steps[1].moves[0][0]) && /^Mitgehen kostete 18,20 €, gespielt wurde dann um 40,30 €\. Das lohnt sich (erst )?ab 45 % Gewinnchance/.test(s.steps[1].moves[0][1]) && J(s.steps[2].p) === J(['Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in).'])
+      && J(r2[0]) === J([['Big Blind 0,20 €', 'Pflichteinsatz, reihum fällig: keine Entscheidung.'], ['Raise auf 1,80 €', 'Sehr starke Karten: die Erhöhung noch einmal erhöht (Re-Raise).']]) && J(r2[1]) === J([['Bet 18,20 € (All-in)', 'Starke Hand: gesetzt, damit schwächere Hände bezahlen (Value Bet).']])
+      && J(r2[5]) === J(['Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in).', 'Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in).']), J([r, s.steps.map(st => [st.hand, st.moves, st.p]), r2]));
+
+    // ---- every game, both languages: hands played out at random, and every sheet held against the engine
+    {
+      const sweep = (page, variant, lang, hands) => page.evaluate(async ([variant, lang, hands]) => {
+        if (LANG !== lang) setLang(lang);
+        $('dlgRecap').open && closeDlg('dlgRecap');
+        SET.variant = variant; SET.n = 6; SET.blind = 1; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; cleanSet(); applyStatic(); newGame(); stopTimer();
+        const bad = [], seen = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, kinds: {}, widest: 0 };
+        const tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), lab = c => c.getAttribute('aria-label'), name = c => `${tr.rank1[c >> 2]} ${tr.suit[c & 3]}`, plain = h => { const d = document.createElement('div'); d.innerHTML = h; return tx(d); }, V = rulesOf(variant);
+        const whys = new Map(Object.entries(tr.rcWhy).filter(x => typeof x[1] === 'string').map(x => [plain(x[1]), x[0]])), plans = new Set(Object.values(tr.planKinds).map(plain));
+        const fail = (i, what) => { if (bad.length < 12) bad.push(`${variant}/${lang} hand ${G.handNo} seat ${i}: ${what}`); };
+        for (let tries = 0; tries < 500 && seen.hands < hands; tries++) {
+          if (peek() === 'over') { const me = G.players[0]; if (me.stack < G.bb * 20) me.stack = G.buyin; nextHand(); stopTimer(); }
+          for (let g = 0; g < 900 && peek() !== 'over'; g++) {      // you call or check, give up now and then, and throw away or swap what the coach would
+            if ($('dlgBust').open) $('bustRebuy').click();
+            if (peek() !== 'hero') { autoStep(); continue; }
+            if (document.querySelector('#seats .seat.can, [data-recap], [data-act="recap"]') || recapCan()) fail(0, 'a way in before the end');
+            if (G.phase === 'betting') { const L = legal(G, 0); heroAct(L.toCall > 0 ? (Math.random() < 0.12 ? 'fold' : 'call') : 'check', true); }
+            else { UI.discard = (G.phase === 'toss' ? tossNow(G.players[0], heroOpp(), true).discard : drawPlan(G.players[0].cards).discard).slice(); heroDraw(); }
+          }
+          stopTimer(); render();
+          const opps = recapOpps(), cans = [...document.querySelectorAll('#seats .seat.can')].map(x => +x.id.slice(4));
+          if (cans.join() !== opps.join() || !!document.querySelector('#actions [data-act="recap"]') !== opps.length > 0) fail(0, 'ways in ' + cans + ' against ' + opps);
+          if (!opps.length) { seen.noOpp++; continue; }
+          seen.hands++; const sd = G.result.showdown; if (sd) seen.sd++; else seen.unseen++;
+          const St = handStory(G), CH = {}; St.end.forEach(x => St.stages.forEach((st, k) => { CH[x + '|' + k] = storyChance(G, St, x, k); })); const chance = (x, k) => CH[x + '|' + k];      // the engine's figures for this hand, asked for once
+          openRecap(opps[0]);
+          for (const i of St.end) {
+            RECAP.who = i; St.end.forEach(x => St.stages.forEach((st, k) => recapEq(x, k))); renderRecap(); seen.sheets++;
+            const b = $('recapBody'), p = G.players[i], mine = St.of(i), text = tx(b), bot = i > 0;
+            const junk = text.match(/.{0,30}(undefined|NaN|\[object|=>|function\b|\bnull\b).{0,30}/); if (junk) fail(i, 'text: ' + junk[0]);
+            const twice = text.match(/.{0,30}\([^()]*\(.{0,30}/); if (twice) fail(i, 'brackets inside brackets: ' + twice[0]);
+            if ([...b.querySelectorAll('.rc-hand .card')].map(lab).join() !== p.cards.map(name).join()) fail(i, 'the cards at the top');
+            if (tx(b.querySelector('.rc-lead')) !== plain(sd ? tr.rcEndWith(describe(p.score)) : tr.rcHid(nm(i), eur(p.won)))) fail(i, 'what the hand came to: ' + tx(b.querySelector('.rc-lead')));
+            if (tx(b.querySelector('.rc-net')) !== plain(tr.rcNet(seur(p.won - p.invested)))) fail(i, 'the result');
+            if (b.querySelectorAll('.rc-who .chipbtn').length !== (St.end.length > 1 ? St.end.length : 0)) fail(i, 'the chips');
+            const order = St.end.filter(x => x > 0).concat(St.end.includes(0) ? [0] : []), rows = [...b.querySelectorAll('.rc-t tbody tr')];
+            if (rows.length !== order.length || [...b.querySelectorAll('.rc-t thead th')].map(tx).join('|') !== St.stages.map(st => tr.rcCol[st.key]).concat([tr.rcCol.end]).join('|')) fail(i, 'rows or columns of the table');
+            rows.forEach((row, n) => { const x = order[n]; St.stages.forEach((st, k) => { const c = chance(x, k), want = c ? plain(pct(c.eq, 0)) : '–'; if (tx(row.cells[k + 1]) !== want) fail(i, `the table at ${x}/${k}: ${tx(row.cells[k + 1])} against ${want}`); });
+              const q = G.players[x], last = tx(row.cells[St.stages.length + 1]); if ((q.won > 0) !== (last === tr.rcEnd.win || last === tr.rcEnd.split)) fail(i, 'the end of row ' + x + ': ' + last); });
+            if ([...b.querySelector('.rc-t tfoot tr').cells].slice(1).map(tx).join() !== St.stages.map(st => st.in.length).concat([St.end.length]).join()) fail(i, 'the players in');
+            for (let k = 0; k < St.stages.length; k++) {      // the dot: the best hand of the moment among those who stayed (from the flop on; in Five Card Draw always)
+              const sc = x => (!V.board ? evalCards(St.of(x)[k].cards) : St.stages[k].board.length >= 3 ? handScore(variant, St.of(x)[k].cards, St.stages[k].board) : -1), best = Math.max(...St.end.map(sc));
+              rows.forEach((row, n) => { const has = !!row.cells[k + 1].querySelector('.rc-dot'), should = St.end.length > 1 && best >= 0 && sc(order[n]) === best; if (has !== should) fail(i, `the dot at ${order[n]}/${k}`); });
+            }
+            const steps = [...b.querySelectorAll('.rc-s')];
+            if (steps.length !== St.stages.length + 1 || steps.map(x => tx(x.querySelector('.mx-no'))).join() !== steps.map((x, n) => n + 1).join()) fail(i, 'the number of steps: ' + steps.length);
+            St.stages.forEach((st, k) => {
+              const el = steps[k], me = mine[k], c = chance(i, k); if (!el) return;
+              if (tx(el.querySelector('h3')) !== tr.rcStage[st.key] || tx(el.querySelector('.mx-a')) !== plain(pct(c.eq, 0))) fail(i, 'the head of step ' + k);
+              if ([...el.querySelectorAll('.rc-own .card')].map(lab).join() !== me.cards.map(name).join()) fail(i, 'the own cards of step ' + k);
+              if ([...el.querySelectorAll('.rc-brd .card')].map(lab).join() !== st.board.map(name).join() || el.querySelectorAll('.rc-brd .card.fresh').length !== st.fresh.length) fail(i, 'the table cards of step ' + k);
+              if (me.cards.length !== (k === 0 ? V.hole : me.cards.length)) fail(i, 'so many cards at the start');
+              if (!tx(el.querySelector('.rc-h')) || !tx(el.querySelector('.rc-ch')).includes(plain(pct(c.eq, 0))) || !el.querySelector('.meter')) fail(i, 'hand or chance of step ' + k);
+              { const sc = x => (!V.board ? evalCards(St.of(x)[k].cards) : st.board.length >= 3 ? handScore(variant, St.of(x)[k].cards, st.board) : -1), own = sc(i), best = Math.max(...St.end.map(sc)), first = St.end.find(x => sc(x) === best), line = el.querySelector('.rc-lead2');      // who was ahead: the first of those who stayed with the best hand of the moment
+                const d = best >= 0 ? describe(best) : '', cut = d.indexOf(' ('), named = cut < 0 ? d : d.slice(0, cut) + ', ' + d.slice(cut + 2, -1);      // "High Card (Ass)" inside brackets reads "High Card, Ass"
+                const want = St.end.length > 1 && own >= 0 ? (own === best ? tr.rcLeadMe : tr.rcLeadOther(nm(first), named)) : null;
+                if (want === null ? !!line : !line || tx(line) !== plain(want) || !!line.querySelector('.rc-dot.off') !== (own !== best)) fail(i, `who was ahead at step ${k}: ${line ? tx(line) : 'nothing'} against ${want}`); else if (want !== null) { seen.lead++; if (own !== best && cut >= 0) seen.leadFlat++; } }
+              const lis = [...el.querySelectorAll('.rc-moves li')]; if (lis.length !== me.moves.length) fail(i, `moves of step ${k}: ${lis.length} against ${me.moves.length}`);
+              if (!me.moves.length && !/All-in|setzen|all-in|bet any more/.test(tx(el.querySelector(':scope > p.c-small')))) fail(i, 'a stage without a move says why');
+              me.moves.forEach((m, n) => {
+                const li = lis[n]; if (!li) return; const what = tx(li.querySelector('b')), why = tx(li.querySelector('.rc-y')), cs = [...li.querySelectorAll('b .ct')].map(lab), rs = [...li.querySelectorAll('.rc-y .ct')].map(lab);
+                if (m.k === 'blind') { if (what !== plain(`${tr.say[m.kind]} ${eur(m.amt)}`) || why !== plain(tr.rcWhy.blind)) fail(i, 'a blind: ' + what); return; }
+                if (m.k === 'toss') { seen.toss++; if (cs.join() !== m.out.map(name).join() || m.out.length !== V.toss || (bot ? rs.join() !== p.cards.map(name).join() || !/Aussicht|prospects/.test(why) : why !== '')) fail(i, 'thrown away: ' + what + ' / ' + why); return; }
+                if (m.k === 'draw') { seen.draw++; if (cs.join() !== m.out.concat(m.got).map(name).join() || m.out.length !== m.n || (bot ? !plans.has(why) : why !== '')) fail(i, 'swapped: ' + what + ' / ' + why); return; }
+                const want = (m.a === 'check' || m.a === 'fold' ? tr.rcAct[m.a] : tr.rcAct[m.a](eur(m.amt))) + (m.allin ? tr.lgAllin : ''); if (what !== plain(want)) fail(i, 'a move: ' + what + ' against ' + plain(want));
+                if (!bot) { seen.mine++; if (why !== '') fail(i, 'a reason for your own move'); return; }
+                if (!m.why) { seen.plain++; if (why !== '') fail(i, 'a reason out of nothing'); return; }
+                if (!(RC_OK[m.a] || []).includes(m.why.k)) { seen.plain++; if (why !== '') fail(i, 'a reason that does not fit the move'); return; }      // the move became another one than was meant
+                seen.reasons++; if (why === '') { fail(i, 'no reason for ' + what + ' (' + m.why.k + ')'); return; }
+                const base = why.replace(/ (In dem Moment (war|waren) nur noch \d+ Gegner dabei: Das hebt die Chance\.|At that moment only \d+ opponents? (was|were) left in, which lifts the chance\.)$/, ''), fewer = base !== why;
+                if (fewer !== (m.why.eq !== undefined && m.vs < st.in.length - 1)) fail(i, 'the remark on fewer opponents: ' + why);
+                if (m.why.k === 'odds' || m.why.k === 'loose') {
+                  const need = plain(pct(m.owe / (m.pot + m.owe), 0)), ok = base === plain(tr.rcWhy[m.why.k](eur(m.owe), eur(m.pot + m.owe), need, nm(i))) && base.includes(plain(eur(m.owe)) + ' ÷ ' + plain(eur(m.pot + m.owe)));
+                  if (!ok) fail(i, 'the price of a call: ' + why); seen.kinds[m.why.k] = (seen.kinds[m.why.k] || 0) + 1; return;
+                }
+                const key = whys.get(base); if (!key) { fail(i, 'an unknown reason: ' + why); return; } seen.kinds[key] = (seen.kinds[key] || 0) + 1;
+                const pre = st.key === 'pre' || st.key === 'd1', first = /^(open|limp|call|re|reAll)(Strong|Play|Weak)$/.test(key);
+                if (first !== (pre && ['open', 'openLight', 'limp', 'callRaise', 're', 'reAll'].includes(m.why.k))) fail(i, `the reason ${key} for ${m.why.k} at ${st.key}`);
+                if (first) { const cls = startInfo(variant, me.cards).cls, end = key.replace(/^[a-zA]+?(Strong|Play|Weak)$/, '$1'); if ((end === 'Strong') !== (cls === 'strong') || (end === 'Weak' && cls !== 'weak')) fail(i, `the reason ${key} with cards rated ${cls}`); }
+                if (key === 'reAllStrong' || key === 'reAllPlay') { if (!m.allin) fail(i, '"everything" without all the chips'); }
+                if (key === 'thinEnd' && (V.board ? st.board.length < 5 : st.key !== 'd2')) fail(i, 'a bet for value with cards to come');
+                if (key === 'thin' && (V.board ? st.board.length >= 5 : st.key === 'd2')) fail(i, 'a bet to charge for a card that does not come');
+              });
+            });
+            const fin = steps[steps.length - 1], five = [...fin.querySelectorAll('.rc-five .card')].map(lab);
+            if (tx(fin.querySelector('h3')) !== (sd ? tr.rcShow : tr.rcOver) || tx(fin.querySelector('.mx-a')) !== plain(seur(p.won - p.invested))) fail(i, 'the last step');
+            if (five.join() !== (sd && V.board ? p.best.slice().sort(byRankSuit).map(name).join() : '')) fail(i, 'the five cards that count: ' + five);
+            if (!!b.querySelector('.mx-short') !== !sd) fail(i, 'the note on hidden cards');
+            const tip = b.querySelector('.rc-tip'); if (bot ? !tip || tx(tip) !== plain(tr.rcTip[p.style.type](nm(i))) : !!tip) fail(i, 'the sentence for the next hand');
+            for (const d of b.querySelectorAll('dfn.term')) if (!termInfo(d.dataset.k, tipGame(d))) fail(i, 'a marked word without an explanation: ' + d.textContent);
+            if (b.querySelector('.rc-t dfn, .mx-sh dfn, .rc-who dfn, .chipbtn dfn')) fail(i, 'a marked word in a heading or in the table');
+            seen.widest = Math.max(seen.widest, b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - innerWidth);
+          }
+          closeDlg('dlgRecap');
+        }
+        return { bad, seen };
+      }, [variant, lang, hands]);
+      const tot = { hands: 0, sheets: 0, sd: 0, unseen: 0, noOpp: 0, toss: 0, draw: 0, reasons: 0, plain: 0, mine: 0, lead: 0, leadFlat: 0, widest: 0 }, kinds = {}, bad = [], per = [];
+      for (const lang of ['de', 'en']) for (const variant of GAMES) {
+        const o = await sweep(pg, variant, lang, variant === 'omaha5' ? 6 : 9); bad.push(...o.bad); per.push(`${variant}/${lang} ${o.seen.hands}:${o.seen.sheets}`);
+        for (const k of Object.keys(tot)) tot[k] = k === 'widest' ? Math.max(tot[k], o.seen[k]) : tot[k] + o.seen[k]; for (const k of Object.keys(o.seen.kinds)) kinds[k] = (kinds[k] || 0) + o.seen.kinds[k];
+      }
+      T(`all eight games in both languages, ${tot.hands} hands played out at random (${tot.sd} with a showdown, ${tot.unseen} taken unseen) and ${tot.sheets} sheets, one for everyone who stayed: the cards, the table of chances, the dots, every step and every move agree with the engine and the log; ${tot.reasons} reasons of ${Object.keys(kinds).length} kinds stand where the engine wrote one down and fit their move and the rating above them; ${tot.toss} discards and ${tot.draw} swaps name their cards; your own ${tot.mine} moves have none; ${tot.lead} lines on who was ahead name the right player and hand (${tot.leadFlat} of them a hand with brackets of its own, which it drops inside the line's brackets); no text has brackets inside brackets; nothing sticks out; before the end of a hand there was never a way in`,
+        bad.length === 0 && tot.hands === 2 * (7 * 9 + 6) && tot.sheets >= tot.hands * 1.5 && tot.sd >= 40 && tot.unseen >= 3 && tot.toss >= 20 && tot.draw >= 10 && tot.reasons >= 600 && Object.keys(kinds).length >= 16 && tot.mine >= 100 && tot.lead >= 300 && tot.leadFlat >= 10 && tot.widest <= 0, bad.length ? bad.slice(0, 6).join(' ;; ') : J([per, kinds, tot]));
+    }
+
+    // ---- the new words: four entries of the glossary, marked in the sheet, explained on the spot, and one layer at a time back to the game
+    await script(pg, 'de'); await pg.click('#seat2 button.hc'); await settle(pg);
+    r = await pg.evaluate(async () => {
+      const wait = ms => new Promise(q => setTimeout(q, ms)), tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''), o = { gloss: {} };
+      for (const l of ['de', 'en']) { const g = TX[l].gloss; o.gloss[l] = ['semibluff', 'valuebet', 'cbet', 'steal'].map(k => { const e = g.find(x => x.k === k); return e ? e.t + ':' + e.d.length + ':' + (g.indexOf(e) - g.findIndex(x => x.k === 'bluff')) : 'missing'; }); }
+      const term = [...$('recapBody').querySelectorAll('dfn.term')].find(d => d.dataset.k === 'g:semibluff'); term.click(); await wait(60);
+      o.tip = { open: TIP.open, inSheet: !!TIP.el.closest('#dlgRecap'), t: tx(TIP.el.querySelector('#gtipT')), d: tx(TIP.el.querySelector('.gtip-d')), more: tx(TIP.el.querySelector('.gtip-more')), sheet: $('dlgRecap').open };
+      TIP.el.querySelector('.gtip-more').click(); await wait(120);
+      o.ref = { ref: $('dlgRef').open, tab: UI.refTab, hit: tx(document.querySelector('.gl .hit dt')), sheet: $('dlgRecap').open, paused };
+      return o;
+    });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(80); r.afterEsc1 = await pg.evaluate(() => ({ ref: $('dlgRef').open, sheet: $('dlgRecap').open, paused }));
+    await pg.click('#recapBody .chipbtn[data-term="valuebet"]'); await pg.waitForTimeout(150); r.chip = await pg.evaluate(() => ({ ref: $('dlgRef').open, hit: (document.querySelector('.gl .hit dt') || {}).textContent, sheet: $('dlgRecap').open }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(80); await pg.keyboard.press('Escape'); await pg.waitForTimeout(80); r.afterEsc3 = await pg.evaluate(() => ({ ref: $('dlgRef').open, sheet: $('dlgRecap').open, paused, phase: G.phase }));
+    T('the glossary has "Semi-Bluff", "Value Bet", "Continuation Bet (C-Bet)" and "Steal (Blinds holen)" right after "Bluff", in both languages; in the sheet a click on the marked word explains it on the spot and "more" opens the glossary at that entry above the sheet; the chips at the foot do the same; Escape goes back one layer at a time, and the game is free again only at the end',
+      J(r.gloss.de.map(x => x.replace(/:\d+:/, ':'))) === J(['Semi-Bluff:1', 'Value Bet:2', 'Continuation Bet (C-Bet):3', 'Steal (Blinds holen):4']) && J(r.gloss.en.map(x => x.replace(/:\d+:/, ':'))) === J(['Semi-bluff:1', 'Value bet:2', 'Continuation bet (c-bet):3', 'Steal (taking the blinds):4'])
+      && r.gloss.de.concat(r.gloss.en).every(x => +x.split(':')[1] > 100) && r.tip.open && r.tip.inSheet && r.tip.t === 'Semi-Bluff' && /^Ein Einsatz mit einer Hand, die noch nichts ist, aber noch etwas werden kann/.test(r.tip.d) && r.tip.sheet
+      && r.ref.ref && r.ref.tab === 'gloss' && r.ref.hit === 'Semi-Bluff' && r.ref.sheet && r.ref.paused && !r.afterEsc1.ref && r.afterEsc1.sheet && r.afterEsc1.paused && r.chip.ref && r.chip.hit === 'Value Bet' && r.chip.sheet
+      && !r.afterEsc3.ref && !r.afterEsc3.sheet && r.afterEsc3.paused === false && r.afterEsc3.phase === 'over', J(r));
+
+    // ---- with the coach switched off, with the opponents' cards face up, and in Five Card Draw and Crazy Pineapple word for word
+    r = await pg.evaluate(async () => {
+      const o = {}, tx = el => (el ? el.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : '');
+      SET.coach = 'off'; applyStatic(); render(); o.off = [document.querySelectorAll('#seats .seat.can').length, !!document.querySelector('#actions [data-act="recap"]'), document.querySelectorAll('#coachBody [data-recap]').length]; openRecap(1); o.offOpen = $('dlgRecap').open && tx($('recapBody').querySelector('.rc-name')); closeDlg('dlgRecap'); SET.coach = 'show'; applyStatic();
+      // the setting that shows the opponents' cards while you learn is your own choice; the look back still waits for the end of the hand
+      SET.open = true; SET.variant = 'holdem'; SET.n = 6; cleanSet(); newGame(); stopTimer(); window.__t.toHero(() => G.street === 1);
+      o.openSet = [document.querySelectorAll('#seats .seat.open').length > 0, document.querySelectorAll('#seats .seat.can, #seats button.hc, [data-act="recap"]').length, recapCan()]; SET.open = false; cleanSet();
+      return o;
+    });
+    T('with the coach switched off the look back is there all the same; with the opponents\' cards shown face up for learning it still waits for the end of the hand', J(r.off) === J([2, true, 2]) && r.offOpen === 'Anna' && J(r.openSet) === J([true, 0, false]), J(r));
+    {
+      /* Five Card Draw laid out: you (pair of twos, swap three), Anna (pair of kings, swaps three), Ben (four hearts, swaps one and makes the flush), Fatma gives up */
+      const laid = (page, variant, hands, deckTop) => page.evaluate(([variant, hands, deckTop]) => {
+        if (LANG !== 'de') setLang('de');
+        SET.variant = variant; SET.n = 4; SET.blind = 1; SET.buyinBB = 100; SET.coach = 'show'; SET.hint = false; SET.banter = 0; SET.open = false; SET.level = 1; cleanSet(); applyStatic(); newGame(); stopTimer();
+        G.log.length = 0; G.button = 2; for (const p of G.players) { p.stack = G.buyin; p.buyins = 1; } startHand(G);
+        const want = hands.map(parseCards), top = parseCards(deckTop), used = new Set(top.concat(...want));
+        G.players.forEach((p, i) => { p.cards = want[i].slice().sort((a, b) => b - a); p.dealt = p.cards.slice(); });
+        G.deck = freshDeck(52).filter(c => !used.has(c)).concat(top.slice().reverse());      // the first card named comes first
+        HIST.past.length = 0; HIST.future.length = 0; EQ = {}; ODDS = {}; QUIZ = null; render();
+      }, [variant, hands, deckTop]);
+      const play = (page, moves) => page.evaluate(moves => {
+        for (const m of moves) {
+          remember();
+          if (m === 'street') nextStreet(G);
+          else if (m[1] === 'draw') { if (G.drawIdx !== m[0]) throw new Error('seat ' + m[0] + ' should draw, it is ' + G.drawIdx); doDraw(G, m[0], m[2] === 'plan' ? drawPlan(G.players[m[0]].cards).discard : m[2]); }
+          else if (m[1] === 'toss') { if (G.drawIdx !== m[0]) throw new Error('seat ' + m[0] + ' should throw away, it is ' + G.drawIdx); doToss(G, m[0], m[2]); }
+          else { if (G.toAct !== m[0]) throw new Error('seat ' + m[0] + ' should act, it is ' + G.toAct + ' in ' + G.phase); const a = { type: m[1] }; if (m[2]) a.to = m[2]; if (m[3]) a.why = { k: m[3] }; act(G, m[0], a); afterAction(G); }
+          G.tick++;
+        }
+        render(); return { phase: G.phase, showdown: !!(G.result && G.result.showdown), won: G.players.map(p => p.won), cards: G.players.map(p => p.cards.join('.')) };
+      }, moves);
+      await laid(pg, 'draw', ['2s 2d 9h 7c 4s', 'Ks Kd 9c 6h 3s', 'Ah Jh 8h 5h Qc', 'Td 8c 6d 4c 3d'], 'As 7d 5c 8s 7s 2c 4h');
+      // first bets: Ben, Fatma, you (small blind), Anna (big blind). The swap goes round from the left of the button: you, Anna, Ben
+      r = await play(pg, [[2, 'call', 0, 'limp'], [3, 'fold'], [0, 'call'], [1, 'check', 0, 'free'], 'street', [0, 'draw', [0, 1, 2]], [1, 'draw', 'plan'], [2, 'draw', 'plan'], [0, 'check'], [1, 'raise', 40, 'thin'], [2, 'raise', 160, 'raiseValue'], [0, 'fold'], [1, 'call', 0, 'solid'], 'street']);
+      await pg.click('#seat2 button.hc'); await settle(pg); s = await snap(pg);
+      T('Five Card Draw: Ben held four hearts, swapped one card and made the flush. The table has two stages (vor Tausch, nach Tausch); the step before the swap says what he threw away and what came, with his plan; there is no row of "five cards that count", the hand is the five cards',
+        r.showdown && r.won[2] > 0 && s.name === 'Ben' && s.hand === 'Ass Herz, Bube Herz, Acht Herz, Fünf Herz, Vier Herz' && s.lead === 'Am Ende: Flush (Ass hoch)' && J(s.cols) === J(['vor Tausch', 'nach Tausch', 'Ende']) && J(s.rows.map(x => x[0])) === J(['Anna', 'Ben*']) && J(s.foot) === J(['Spieler dabei', '4', '3', '2'])
+        && s.rows[0][1].endsWith('●') && s.rows[1][2].endsWith('●') && !s.rows[1][1].endsWith('●') && J(s.steps.map(st => st.h)) === J(['Vor dem Tausch', 'Nach dem Tausch', 'Showdown']) && s.steps[0].own === 'Ass Herz, Dame Kreuz, Bube Herz, Acht Herz, Fünf Herz' && s.steps[0].hand === 'In dem Moment: High Card (Ass).'
+        && /^Mit diesen Karten vorn: \d+ % gegen 3 Gegner der Tausch ist darin nicht mitgerechnet$/.test(s.steps[0].ch) && s.steps[0].lead === 'Vorn lag in dem Moment Anna (Paar Könige).'
+        && J(s.steps[0].moves) === J([['Call 0,20 €', 'Spielbare Karten, und niemand hatte erhöht: billig mitgegangen, um die nächsten Karten zu sehen (Limp).'], ['1 Karte getauscht: [Dame Kreuz] gegen [Vier Herz]', 'Vier Karten einer Farbe halten, 1 Karte tauschen.']])
+        && s.steps[1].own === s.hand && s.steps[1].hand === 'In dem Moment: Flush (Ass hoch).' && s.steps[1].lead === 'In dem Moment die beste Hand unter denen, die bis zum Ende blieben.' && /^Gewinnchance \d+ % gegen 2 Gegner Schnitt bei 3 Spielern: 33 %$/.test(s.steps[1].ch)
+        && J(s.steps[1].moves) === J([['Raise auf 1,60 €', 'Sehr starke Hand: erhöht, damit mehr Geld in den Pot kommt.']]) && s.steps[2].five === '' && /^Ben zeigt Flush \(Ass hoch\) und gewinnt /.test(s.steps[2].p[0]), J([r, s.name, s.hand, s.lead, s.cols, s.rows, s.foot, s.steps]));
+      await pg.click('#recapBody .rc-who [data-rc="1"]'); await settle(pg); s = await snap(pg);
+      T('Anna in the same hand: pair of kings, the best hand before the swap; she swapped three cards (her plan: keep the pair), bet for value after it, as no card was to come, and paid for Ben\'s raise',
+        s.steps[0].hand === 'In dem Moment: Paar Könige.' && J(s.steps[0].moves) === J([['Big Blind 0,20 €', 'Pflichteinsatz, reihum fällig: keine Entscheidung.'], ['Check', 'Niemand hatte erhöht: Weiterspielen kostete nichts.'], ['3 Karten getauscht: [Neun Kreuz][Sechs Herz][Drei Pik] gegen [Acht Pik][Sieben Pik][Zwei Kreuz]', 'Paar halten, 3 Karten tauschen.']])
+        && J(s.steps[1].moves) === J([['Bet 0,40 €', 'Gute Hand, besser als der Schnitt am Tisch: gesetzt, damit schwächere Hände bezahlen (Value Bet).'], ['Call 1,20 €', 'Gute Hand: mitgegangen.']]) && /^Anna zeigt Paar Könige und verliert gegen Flush \(Ass hoch\) von Ben\.$/.test(s.steps[2].p[0]), J(s.steps));
+      await pg.keyboard.press('Escape');
+      /* Crazy Pineapple laid out: three cards each, one goes after the betting on the flop */
+      await laid(pg, 'pineapple', ['Ah Kh 2s', 'Qs Qd 5c', '8c 7c 3d', 'Js 4d 9s'], 'Kd 9c 6c 2h 3s');
+      r = await play(pg, [[2, 'call', 0, 'limp'], [3, 'fold'], [0, 'call'], [1, 'check', 0, 'free'], 'street', [0, 'check'], [1, 'check', 0, 'okCheck'], [2, 'check', 0, 'weakCheck'], 'street', [0, 'toss', [2]], [1, 'toss', [2]], [2, 'toss', [2]],
+        [0, 'check'], [1, 'check', 0, 'okCheck'], [2, 'check', 0, 'weakCheck'], 'street', [0, 'check'], [1, 'check', 0, 'okCheck'], [2, 'check', 0, 'weakCheck'], 'street']);
+      await pg.click('#seat1 button.hc'); await settle(pg); s = await snap(pg);
+      T('Crazy Pineapple: Anna held three cards before the flop and on the flop and two after; the step of the flop says which card she threw away and which two she kept; from the turn on the outs are counted again, with her two cards',
+        r.showdown && s.name === 'Anna' && s.hand === 'Dame Karo, Dame Pik' && s.steps[0].own === 'Dame Karo, Dame Pik, Fünf Kreuz' && s.steps[0].hand === '3 Karten, am Ende zählen nur zwei. Die besten zwei: [Dame Karo][Dame Pik] (QQ). Als Starthand stark.' && s.steps[1].own === 'Dame Karo, Dame Pik, Fünf Kreuz' && s.steps[1].hand === 'In dem Moment: Paar Damen.'
+        && J(s.steps[1].moves) === J([['Check', 'Gute Hand, aber kein Einsatz: den Pot klein gehalten.'], ['1 Karte abgeworfen: [Fünf Kreuz]', 'Behalten: [Dame Karo][Dame Pik], die zwei Karten mit der besten Aussicht.']]) && s.steps[2].own === 'Dame Karo, Dame Pik' && s.steps[2].hand === 'In dem Moment: Paar Damen. Dazu 2 Outs (Drilling), nach der Faustregel 2 × 2 = 4 % mit der letzten Karte.'
+        && s.steps[3].own === 'Dame Karo, Dame Pik' && s.steps[4].five === 'König Karo, Dame Pik*, Dame Karo*, Neun Kreuz, Sechs Kreuz', J([r, s.steps]));
+      await pg.keyboard.press('Escape');
+    }
+    await pg.context().close();
+
+    // ---- the sheet at every width, and the ways in under the table and at the seats
+    {
+      const lay = await open(320, 800), bad = []; let n = 0, twoRows = 0;
+      for (const [si, lang] of [[0, 'de'], [1, 'en']]) {
+        await lay.setViewportSize({ width: 320, height: 800 });
+        if (si === 0) await script(lay, lang);
+        else { for (let t = 0, ok = false; t < 80 && !ok; t++) { await lay.evaluate(() => { if (LANG !== 'en') setLang('en'); SET.variant = 'omaha'; SET.n = 6; cleanSet(); applyStatic(); newGame(); stopTimer(); window.__t.playOut(); render(); }); ok = await lay.evaluate(() => !!(G.result && G.result.showdown && recapEnd().length >= 4 && recapEnd().includes(0))); } }
+        for (let w = 320; w <= 1400; w += 20) {
+          await lay.setViewportSize({ width: w, height: 800 }); await lay.evaluate(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q, 25))))));
+          const m = await lay.evaluate(() => {
+            const tb = $('table').getBoundingClientRect(), bar = $('actions').getBoundingClientRect(), nx = document.querySelector('#actions [data-act="next"]').getBoundingClientRect(), rc = document.querySelector('#actions [data-act="recap"]').getBoundingClientRect();
+            const o = { page0: document.documentElement.scrollWidth - innerWidth, barIn: nx.left >= bar.left - 0.5 && rc.right <= bar.right + 0.5 && rc.width >= 90 && nx.width >= 110 && rc.height >= 40, sameRow: Math.abs(rc.top - nx.top) < 2,
+              glass: [...document.querySelectorAll('#seats .hc .lk')].every(g => { const q = g.getBoundingClientRect(); return q.width >= 14 && q.left >= -0.5 && q.right <= innerWidth + 0.5 && q.top >= tb.top - 30; }), seatsOk: [...document.querySelectorAll('#seats button.hc')].every(b => b.getBoundingClientRect().width >= 24) };
+            openRecap(); RECAP.story.end.forEach(x => RECAP.story.stages.forEach((st, k) => recapEq(x, k))); renderRecap();
+            const d = $('dlgRecap'), b = $('recapBody'), q = d.getBoundingClientRect(), box = b.getBoundingClientRect(), cs = getComputedStyle(b), right = box.right - parseFloat(cs.paddingRight), sc = b.querySelector('.rc-scroll'); let worst = 0;
+            for (const el of b.querySelectorAll('.rc-who, .rc-top, .rc-t, .rc-odds > p, .rc-cards, .rc-s > p, .rc-moves li, .meter, .mx-sh, .rc-tip, .terms')) worst = Math.max(worst, el.getBoundingClientRect().right - right);
+            Object.assign(o, { open: d.open, in: q.left >= 0 && q.right <= innerWidth + 0.5 && q.bottom <= innerHeight + 0.5, wide: b.scrollWidth - b.clientWidth, table: sc.scrollWidth - sc.clientWidth, page: document.documentElement.scrollWidth - innerWidth, worst: Math.round(worst * 10) / 10,
+              oneCol: getComputedStyle(b.querySelector('.rc-moves li')).gridTemplateColumns.split(' ').length });
+            closeDlg('dlgRecap'); return o; });
+          n++; if (m.oneCol === 2) twoRows++;
+          if (m.page0 > 0 || !m.barIn || !m.glass || !m.seatsOk || !m.open || !m.in || m.wide > 0 || m.table > 0 || m.page > 0 || m.worst > 0.6 || (w <= 560 ? m.oneCol !== 1 : m.oneCol !== 2)) bad.push(`${w} ${lang}: ${J(m)}`);
+        }
+      }
+      T(`every width from 320 to 1400 px in steps of 20, the laid-out hand in German and an Omaha hand with four players and more at the showdown in English (${n} views): "Rückblick" stands beside "Nächste Hand" inside its bar, the glasses at the seats are on the table, the sheet stays inside the window, its table needs no scrolling and nothing sticks out; on a phone a move and its reason stand one under the other, from 580 px on side by side`,
+        bad.length === 0 && n === 110 && twoRows > 30, bad.slice(0, 5).join(' ;; '));
+      await lay.context().close();
+    }
+    // ---- the coach's list of results beside two, four or five cards a player: no row runs out of the list, at any width
+    {
+      const sl = await open(320, 800), bad = [], seen = { n: 0, under: 0, beside: 0 }, at = {};
+      for (const [variant, lang, cards] of [['omaha', 'de', 4], ['omaha', 'en', 4], ['omaha5', 'en', 5], ['draw', 'de', 5], ['draw', 'en', 5], ['holdem', 'de', 2]]) {
+        await sl.setViewportSize({ width: 320, height: 800 });
+        const all = await sl.evaluate(([variant, lang]) => {      // everybody calls or checks to the end: eight players at the showdown, the longest list there is
+          if (LANG !== lang) setLang(lang); SET.variant = variant; SET.n = 8; SET.coach = 'show'; cleanSet(); applyStatic(); newGame(); stopTimer();
+          for (let g = 0; g < 900 && peek() !== 'over'; g++) {
+            if (G.phase === 'betting' && G.toAct >= 0) { act(G, G.toAct, { type: legal(G, G.toAct).toCall > 0 ? 'call' : 'check' }); afterAction(G); G.tick++; }
+            else if (G.phase === 'draw' && peek() === 'hero') { UI.discard = []; heroDraw(); } else autoStep();
+          }
+          stopTimer(); render(); return !!G.result.showdown && G.players.every(p => !p.folded) && document.querySelectorAll('#coach ol.sd li').length === 8;
+        }, [variant, lang]);
+        if (!all) bad.push(`${variant} ${lang}: not everyone at the showdown`);
+        for (let w = 320; w <= 1400; w += 20) {
+          await sl.setViewportSize({ width: w, height: 800 }); await sl.evaluate(() => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(q, 25))))));
+          const m = await sl.evaluate(lang => {
+            const ol = document.querySelector('#coach ol.sd'), lis = [...ol.querySelectorAll('li')];
+            // the longest a row can hold: the longest names of hands and a large amount, in every row
+            const texts = lang === 'de' ? ['Straight Flush (Dame hoch)', 'Full House: drei Siebenen, zwei Könige', 'Zwei Paare: Siebenen und Sechsen', 'Vierling Siebenen', 'High Card (König)'] : ['Straight flush (Queen high)', 'Full house: Sevens full of Queens', 'Two pair: Sevens and Queens', 'Four Sevens', 'High card (King)'];
+            lis.forEach((li, i) => { li.children[2].textContent = texts[i % texts.length]; let a = li.querySelector('.amt'); if (!a) { a = document.createElement('span'); a.className = 'amt'; li.insertBefore(a, li.querySelector('.rc-go')); } a.textContent = lang === 'de' ? '+1.234,50 €' : '+€1,234.50'; });
+            const box = ol.getBoundingClientRect(); let worst = 0, goTall = 0, under = 0;
+            for (const li of lis) {
+              const parts = [li.children[0], li.children[1], li.children[2], li.querySelector('.amt'), li.querySelector('.rc-go')].filter(Boolean);
+              for (const e of parts) { worst = Math.max(worst, e.getBoundingClientRect().right - box.right, box.left - e.getBoundingClientRect().left); if (e === li.children[0]) continue; const rg = document.createRange(); rg.selectNodeContents(e); for (const q of rg.getClientRects()) worst = Math.max(worst, q.right - box.right); }
+              const go = li.querySelector('.rc-go'); if (go) goTall = Math.max(goTall, go.getBoundingClientRect().height / parseFloat(getComputedStyle(go).fontSize));
+              if (li.children[2].getBoundingClientRect().top >= li.children[1].getBoundingClientRect().bottom - 1) under++;
+            }
+            return { cls: ol.className, list: Math.round(box.width), worst: Math.round(worst * 10) / 10, page: document.documentElement.scrollWidth - innerWidth, goTall: Math.round(goTall * 10) / 10, under, rows: lis.length, text: Math.round(lis[1].children[2].getBoundingClientRect().width) };
+          }, lang);
+          seen.n++; const stacked = m.under === m.rows, beside = m.under === 0; if (stacked) seen.under++; if (beside) seen.beside++;
+          const want = cards === 4 ? m.list < 330 : cards === 5 ? m.list < 370 : false;      // under the cards where the list is too narrow for words beside them; with two cards never
+          (at[cards] = at[cards] || { under: [], beside: [] })[stacked ? 'under' : 'beside'].push(m.list);
+          if (m.cls !== 'sd n' + cards || (!stacked && !beside) || stacked !== want || m.worst > 0.6 || m.page > 0 || m.goTall > 1.7 || m.text < 75) bad.push(`${variant} ${lang} ${w}: ${J(m)}`);
+        }
+      }
+      const span = c => (at[c] ? [Math.max(...at[c].under, 0), Math.min(...at[c].beside)] : []);
+      T(`the coach's list of results with eight players at the showdown, the longest names of hands and a large amount in every row, at every width from 320 to 1400 px in steps of 20 (Omaha in both languages, Omaha 5, Five Card Draw in both, Texas Hold'em; ${seen.n} views): no word, amount or link runs out of the list, the link stays in one line, and the page is never wider than the window; with four or five cards a player and little room beside them, the hand, the amount and the link stand under the cards (${seen.under} views), otherwise beside them (${seen.beside}); with two cards always beside`,
+        bad.length === 0 && seen.n === 6 * 55 && seen.under >= 40 && seen.beside >= 200 && seen.under + seen.beside === seen.n && span(4)[0] < 330 && span(4)[1] >= 330 && span(5)[0] < 370 && span(5)[1] >= 370 && at[2].under.length === 0, bad.length ? bad.slice(0, 5).join(' ;; ') : J({ seen, four: span(4), five: span(5) }));
+      await sl.context().close();
+    }
+    // contrast of the texts against what they stand on, light and dark
+    {
+      const con = [];
+      for (const scheme of ['light', 'dark']) {
+        const cp = await open(900, 900, scheme); await script(cp, 'de'); await cp.waitForTimeout(150);
+        const res = await cp.evaluate(async () => {
+          const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+          const rgb = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+          const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+          const over = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat([1]);
+          const bgOf = el => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] >= 0.999) break; } } let b = [255, 255, 255, 1]; for (let i = stack.length - 1; i >= 0; i--) b = over(stack[i], b); return b; };
+          const ratio = el => { const fg = over(rgb(getComputedStyle(el).color), bgOf(el)), bg = bgOf(el), a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+          const out = {}, test = (name, el, min) => { if (!el) { out[name] = 'missing'; return; } const x = ratio(el); if (!(x >= min)) out[name] = +x.toFixed(2); };
+          test('glass at a seat', document.querySelector('#seats .hc .lk .ic'), 4.5); test('button under the table', document.querySelector('#actions [data-act="recap"]'), 4.5); test('link in the coach', document.querySelector('#coachBody .rc-go'), 4.5); test('hint in the coach', document.querySelector('#coachBody .rc-hint'), 4.5);
+          openRecap(2); RECAP.story.end.forEach(x => RECAP.story.stages.forEach((st, k) => recapEq(x, k))); renderRecap(); const b = $('recapBody'); await new Promise(q => setTimeout(q, 80));      // the key terms are marked a moment after the text is written
+          for (const [name, sel] of [['who label', '.rc-who .rc-k'], ['chip', '.rc-who .chipbtn:not(.on)'], ['chip chosen', '.rc-who .chipbtn.on'], ['name', '.rc-name'], ['what it came to', '.rc-lead'], ['hand', '.rc-lead b'], ['result', '.rc-net'], ['result figure', '.rc-net b'], ['style', '.rc-top .c-small'],
+            ['table head', '.rc-t thead th'], ['row name', '.rc-t tbody tr:not(.here) th .link'], ['row name here', '.rc-t tr.here th .link'], ['figure', '.rc-t tbody tr:not(.here) td b'], ['figure here', '.rc-t tr.here td b'], ['end lost', '.rc-t .rc-e:not(.w)'], ['end won', '.rc-t .rc-e.w'], ['end here', '.rc-t tr.here .rc-e'], ['players in', '.rc-t tfoot td'], ['players in label', '.rc-t tfoot th'], ['table note', '.rc-odds .c-small'],
+            ['steps head', '.mx-h'], ['step no', '.rc-s .mx-no'], ['step title', '.rc-s .mx-sh h3'], ['step figure', '.rc-s .mx-a'], ['lost figure', '.rc-s .mx-a .down'], ['hand line', '.rc-h'], ['hand line strong', '.rc-h b'], ['who was ahead', '.rc-lead2'], ['chance', '.rc-ch'], ['chance figure', '.rc-ch b'], ['chance note', '.rc-ch small'],
+            ['move', '.rc-moves b'], ['reason', '.rc-moves .rc-y'], ['last step', '.rc-s:last-child > p'], ['five label', '.rc-five .rc-k'], ['tip', '.rc-tip'], ['estimate note', '.mx-more .c-small'], ['read-up head', '.mx-more h3'], ['read-up chip', '.mx-more .chipbtn'], ['marked word', '.rc-moves dfn.term']]) test(name, b.querySelector(sel), 4.5);
+          RECAP.who = 0; renderRecap(); await new Promise(q => setTimeout(q, 40)); test('won figure', b.querySelector('.rc-net b.up'), 4.5); test('won figure in the step', b.querySelector('.rc-s .mx-a .up'), 4.5); test('own way note', b.querySelector('.mx-more .c-small'), 4.5);
+          for (const [name, sel] of [['dot', '.rc-t .rc-dot'], ['bar', '.rc-t tr:not(.here) .rc-bar > i'], ['bar here', '.rc-t tr.here .rc-bar > i']]) {      // marks without text: three to one against their ground
+            const el = b.querySelector(sel); if (!el) { out[name] = 'missing'; continue; } const fg = rgb(getComputedStyle(el).backgroundColor), bg = bgOf(el.parentElement), a = lum(over(fg, bg)), c = lum(bg), x = (Math.max(a, c) + 0.05) / (Math.min(a, c) + 0.05); if (!(x >= 3)) out[name] = +x.toFixed(2);
+          }
+          closeDlg('dlgRecap'); return out; });
+        if (Object.keys(res).length) con.push(scheme + ': ' + J(res));
+        await cp.context().close();
+      }
+      T('light and dark: every kind of text of the look back (the sheet, the button under the table, the link and the hint in the coach, the glass at a seat) stands at least 4.5 to 1 against its ground, the dot and the bars 3 to 1', con.length === 0, con.join(' ;; '));
+    }
+
+    // ---- the note on what is new, once; and what earlier versions stored
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } }), m = await ctx.newPage(); const errs = [];
+      m.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
+      await m.goto(url); await m.waitForTimeout(400);
+      const fresh = await m.evaluate(() => ({ seen: SET.seen, hint: !$('hint').hidden, text: $('hint').textContent, style: SET.musicStyle, banter: SET.banter, music: MUSIC.on }));
+      const visit = async set => { await m.evaluate(s => { save = () => {}; localStorage.setItem('pokertrainer1', JSON.stringify({ set: s, lang: 'de', stats: {} })); }, set); await m.reload(); await m.waitForTimeout(350);
+        return m.evaluate(() => ({ style: SET.musicStyle, on: MUSIC.on, seen: SET.seen, hint: !$('hint').hidden, banter: SET.banter, stored: JSON.parse(localStorage.getItem('pokertrainer1')).set, text: $('hint').textContent })); };
+      const a = await visit({ banter: 2, seen: 10, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }), b = await visit({ banter: 1, seen: 9, hint: false, name: 'Tom', n: 6, musicStyle: 'auto' }), c = await visit({ banter: 1, seen: 11, hint: false, name: 'Tom', n: 6, musicStyle: 'tango' });
+      const en = await m.evaluate(() => { setLang('en'); SET.hint = true; applyStatic(); const t = $('hint').textContent; setLang('de'); return t; });
+      T('a first visit and a visitor of 4.7 see the note once, and it begins with the look back; whoever chose the piano alone since 4.7 keeps it (the move to the band is not made twice), a visitor of 4.6 with the old standard still moves along; remarks and music stay as they were; once seen, the note stays away',
+        fresh.seen === 11 && fresh.hint && /^Neu: Ist eine Hand vorbei, kannst du am Tisch auf die Karten eines Gegners tippen, der bis zum Ende dabei war \(oder auf „Rückblick“\)\. Du siehst, was er hatte, wie seine Gewinnchance vom Start bis zum River stand und warum er so gespielt hat\. Vorher bleiben seine Karten verdeckt\./.test(fresh.text)
+        && fresh.style === 'mix' && fresh.banter === 0 && !fresh.music && a.seen === 11 && a.hint && a.style === 'auto' && a.stored.musicStyle === 'auto' && a.banter === 2 && !a.on && a.text === fresh.text && b.seen === 11 && b.style === 'mix' && b.banter === 1 && b.hint && c.seen === 11 && !c.hint && c.style === 'tango'
+        && /^New: once a hand is over, you can tap the cards of an opponent who stayed to the end \(or “Look back”\)\. You see what they held, how their chance to win stood from the start to the river, and why they played that way\. Before that their cards stay face down\./.test(en) && errs.length === 0, J([fresh, a, b, c, en.slice(0, 90), errs]));
       await ctx.close();
     }
   }
