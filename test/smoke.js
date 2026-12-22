@@ -2684,6 +2684,35 @@ const MUSICSTYLES = ['rag', 'saloon', 'gallop', 'prairie', 'swing', 'lounge', 'b
       stepForward(); o.fwd = [G.phase, document.querySelectorAll('#seats .seat.can').length, recapCan()]; openRecap(2); o.again = [$('dlgRecap').open, RECAP.who, $('recapBody').querySelector('.rc-name').textContent]; closeDlg('dlgRecap'); return o; });
     T('one step back (the last call is open again) takes the ways in away, and the sheet cannot be asked for; one step forward, the hand is over again and they are back', J(r.back) === J(['betting', 0, false]) && r.refused && J(r.fwd) === J(['over', 2, true]) && J(r.again) === J([true, 2, 'Ben']), J(r));
 
+    // ---- back in time and played on differently: the sheet tells the hand as it was played now, also where cards, money and the number of moves end up the same
+    {
+      /* Everybody stays to the end. First Ben bets the flop and the turn is checked through; then, 17 steps back, the flop is checked through and Ben bets the turn.
+         Both ways end with the same cards, the same money from everyone and the same number of moves. */
+      const PRE = [[2, 'call', 0, 'limp'], [3, 'raise', 60, 'openLight'], [0, 'call'], [1, 'call', 0, 'callRaise'], [2, 'call', 0, 'callRaise'], 'street'];
+      const QUIET = [[0, 'check'], [1, 'check', 0, 'weakCheck', 0.3], [2, 'check', 0, 'weakCheck', 0.3], [3, 'check', 0, 'weakCheck', 0.2], 'street'];
+      const LOUD = [[0, 'check'], [1, 'check', 0, 'okCheck', 0.5], [2, 'raise', 120, 'bluff', 0.3], [3, 'call', 0, 'loose', 0.1], [0, 'call'], [1, 'call', 0, 'odds', 0.45], 'street'];
+      const first = await script(pg, 'de', undefined, PRE.concat(LOUD, QUIET, QUIET));
+      const look = () => { openRecap(2); const b = $('recapBody'), tx = e => (e ? e.textContent.replace(/[\s\u00a0]+/g, ' ').trim() : ''); const o = [...b.querySelectorAll('.rc-s')].map(s => [tx(s.querySelector('h3')), [...s.querySelectorAll('.rc-moves li > b')].map(tx).join(' + ')]); closeDlg('dlgRecap'); return o; };
+      r = await pg.evaluate(([look, moves]) => {
+        const sheet = new Function('return (' + look + ')()'), sum = () => [G.handNo, G.tick, G.board.join('.'), G.players.map(p => [p.cards.join('.'), p.folded ? 'f' : '', p.invested, p.won].join(':')).join('/')].join('|');
+        const o = { a: sheet(), sumA: sum(), logA: G.log.filter(e => e.t === 'act').map(e => e.i + e.a).join(' ') };
+        let back = 0; for (let k = 0; k < 17; k++) if (stepBack()) back++;      // back to your first decision on the flop
+        o.back = [back, G.phase, G.street, G.toAct, G.board.length, recapCan()];
+        for (const m of moves) {
+          remember();
+          if (m === 'street') { if (G.toAct !== -1 || G.phase !== 'betting') throw new Error('the round is not over'); nextStreet(G); }
+          else { if (G.toAct !== m[0]) throw new Error('seat ' + m[0] + ' should act, it is ' + G.toAct); const a = { type: m[1] }; if (m[2]) a.to = m[2]; if (m[3]) a.why = m[4] === undefined ? { k: m[3] } : { k: m[3], eq: m[4] }; act(G, m[0], a); afterAction(G); }
+          G.tick++;
+        }
+        stopTimer(); render();
+        o.over = [G.phase, !!(G.result && G.result.showdown)]; o.sumB = sum(); o.logB = G.log.filter(e => e.t === 'act').map(e => e.i + e.a).join(' '); o.b = sheet();
+        return o;
+      }, [look.toString(), QUIET.concat(LOUD, QUIET)]);
+      T('17 steps back and played on differently (first Ben bet the flop and the turn was checked through, now the flop is checked through and Ben bets the turn): both ways end with the same cards, the same money from everyone and the same number of moves, and the sheet tells the hand as it was played now, the bet in the round of the turn',
+        first.phase === 'over' && first.showdown && J(first.inv) === J([180, 180, 180, 180]) && J(r.back) === J([17, 'betting', 1, 0, 3, false]) && J(r.over) === J(['over', true]) && r.sumA === r.sumB && r.logA !== r.logB
+        && J(r.a.slice(1, 3)) === J([['Flop', 'Bet 1,20 €'], ['Turn', 'Check']]) && J(r.b.slice(1, 3)) === J([['Flop', 'Check'], ['Turn', 'Bet 1,20 €']]), J(r));
+    }
+
     // ---- in English
     await script(pg, 'en'); await pg.click('#seat2 button.hc'); await settle(pg); s = await snap(pg); const EE = await engine(pg);
     T('the same hand in English: every part of the sheet, word for word',
