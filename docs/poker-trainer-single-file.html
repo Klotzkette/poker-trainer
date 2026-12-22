@@ -7,7 +7,7 @@
 <meta name="description" content="Poker lernen am simulierten Kartentisch: Texas Hold'em, Omaha und sechs weitere Varianten gegen Computergegner, mit einem Coach für Outs, Faustregel und exakte Wahrscheinlichkeiten, dazu Regeln, Aufgaben und Glossar. Deutsch und Englisch.">
 <meta name="theme-color" content="#175039">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJjb2luIiBjeD0iMzQlIiBjeT0iMjYlIiByPSI4MCUiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2YzZGQ5NiIvPjxzdG9wIG9mZnNldD0iLjU1IiBzdG9wLWNvbG9yPSIjY2ZhNzRlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOGQ2YTE3Ii8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImZlbHQiIGN4PSI1MCUiIGN5PSIzMCUiIHI9Ijg1JSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM2Y5ZDc0Ii8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iIzJjN2U1YSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBkMzYyNyIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjMwIiBmaWxsPSJ1cmwoI2NvaW4pIiBzdHJva2U9IiM4ZDZhMTciIHN0cm9rZS13aWR0aD0iMi4wMCIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjI0LjYwIiBmaWxsPSJub25lIiBzdHJva2U9IiMzYjJiMDciIHN0cm9rZS1vcGFjaXR5PSIuMyIgc3Ryb2tlLXdpZHRoPSIxLjUwIi8+PHBhdGggZmlsbD0iIzNiMmIwNyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTYuNDAgMTUuNTApIHNjYWxlKDEuMzAwMCkiIGQ9Ik0xMiAyLjJDMTYuNiA2LjYgMjEuNiAxMCAyMS42IDE0LjRjMCAyLjctMiA0LjYtNC41IDQuNi0xLjYgMC0zLS43LTQtMS45LjIgMiAuOCAzLjQgMiA0LjVIOC45YzEuMi0xLjEgMS44LTIuNSAyLTQuNS0xIDEuMi0yLjQgMS45LTQgMS45LTIuNSAwLTQuNS0xLjktNC41LTQuNkMyLjQgMTAgNy40IDYuNiAxMiAyLjJ6Ii8+PC9zdmc+Cg==">
-<!-- Poker Trainer 4.7.0: the whole page in this one file. Styles, typefaces and scripts are built in; it needs no other file and no network.
+<!-- Poker Trainer 4.8.0: the whole page in this one file. Styles, typefaces and scripts are built in; it needs no other file and no network.
      The same page as a folder of separate files is index.html. The typefaces Bodoni Moda and Instrument Sans are under the
      SIL Open Font License 1.1; their copyright notices and the licence stand at the end of this file. -->
 <style>
@@ -623,6 +623,11 @@ table.toss tr.best td { color: var(--ink); }
 .sd li.w { font-weight: 700; }
 .sd .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd .amt { grid-column: 3; color: var(--good); font-variant-numeric: tabular-nums; }
+/* four or five cards a player leave little room beside them on a phone (five cards also in the column beside the table): a word, the amount or the link would run out of the list
+   and make the page wider than the window. There the hand, the amount and the link stand under the cards, each in a line of its own. The list is the measure, not the window. */
+.sd { container-type: inline-size; }
+@container (max-width: 329px) { .sd.n4 li { grid-template-columns: minmax(0, 5.2em) minmax(0, 1fr); } .sd.n4 li > span:nth-child(3), .sd.n4 .amt, .sd.n4 .rc-go { grid-column: 1 / -1; } }
+@container (max-width: 369px) { .sd.n5 li { grid-template-columns: minmax(0, 5.2em) minmax(0, 1fr); } .sd.n5 li > span:nth-child(3), .sd.n5 .amt, .sd.n5 .rc-go { grid-column: 1 / -1; } }
 .net { font-weight: 700; }
 .c-res { font-weight: 700; font-size: 17px; line-height: 1.3; text-wrap: balance; }
 .c-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 9px; }
@@ -798,7 +803,6 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
    A sheet for the numbers beside your cards. At the top the sum as on paper: factor under factor, the result under a line.
    Then one step for every factor, each headed by its question with the answer at the end of the line. */
 dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
-#mathBody { gap: 16px; }
 #mathBody p { margin: 0; }
 .mx-ask { font-size: 15px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 .mx-ask b { color: var(--ink); }
@@ -856,7 +860,7 @@ dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
 .mx-f { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; margin: 0 1px; text-align: center; vertical-align: middle; font-size: .9em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .mx-f > i { font-style: normal; padding: 0 3px; }
 .mx-f > i:first-child { border-bottom: 1px solid currentColor; }
-.mx-fs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mx-fs, .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the three sums to remember; the one of this hand is marked */
 .mx-more { display: flex; flex-direction: column; gap: 8px; padding-top: 13px; border-top: 1px solid var(--line); }
 .mx-memo { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
@@ -875,6 +879,103 @@ dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
 .dwhy > .ybtn { display: inline; margin: 0 5px 0 0; padding: 0; border: 0; border-radius: 2px; background: none; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--head); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
 .dwhy > .ybtn:hover { color: var(--brass); }
 @media (max-width: 520px) { .mx-rc { padding: 10px 12px 11px; } .mx-t td.mx-n { font-size: 18px; padding-right: 11px; } .mx-t .mx-eq td.mx-n { font-size: 22px; } .mx-sh h3 { font-size: 18.5px; } .mx-a { font-size: 16px; } .mx-gc .card { --w: 26px; } .mx-memo { font-size: 13px; } .mx-memo th, .mx-memo td { padding: 6px 7px 6px 6px; } }
+
+/* ---------- looking back at a hand ----------
+   Once a hand is over, the cards of everyone who stayed to the end are a button (a small glass marks them). It opens a sheet in the frame
+   of the worked sum: who held what, the chances of all of them stage by stage, then one player's way through the hand, step by step. */
+button.hc { border: 0; background: none; padding: 0; font: inherit; color: inherit; border-radius: 7px; }
+.seat.can, .seat.can button.hc { cursor: pointer; }
+.seat.open button.hc { position: relative; left: auto; }      /* (the seat with its cards face down places them by left: 50 %) */
+.seat .hc .lk { position: absolute; right: -6px; bottom: -7px; z-index: 3; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--plate-brass); color: #1c1505; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 2px 4px var(--drop); }
+.seat .hc .lk .ic { width: 12px; height: 12px; }
+.seat:not(.open) .hc .lk { right: -11px; bottom: auto; top: -5px; }
+.seat.rt .hc .lk { right: auto; left: -6px; }      /* on the right side of the table the badge of the seat (D, SB, BB) sits at that corner */
+.seat.rt:not(.open) .hc .lk { left: -11px; }
+.seat.can:hover .plate, .seat.can:focus-within .plate { border-color: var(--plate-brass); box-shadow: 0 0 0 3px var(--plate-glow), 0 4px 10px var(--drop); }
+.seat.can:hover .hc .lk { background: #f3d58b; }
+.sd .rc-go, .c-note .rc-go { color: var(--brass); font-weight: 700; font-size: 12.5px; }
+.sd .rc-go { grid-column: 3; justify-self: start; }
+.actions .btn[data-act="recap"] .ic { opacity: .8; }
+#mathBody, #recapBody { gap: 16px; }
+#recapBody p { margin: 0; }
+.rc-k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.rc-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rc-who .rc-k { margin-right: 4px; }
+.rc-who small, .rc-t small, .rc-name small { font-size: .82em; font-weight: 500; color: inherit; opacity: .8; }
+.rc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 13px 16px 14px; border-radius: 12px; background: var(--surface-2); border-top: 3px solid var(--brass); }
+.rc-hand { flex: none; display: flex; gap: 5px; }
+.rc-hand .card { --w: 58px; box-shadow: 0 2px 6px var(--btn-shade); }
+.rc-hand.n3 .card, .rc-hand.n4 .card { --w: 48px; } .rc-hand.n5 .card { --w: 42px; }
+.rc-sum { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rc-name { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.rc-lead { font-size: 16px; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.rc-lead b { color: var(--ink); }
+.rc-net { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
+.rc-top .c-small { color: var(--ink-2); }
+#recapBody .up { color: var(--good); } #recapBody .down { color: var(--bad); }
+/* the chances of everyone who stayed to the end */
+.rc-odds { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rc-scroll { overflow-x: auto; }
+.rc-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.rc-t th, .rc-t td { padding: 7px 8px 6px; text-align: right; vertical-align: top; border-top: 1px dashed var(--line); white-space: nowrap; }
+.rc-t thead th, .rc-t thead td { border-top: 0; padding-block: 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.rc-t tbody th, .rc-t tfoot th { text-align: left; padding-left: 0; font-weight: 500; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.rc-t tbody th .link { font-size: inherit; font-weight: 650; color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+.rc-t tr.here th .link { text-decoration: none; cursor: default; }
+.rc-t tr.here > * { background: color-mix(in srgb, var(--brass) 11%, transparent); }
+.rc-t tr.here th { box-shadow: inset 3px 0 0 var(--brass); padding-left: 8px; }
+.rc-t td b { font-weight: 700; color: var(--ink); }
+.rc-t td { position: relative; min-width: 3.4em; }
+.rc-bar { display: block; height: 4px; margin-top: 3px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.rc-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--brass); }
+.rc-t tr.here .rc-bar { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.rc-dot { display: inline-block; width: 7px; height: 7px; margin: 0 0 1px 4px; border-radius: 50%; background: var(--good); vertical-align: middle; }
+.c-small .rc-dot { margin: 0 2px 1px 0; }
+.rc-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.rc-s > p.rc-lead2 { font-size: 13.5px; color: var(--ink-2); }
+.rc-lead2 .rc-dot { margin: 0 6px 1px 1px; }
+.rc-w { color: var(--muted); }
+.rc-t .rc-e { font-size: 12.5px; color: var(--ink-2); }
+.rc-t .rc-e.w { color: var(--good); font-weight: 700; }
+.rc-t tfoot th, .rc-t tfoot td { font-size: 12.5px; color: var(--muted); }
+/* one player's way through the hand */
+.rc-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.rc-own, .rc-brd { display: flex; gap: 3px; }
+.rc-cards .card { --w: 34px; box-shadow: 0 1px 2px var(--btn-shade); }
+.rc-own { padding: 4px 5px; margin: -4px 0 -4px -5px; border-radius: 8px; background: color-mix(in srgb, var(--brass) 16%, transparent); }
+.rc-brd .card:not(.fresh) { filter: saturate(.55) opacity(.72); }
+.rc-five .rc-brd .card { filter: none; }
+.rc-five .card.mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
+.rc-s > p.rc-h { font-size: 14.5px; color: var(--ink-2); }
+.rc-s > p.rc-ch { font-size: 14.5px; line-height: 21px; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }      /* a fixed line height: where the small note wraps onto a line of its own, that line is as high without a doctype as with one */
+.rc-ch b { font-size: 16.5px; color: var(--head); }
+.rc-ch small { margin-left: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.rc-s .meter { max-width: 420px; margin-top: -3px; }
+.rc-moves { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rc-moves li { display: grid; grid-template-columns: minmax(7.6em, max-content) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 7px 10px; border-radius: 9px; background: var(--surface-2); font-size: 14px; line-height: 1.42; }
+.rc-moves b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.rc-moves .rc-y { color: var(--ink-2); text-wrap: pretty; }
+.rc-moves b .ct { margin-left: 2px; }
+.rc-s .mx-a .up, .rc-s .mx-a .down { font-size: inherit; }
+.rc-tip { font-size: 14.5px; line-height: 1.45; color: var(--ink); text-wrap: pretty; max-width: 72ch; }
+@media (max-width: 560px) {
+  .rc-hand .card { --w: 46px; } .rc-hand.n3 .card, .rc-hand.n4 .card { --w: 40px; } .rc-hand.n5 .card { --w: 34px; }
+  .rc-name { font-size: 21px; }
+  .rc-t { font-size: 13px; } .rc-t th, .rc-t td { padding-inline: 5px; } .rc-t td { min-width: 2.9em; }
+  .rc-t thead th { font-size: 10px; letter-spacing: .04em; }
+  .rc-moves li { grid-template-columns: minmax(0, 1fr); }
+  .rc-cards .card { --w: 30px; }
+}
+@media (max-width: 400px) {      /* the narrowest phones: the table of chances still stands whole */
+  .rc-t { font-size: 12.5px; } .rc-t th, .rc-t td { padding-inline: 3px; } .rc-t td { min-width: 0; }
+  .rc-t thead th { font-size: 9.5px; letter-spacing: 0; }
+  .rc-t tbody th, .rc-t tfoot th { max-width: 5.6em; } .rc-t tr.here th { padding-left: 6px; }
+  .rc-t .rc-e, .rc-t tfoot th, .rc-t tfoot td { font-size: 11.5px; }
+  .rc-dot { width: 6px; height: 6px; margin-left: 2px; }
+}
+@media (max-width: 400px) { .rc-t tfoot th { white-space: normal; overflow: visible; line-height: 1.2; } }
+@media (max-width: 350px) { .rc-t th, .rc-t td { padding-inline: 2px; } .rc-t tbody th, .rc-t tfoot th { max-width: 4.9em; } .rc-t tr.here th { padding-left: 5px; } }
+
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -1160,6 +1261,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .actions .btn.act { padding: 9px 8px; font-size: 14.5px; min-width: 0; min-height: 44px; }
   .act-main, .raise-wrap { display: contents; }
   .act-main .btn, .raise-wrap .btn.act, .a-main > .btn { flex: 1 1 0; }
+  .a-main > .btn[data-act="recap"] { flex: 0 1 auto; padding-inline: 12px; }      /* beside "next hand", which keeps the room it needs for one line */
   .raise-box { flex: 1 1 100%; order: 3; grid-template-areas: "rng out" "pre pre"; gap: 4px 12px; }
   .status { font-size: 13.5px; padding-top: 2px; }
   .status .pw { display: none; }
@@ -1332,6 +1434,11 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
 <dialog id="dlgMath" class="math-dlg" aria-labelledby="dlgMathT">
   <div class="dlg-head"><h2 id="dlgMathT" data-t="mxTitle"></h2><button type="button" class="btn primary" data-close data-t="tClose"></button></div>
   <div class="dlg-body" id="mathBody"></div>
+</dialog>
+
+<dialog id="dlgRecap" class="math-dlg" aria-labelledby="dlgRecapT">
+  <div class="dlg-head"><h2 id="dlgRecapT" data-t="rcTitle"></h2><button type="button" class="btn primary" data-close data-t="tClose"></button></div>
+  <div class="dlg-body" id="recapBody"></div>
 </dialog>
 
 <dialog id="dlgRef" class="wide-dlg" aria-labelledby="dlgRefT">
@@ -1964,6 +2071,110 @@ const WORDS = {
   aiSit: P('Lage im Trainingsspiel', 'Situation in the training game'),
   aiQ: P('Frage', 'Question'),
 
+  /* ---- looking back at a hand that is over: what a player who stayed to the end held, how the chances stood, and why they played that way ---- */
+  rcTitle: P('Rückblick auf diese Hand', 'Looking back at this hand'),
+  rcBtn: P('Rückblick', 'Look back'),
+  rcBtnTip: P('Was hatten die anderen, wie standen ihre Chancen, und warum haben sie so gespielt?', 'What did the others hold, how did their chances stand, and why did they play that way?'),
+  rcSeat: P(n => `Rückblick: Was hatte ${n}, und wie standen die Chancen?`, n => `Look back: what did ${n} hold, and how did the chances stand?`),
+  rcHint: P('Tippe am Tisch auf die Karten eines Gegners, der bis zum Ende dabei war: Du siehst, was er hatte, wie seine Chancen von Anfang an standen und warum er so gespielt hat.',
+    'Tap the cards of an opponent who stayed to the end: you see what they held, how their chances stood from the start and why they played that way.'),
+  rcHintHid: P(n => `Im Trainer darfst du trotzdem nachsehen: Tippe auf die Karten von ${n}.`, n => `In the trainer you may look all the same: tap ${n}’s cards.`),
+  rcWho: P('Bis zum Ende dabei', 'Stayed to the end'), rcYou: P('du', 'you'),
+  rcEndWith: P(hand => `Am Ende: <b>${hand}</b>`, hand => `In the end: <b>${hand}</b>`),
+  rcFive: P('Diese fünf Karten zählen', 'These five cards count'),
+  rcNet: P(a => `Ergebnis dieser Hand: ${a}`, a => `Result of this hand: ${a}`),
+  rcStyle: P((t, lv) => `Spielweise: ${t}. Spielstärke: ${lv}.`, (t, lv) => `Style: ${t}. Strength: ${lv}.`),
+  rcHid: P((n, a) => `Alle anderen sind ausgestiegen: ${n} gewann ${a}, ohne die Karten zu zeigen.`, (n, a) => `Everyone else gave up: ${n} won ${a} without showing any cards.`),
+  rcHidNote: P('Am echten Tisch wären diese Karten verdeckt geblieben. Wer gewinnt, weil alle aussteigen, muss nichts zeigen. Im Trainer darfst du nachsehen.',
+    'At a real table these cards would have stayed hidden. Whoever wins because everyone else gave up need not show anything. In the trainer you may look.'),
+  rcOdds: P('Gewinnchance im Verlauf', 'The chance to win, stage by stage'),
+  rcCol: { pre: P('Start', 'Start'), flop: P('Flop', 'Flop'), turn: P('Turn', 'Turn'), river: P('River', 'River'), d1: P('vor Tausch', 'before draw'), d2: P('nach Tausch', 'after draw'), end: P('Ende', 'End') },
+  rcIn: P('Spieler dabei', 'Players in'),
+  rcEnd: { win: P('gewinnt', 'wins'), lose: P('verliert', 'loses'), split: P('teilt', 'splits') },
+  rcOddsNote: P('Gerechnet wie neben deinen eigenen Karten: die Karten eines Spielers gegen zufällige Karten aller, die in dem Moment noch dabei waren. Mehr konnte am Tisch niemand wissen, denn die Karten der anderen lagen verdeckt.',
+    'Worked out as beside your own cards: one player’s cards against random cards for everyone who was still in at that moment. Nobody at the table could know more, as the others’ cards lay face down.'),
+  rcAhead: P('hatte in dem Moment die beste Hand unter diesen Spielern', 'held the best hand among these players at that moment'),
+  rcCalc: P('wird gerechnet', 'working it out'),
+  rcSteps: P(n => `Schritt für Schritt: ${n}`, n => `Step by step: ${n}`),
+  rcStage: { pre: P('Vor dem Flop', 'Before the flop'), flop: P('Flop', 'Flop'), turn: P('Turn', 'Turn'), river: P('River', 'River'), d1: P('Vor dem Tausch', 'Before the draw'), d2: P('Nach dem Tausch', 'After the draw') },
+  rcOwn: P(n => `die Karten von ${n}`, n => `${n}’s cards`), rcBoard: P('auf dem Tisch', 'on the table'),
+  rcPair: P(r => `Paar ${r} auf der Hand (Pocket Pair)`, r => `a pair of ${r} in the hand (a pocket pair)`),
+  rcCls: { strong: P('stark', 'strong'), play: P('spielbar', 'playable'), weak: P('schwach', 'weak') },
+  rcStart: P((tag, words, cls) => `<b>${tag}</b>: ${words}. Als Starthand <b>${cls}</b>.`, (tag, words, cls) => `<b>${tag}</b>: ${words}. As a starting hand: <b>${cls}</b>.`),
+  rcStartN: P((n, two, tag, cls) => `${n} Karten, am Ende zählen nur zwei. Die besten zwei: ${two} (<b>${tag}</b>). Als Starthand <b>${cls}</b>.`, (n, two, tag, cls) => `${n} cards, of which only two count in the end. The best two: ${two} (<b>${tag}</b>). As a starting hand: <b>${cls}</b>.`),
+  rcStartO: P(cls => `Als Starthand <b>${cls}</b>.`, cls => `As a starting hand: <b>${cls}</b>.`),
+  rcNow: P(hand => `In dem Moment: <b>${hand}</b>.`, hand => `At that moment: <b>${hand}</b>.`),
+  rcOuts: P((n, kinds, rule, two) => `Dazu ${n === 1 ? '1 Out' : n + ' Outs'} (${kinds})${rule ? `, nach der Faustregel ${rule} ${two ? 'bis zum River' : 'mit der letzten Karte'}` : ''}.`,
+    (n, kinds, rule, two) => `Plus ${n === 1 ? '1 out' : n + ' outs'} (${kinds})${rule ? `, by the rule of thumb ${rule} ${two ? 'by the river' : 'on the last card'}` : ''}.`),
+  rcLeadMe: P('In dem Moment die beste Hand unter denen, die bis zum Ende blieben.', 'At that moment the best hand among those who stayed to the end.'),
+  rcLeadOther: P((n, hand) => `Vorn lag in dem Moment ${n} (${hand}).`, (n, hand) => `Ahead at that moment: ${n} (${hand}).`),
+  rcChance: P((p, n, avg) => `Gewinnchance <b>${p}</b> gegen ${n === 1 ? '1 Gegner' : n + ' Gegner'} <small>Schnitt bei ${n + 1} Spielern: ${avg}</small>`, (p, n, avg) => `Chance to win <b>${p}</b> against ${n === 1 ? '1 opponent' : n + ' opponents'} <small>average with ${n + 1} players: ${avg}</small>`),
+  rcChanceNow: P((p, n) => `Mit diesen Karten vorn: <b>${p}</b> gegen ${n === 1 ? '1 Gegner' : n + ' Gegner'} <small>der Tausch ist darin nicht mitgerechnet</small>`, (p, n) => `Ahead with these cards: <b>${p}</b> against ${n === 1 ? '1 opponent' : n + ' opponents'} <small>the draw is not reckoned in</small>`),
+  rcPlayed: P('Gespielt', 'Played'),
+  rcAct: { check: P('Check', 'Check'), call: P(a => `Call ${a}`, a => `Call ${a}`), bet: P(a => `Bet ${a}`, a => `Bet ${a}`), raise: P(a => `Raise auf ${a}`, a => `Raise to ${a}`), fold: P('Fold', 'Fold') },
+  rcToss: P((n, c) => `${n === 1 ? '1 Karte' : n + ' Karten'} abgeworfen: ${c}`, (n, c) => `Threw away ${n === 1 ? '1 card' : n + ' cards'}: ${c}`),
+  rcSwap: P((n, out, got) => (n === 0 ? 'Nichts getauscht (Stand Pat)' : `${n === 1 ? '1 Karte' : n + ' Karten'} getauscht: ${out} gegen ${got}`), (n, out, got) => (n === 0 ? 'Swapped nothing (stood pat)' : `Swapped ${n === 1 ? '1 card' : n + ' cards'}: ${out} for ${got}`)),
+  rcNoMove: P('Keine Entscheidung mehr: Alle Chips lagen schon im Pot (All-in).', 'No decision left: all the chips were in the pot already (all-in).'),
+  rcNoMove2: P('Keine Entscheidung: Niemand konnte mehr setzen.', 'No decision: nobody could bet any more.'),
+  rcWhy: {
+    blind: P('Pflichteinsatz, reihum fällig: keine Entscheidung.', 'A forced bet, due in turn: not a decision.'),
+    openStrong: P('Starke Startkarten: Damit eröffnet man mit einer Erhöhung.', 'Strong starting cards: the kind to open with a raise.'),
+    openPlay: P('Spielbare, aber keine starken Karten, und trotzdem erhöht: Wer als Erster erhöht, gewinnt den Pot oft auch ohne Treffer.', 'Playable cards, not strong ones, and raised all the same: whoever raises first often wins the pot without hitting anything.'),
+    openWeak: P('Schwache Karten, und trotzdem erhöht: ein Versuch, den Pot gleich zu holen. Wer als Erster erhöht, gewinnt oft auch ohne Treffer.', 'Weak cards, and raised all the same: an attempt to take the pot at once. Whoever raises first often wins without hitting anything.'),
+    steal: P('Später Platz, und vorher war niemand im Pot: ein Versuch, die Blinds billig zu holen (Steal).', 'A late seat and nobody in the pot yet: an attempt to pick up the blinds cheaply (a steal).'),
+    limpStrong: P('Starke Karten, aber nur mitgegangen statt erhöht (Limp): vorsichtig gespielt.', 'Strong cards, but only called instead of raising (a limp): played with caution.'),
+    limpPlay: P('Spielbare Karten, und niemand hatte erhöht: billig mitgegangen, um die nächsten Karten zu sehen (Limp).', 'Playable cards, and nobody had raised: called cheaply to see the next cards (a limp).'),
+    limpWeak: P('Keine guten Karten, aber niemand hatte erhöht: billig mitgegangen, um die nächsten Karten zu sehen (Limp).', 'Not good cards, but nobody had raised: called cheaply to see the next cards (a limp).'),
+    free: P('Niemand hatte erhöht: Weiterspielen kostete nichts.', 'Nobody had raised: staying in cost nothing.'),
+    reStrong: P('Sehr starke Karten: die Erhöhung noch einmal erhöht (Re-Raise).', 'Very strong cards: raised the raise once more (a re-raise).'),
+    rePlay: P('Die Erhöhung noch einmal erhöht (Re-Raise), auch ohne Spitzenkarten: Druck gemacht, damit die anderen aufgeben.', 'Raised the raise once more (a re-raise), even without top cards: put on pressure so that the others give up.'),
+    reAllStrong: P('Sehr starke Karten, und es lag schon viel Geld im Pot: alles gesetzt.', 'Very strong cards, with a lot of money in the pot already: everything went in.'),
+    reAllPlay: P('Es lag schon viel Geld im Pot: alles gesetzt, auch ohne Spitzenkarten.', 'A lot of money was in the pot already: everything went in, even without top cards.'),
+    callStrong: P('Starke Karten: die Erhöhung bezahlt, ohne selbst noch einmal zu erhöhen.', 'Strong cards: paid for the raise without raising again.'),
+    callPlay: P('Gut genug, um die Erhöhung zu bezahlen, aber nicht stark genug, um selbst noch einmal zu erhöhen.', 'Good enough to pay for the raise, not strong enough to raise again.'),
+    callWeak: P('Keine guten Karten, und trotzdem die Erhöhung bezahlt. So spielt, wer selten aufgibt.', 'Not good cards, and paid for the raise all the same. That is how someone plays who rarely gives up.'),
+    value: P('Starke Hand: gesetzt, damit schwächere Hände bezahlen (Value Bet).', 'A strong hand: bet so that weaker hands pay (a value bet).'),
+    thin: P('Gute Hand, besser als der Schnitt am Tisch: gesetzt, damit die anderen für die nächste Karte bezahlen müssen.', 'A good hand, better than the average at the table: bet so that the others have to pay for the next card.'),
+    thinEnd: P('Gute Hand, besser als der Schnitt am Tisch: gesetzt, damit schwächere Hände bezahlen (Value Bet).', 'A good hand, better than the average at the table: bet so that weaker hands pay (a value bet).'),
+    cbet: P('Vor dem Flop selbst erhöht, also am Flop gleich weiter gesetzt, auch ohne starke Hand (Continuation Bet). Oft geben die anderen dann auf.', 'Raised before the flop, so bet again on the flop, even without a strong hand (a continuation bet). The others often give up then.'),
+    semi: P('Noch keine starke Hand, aber ein Draw mit vielen Outs: gesetzt als Semi-Bluff. Geben die anderen auf, ist es gut. Wenn nicht, kann der Draw noch ankommen.', 'No strong hand yet, but a draw with many outs: bet as a semi-bluff. If the others give up, fine. If not, the draw can still come in.'),
+    bluff: P('Schwache Hand und trotzdem gesetzt: ein Bluff. Er gewinnt nur, wenn alle anderen aussteigen.', 'A weak hand and a bet all the same: a bluff. It only wins if everyone else gives up.'),
+    probe: P('Mittelmäßige Hand und trotzdem gesetzt: ein Versuch, den Pot gleich mitzunehmen.', 'A middling hand and a bet all the same: an attempt to take the pot there and then.'),
+    strongCheck: P('Starke Hand und trotzdem kein Einsatz: abgewartet, ob ein anderer setzt.', 'A strong hand and still no bet: waited to see whether someone else would bet.'),
+    okCheck: P('Gute Hand, aber kein Einsatz: den Pot klein gehalten.', 'A good hand but no bet: kept the pot small.'),
+    weakCheck: P('Nichts, was einen Einsatz lohnt. Schieben kostet nichts.', 'Nothing worth a bet. Checking costs nothing.'),
+    raiseValue: P('Sehr starke Hand: erhöht, damit mehr Geld in den Pot kommt.', 'A very strong hand: raised to get more money into the pot.'),
+    raiseDraw: P('Starker Draw: erhöht als Semi-Bluff.', 'A strong draw: raised as a semi-bluff.'),
+    raiseBluff: P('Schwache Hand und trotzdem erhöht: ein Bluff.', 'A weak hand and a raise all the same: a bluff.'),
+    odds: P((put, sum, need, n) => `Mitgehen kostete ${put}, gespielt wurde dann um ${sum}. Das lohnt sich ab ${need} Gewinnchance (${put} ÷ ${sum}, die Pot Odds). ${n} schätzte die eigene Chance höher.`,
+      (put, sum, need, n) => `Calling cost ${put} to play for ${sum}. That pays from a ${need} chance to win (${put} ÷ ${sum}, the pot odds). ${n} put the chance higher than that.`),
+    loose: P((put, sum, need, n) => `Mitgehen kostete ${put}, gespielt wurde dann um ${sum}. Das lohnt sich erst ab ${need} Gewinnchance (${put} ÷ ${sum}, die Pot Odds). ${n} sah die eigene Chance eher darunter und ging trotzdem mit.`,
+      (put, sum, need, n) => `Calling cost ${put} to play for ${sum}. That only pays from a ${need} chance to win (${put} ÷ ${sum}, the pot odds). ${n} put the chance rather lower and called all the same.`),
+    fewer: P(n => ` In dem Moment ${n === 1 ? 'war nur noch 1 Gegner' : `waren nur noch ${n} Gegner`} dabei: Das hebt die Chance.`, n => ` At that moment only ${n === 1 ? '1 opponent was' : `${n} opponents were`} left in, which lifts the chance.`),
+    cheap: P('Keine starke Hand, aber der Preis war klein: mitgegangen.', 'Not a strong hand, but the price was small: called.'),
+    solid: P('Gute Hand: mitgegangen.', 'A good hand: called.'),
+    toss: P(c => `Behalten: ${c}, die zwei Karten mit der besten Aussicht.`, c => `Kept ${c}, the two cards with the best prospects.`)
+  },
+  rcShow: P('Showdown', 'Showdown'), rcOver: P('Ende ohne Showdown', 'The end, without a showdown'),
+  rcEndWin: P((n, hand, a) => `${n} zeigt <b>${hand}</b> und gewinnt <b>${a}</b>.`, (n, hand, a) => `${n} shows <b>${hand}</b> and wins <b>${a}</b>.`),
+  rcEndSplit: P((n, hand, a) => `${n} zeigt <b>${hand}</b>. Das ist gleich gut wie die beste andere Hand: Der Pot wird geteilt, ${n} bekommt <b>${a}</b>.`, (n, hand, a) => `${n} shows <b>${hand}</b>. That is as good as the best other hand: the pot is split and ${n} gets <b>${a}</b>.`),
+  rcEndLose: P((n, hand, w, whand) => `${n} zeigt <b>${hand}</b> und verliert gegen <b>${whand}</b> von ${w}.`, (n, hand, w, whand) => `${n} shows <b>${hand}</b> and loses to ${w}’s <b>${whand}</b>.`),
+  rcEndSide: P((n, hand, w, whand, a) => `${n} zeigt <b>${hand}</b>. Besser war <b>${whand}</b> von ${w}. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber gewinnt ${n}: <b>${a}</b>.`,
+    (n, hand, w, whand, a) => `${n} shows <b>${hand}</b>. ${w}’s <b>${whand}</b> was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that goes to ${n}: <b>${a}</b>.`),
+  rcEndSideSplit: P((n, hand, w, whand, a) => `${n} zeigt <b>${hand}</b>. Besser war <b>${whand}</b> von ${w}. Wer aber mit weniger Chips All-in ist, spielt nur um den Teil des Pots, den er mitbezahlt hat. Den Side Pot darüber teilt ${n} mit einer gleich guten Hand und bekommt <b>${a}</b>.`,
+    (n, hand, w, whand, a) => `${n} shows <b>${hand}</b>. ${w}’s <b>${whand}</b> was better. But whoever is all-in for fewer chips plays only for the part of the pot they matched. The side pot beyond that is split with an equally good hand, and ${n} gets <b>${a}</b>.`),
+  rcTipT: P('Für die nächste Hand', 'For the next hand'),
+  rcTip: {
+    tag: P(n => `${n} spielt wenige Hände, die aber mit Druck. Setzt oder erhöht ${n}, steckt meistens etwas dahinter: Mit mittelmäßigen Karten steigst du dann besser aus.`, n => `${n} plays few hands, but those with pressure. When ${n} bets or raises there is usually something behind it: with middling cards you had better give up then.`),
+    station: P(n => `${n} geht fast immer mit und erhöht selten. Bluffen lohnt sich gegen ${n} kaum. Mit einer guten Hand darfst du dafür ruhig mehr setzen: Es wird bezahlt.`, n => `${n} calls almost everything and rarely raises. Bluffing ${n} hardly pays. With a good hand you can bet more, though: it gets paid.`),
+    lag: P(n => `${n} spielt viele Hände und blufft gern. Ein Einsatz von ${n} heißt deshalb weniger als bei den anderen: Mit einer guten Hand darfst du öfter mitgehen.`, n => `${n} plays many hands and likes to bluff. A bet from ${n} therefore means less than one from the others: with a good hand you can call more often.`),
+    rock: P(n => `${n} wartet auf Top-Karten. Setzt ${n}, brauchst du selbst eine starke Hand. Dafür gibt ${n} die Blinds oft kampflos her.`, n => `${n} waits for top cards. When ${n} bets you need a strong hand yourself. In return ${n} often gives up the blinds without a fight.`),
+    solid: P(n => `${n} spielt ausgewogen und ist schwer zu lesen. Halte dich an die Zahlen: Preis gegen Chance.`, n => `${n} plays a balanced game and is hard to read. Stick to the numbers: price against chance.`)
+  },
+  rcEst: P('Die Computerspieler überschlagen ihre Chance nur grob, so wie ein Mensch am Tisch. Darum passt nicht jede Entscheidung genau zur ausgerechneten Zahl.', 'The computer players only estimate their chance roughly, as a person at the table would. So not every decision fits the worked-out figure exactly.'),
+  rcYours: P('Das war dein eigener Weg durch die Hand. Was der Coach an jeder Stelle geraten hätte, siehst du mit „Zurück“ (Pfeil nach links).', 'This was your own way through the hand. To see what the coach would have advised at each point, step “Back” (left arrow).'),
+  rcGloss: P('Zum Nachlesen', 'To read up'),
+
   /* ---- hand chart ---- */
   hdIntro: P('Von oben (beste Hand) nach unten (schwächste). Es zählen immer genau fünf Karten.', 'From the top (best hand) to the bottom (weakest). Exactly five cards always count.'),
   hdDesc: P(['Nichts davon. Dann zählt die höchste Karte.', 'Zwei Karten mit demselben Rang.', 'Zwei verschiedene Paare.', 'Drei Karten mit demselben Rang.', 'Fünf Karten in Folge, Farben gemischt.',
@@ -2019,8 +2230,8 @@ const WORDS = {
   suNote: P('Ein neues Spiel setzt die Chips und die Bilanz zurück. Die Gegner sind Computerspieler mit unterschiedlichem Stil. Gespielt wird als Cash Game um Euro: Wer pleite ist, kauft nach.', 'A new game resets the chips and the balance. The opponents are computer players with different styles. It is a cash game for euros: whoever goes broke buys back in.'),
   bustText: P(a => `Deine Chips sind weg. In einem Turnier wärst du jetzt raus. Das hier ist ein Cash Game, du kannst für ${a} nachkaufen.`, a => `Your chips are gone. In a tournament you would be out now. This is a cash game, so you can buy back in for ${a}.`),
   bustRebuy: P('Nachkaufen', 'Buy back in'), bustNew: P('Ganz neu anfangen', 'Start over'),
-  hint: P('Neu: Tippe auf die Zahlen neben deinen Karten oder auf „Warum?“. Dann steht die Rechnung Schritt für Schritt da, mit deinen Karten: welche Karten zählen, was eine wert ist und wie viele noch kommen. Die Musik spielt im Standard jetzt gemischt mit Band; das Saloon-Klavier allein steht in den Einstellungen. Die Seite gibt es hell und dunkel (Knopf mit dem Mond, Taste D). Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
-    'New: tap the numbers beside your cards, or “Why?”. The sum is then set out step by step, with your cards: which cards count, what one is worth and how many are still to come. By default the music now plays everything mixed, with a band; the saloon piano on its own is in the settings. The page comes in light and dark (the button with the moon, D key). A click on your cards shows the colourful bouquet: every hand that is still possible, with its sum. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
+  hint: P('Neu: Ist eine Hand vorbei, kannst du am Tisch auf die Karten eines Gegners tippen, der bis zum Ende dabei war (oder auf „Rückblick“). Du siehst, was er hatte, wie seine Gewinnchance vom Start bis zum River stand und warum er so gespielt hat. Vorher bleiben seine Karten verdeckt. Ein Tipp auf die Zahlen neben deinen Karten oder auf „Warum?“ zeigt die Rechnung Schritt für Schritt. Die Seite gibt es hell und dunkel (Knopf mit dem Mond, Taste D). Ein Klick auf deine Karten zeigt den bunten Strauß: jede Hand, die noch möglich ist, mit ihrer Rechnung. Musik und die Sprüche der Gegner bleiben aus, bis du sie oben einschaltest. Rot unterstrichene Begriffe kannst du antippen. „Pause“ erklärt die Lage, „Zurück“ nimmt jeden Schritt zurück.',
+    'New: once a hand is over, you can tap the cards of an opponent who stayed to the end (or “Look back”). You see what they held, how their chance to win stood from the start to the river, and why they played that way. Before that their cards stay face down. A tap on the numbers beside your cards, or on “Why?”, sets out the sum step by step. The page comes in light and dark (the button with the moon, D key). A click on your cards shows the colourful bouquet: every hand that is still possible, with its sum. The music and the opponents’ remarks stay off until you switch them on at the top. Terms underlined in red can be tapped. “Pause” explains the situation, “Back” takes back any step.'),
   hintOk: P('Verstanden', 'Got it'),
 
   /* ---- fixed labels (data-t) ---- */
@@ -2640,7 +2851,7 @@ const WORDS = {
     ['g:fold', '=Fold', 'Folden'], ['g:allin', 'All-in'], ['g:sidepot', 'Side Pot', 'Nebenpot'], ['g:outs', '=Outs', '=Out'], ['g:rule24', 'Faustregel'], ['g:potodds', 'Pot Odds'],
     ['g:equity', 'Equity', 'Gewinnchance'], ['g:position', '=Position'], ['g:utg', 'Under the Gun', '=UTG'], ['g:cutoff', 'Cutoff'], ['g:kicker', 'Kicker', 'Beikarte'], ['g:suited', 'suited', 'offsuit'],
     ['g:pocketpair', 'Pocket Pair', 'Pocket Pairs'], ['g:set', '=Set', '=Trips'], ['g:flushdraw', 'Flush Draw', 'Flush Draws'], ['g:oesd', 'Open-Ended Straight Draw', 'Offener Straight Draw'],
-    ['g:gutshot', 'Gutshot'], ['c:dgut', 'Double Gutshot'], ['g:overcards', 'Overcards', 'Overcard'], ['g:bluff', '=Bluff'], ['g:limp', '=Limp'], ['g:stack', '=Stack'], ['g:buyin', 'Buy-in', 'Rebuy'],
+    ['g:gutshot', 'Gutshot'], ['c:dgut', 'Double Gutshot'], ['g:overcards', 'Overcards', 'Overcard'], ['g:semibluff', 'Semi-Bluff'], ['g:bluff', '=Bluff'], ['g:valuebet', 'Value Bet'], ['g:cbet', 'Continuation Bet', 'C-Bet'], ['g:steal', '=Steal'], ['g:limp', '=Limp'], ['g:stack', '=Stack'], ['g:buyin', 'Buy-in', 'Rebuy'],
     ['g:split', 'Split Pot'], ['g:nuts', '=Nuts'], ['g:limit', 'No-Limit', 'Pot-Limit'], ['g:fixedlimit', 'Fixed-Limit'], ['g:shortdeck', 'Short Deck'], ['g:toss', 'Abwurfrunde', 'Abwurf'],
     ['g:draw', { f: 'Draw', cs: true, notAfter: ['card '] }, '=Draws', 'Tauschrunde', '=Tausch'], ['c:combo', 'Combo Draw'], ['g:standpat', 'Stand Pat'], ['g:chen', 'Chen-Punkte', 'Chen-Formel'], ['g:backdoor', 'Backdoor'],
     ['g:madehand', 'fertige Hand', 'fertigen Hand', 'Made Hand'], ['g:cashgame', 'Cash Game'], ['c:toppair', 'Top Pair'], ['c:overpair', 'Overpair'], ['c:suitedconn', 'Suited Connectors'], ['c:connectors', 'Connectors'],
@@ -2653,7 +2864,7 @@ const WORDS = {
     ['g:fold', 'fold', 'folds', 'folding', 'folded'], ['g:allin', 'all-in'], ['g:sidepot', 'side pot'], ['g:outs', 'outs'], ['g:rule24', 'rule of thumb'], ['g:potodds', 'pot odds'],
     ['g:equity', 'equity', 'chance to win'], ['g:position', 'position'], ['g:utg', 'under the gun', '=UTG'], ['g:cutoff', 'cutoff'], ['g:kicker', 'kicker', 'side card'], ['g:suited', 'suited', 'offsuit'],
     ['g:pocketpair', 'pocket pair', 'pocket pairs'], ['g:set', { f: 'Set', cs: true, notBefore: [' bet'] }, { f: 'set', after: ['a ', 'the '] }, 'trips'], ['g:flushdraw', 'flush draw', 'flush draws'], ['g:oesd', 'open-ended straight draw'],
-    ['g:gutshot', 'gutshot'], ['c:dgut', 'double gutshot'], ['g:overcards', 'overcards', 'overcard'], ['g:bluff', 'bluff'], ['g:limp', 'limp'], ['g:stack', 'stack'], ['g:buyin', 'buy-in', 'rebuy'],
+    ['g:gutshot', 'gutshot'], ['c:dgut', 'double gutshot'], ['g:overcards', 'overcards', 'overcard'], ['g:semibluff', 'semi-bluff'], ['g:bluff', 'bluff'], ['g:valuebet', 'value bet'], ['g:cbet', 'continuation bet', 'c-bet'], ['g:steal', { f: 'steal', after: ['a ', '(a '] }], ['g:limp', 'limp'], ['g:stack', 'stack'], ['g:buyin', 'buy-in', 'rebuy'],
     ['g:split', 'split pot'], ['g:nuts', 'nuts'], ['g:limit', 'no-limit', 'pot-limit', 'pot limit'], ['g:fixedlimit', 'fixed-limit', 'fixed limit'], ['g:shortdeck', 'short deck'], ['g:toss', 'discard round', 'discard', 'discards'],
     ['g:draw', { f: 'draw', notAfter: ['card '] }, { f: 'draws', notAfter: ['random '] }, 'drawing round', 'drawing'], ['c:combo', 'combo draw'], ['g:standpat', 'stand pat', 'stands pat', 'standing pat'], ['g:chen', 'Chen score', 'Chen formula'], ['g:backdoor', 'backdoor'],
     ['g:madehand', 'made hand', 'made hands', 'finished hand'], ['g:cashgame', 'cash game'], ['c:toppair', 'top pair'], ['c:overpair', 'overpair'], ['c:suitedconn', 'suited connectors'], ['c:connectors', 'connectors'],
@@ -2702,6 +2913,10 @@ const WORDS = {
     { k: 'gutshot', t: P('Gutshot', 'Gutshot'), d: P('Eine Straße mit Lücke in der Mitte, zum Beispiel 5, 6, 8, 9. Nur ein Rang passt. Das sind 4 Outs.', 'A straight with a gap in the middle, for example 5, 6, 8, 9. Only one rank fits. That is 4 outs.') },
     { k: 'overcards', t: P('Overcards', 'Overcards'), d: P('Handkarten, die höher sind als alle Karten auf dem Board. Zwei Overcards haben 6 Outs auf das höchste Paar.', 'Hole cards higher than every card on the board. Two overcards have 6 outs to the top pair.') },
     { k: 'bluff', t: P('Bluff', 'Bluff'), d: P('Setzen mit schwacher Hand, damit die anderen aussteigen. Du brauchst nicht die beste Hand, wenn alle anderen folden.', 'Betting with a weak hand so that the others fold. You do not need the best hand if everyone else folds.') },
+    { k: 'semibluff', t: P('Semi-Bluff', 'Semi-bluff'), d: P('Ein Einsatz mit einer Hand, die noch nichts ist, aber noch etwas werden kann, zum Beispiel mit einem Flush Draw. Zwei Wege zum Gewinn: Die anderen steigen aus, oder der Draw kommt an.', 'A bet with a hand that is nothing yet but can still become something, a flush draw for example. Two ways to win: the others give up, or the draw comes in.') },
+    { k: 'valuebet', t: P('Value Bet', 'Value bet'), d: P('Ein Einsatz mit einer starken Hand, damit schwächere Hände mitgehen und bezahlen. Das Gegenteil des Bluffs: Du willst, dass jemand mitgeht.', 'A bet with a strong hand, made so that weaker hands call and pay. The opposite of a bluff: you want to be called.') },
+    { k: 'cbet', t: P('Continuation Bet (C-Bet)', 'Continuation bet (c-bet)'), d: P('Wer vor dem Flop erhöht hat, setzt am Flop gleich weiter, ob er getroffen hat oder nicht. Die anderen haben den Flop meistens verpasst und geben oft auf.', 'Whoever raised before the flop bets again on the flop, hit or not. The others have usually missed the flop and often give up.') },
+    { k: 'steal', t: P('Steal (Blinds holen)', 'Steal (taking the blinds)'), d: P('Eine Erhöhung vor dem Flop von einem späten Platz aus, wenn noch niemand im Pot ist. Das Ziel: Die Blinds steigen aus, und ihre Pflichteinsätze gehören dir.', 'A raise before the flop from a late seat when nobody is in the pot yet. The aim: the blinds give up and their forced bets are yours.') },
     { k: 'limp', t: P('Limp', 'Limp'), d: P('Vor dem Flop nur den Big Blind mitgehen, statt zu erhöhen.', 'Just calling the big blind before the flop instead of raising.') },
     { k: 'stack', t: P('Stack', 'Stack'), d: P('Deine Chips am Tisch.', 'Your chips on the table.') },
     { k: 'buyin', t: P('Buy-in und Rebuy', 'Buy-in and rebuy'), d: P('Buy-in: der Betrag, mit dem du dich an den Tisch setzt. Rebuy: nachkaufen, wenn die Chips weg sind. Im Cash Game ist das üblich, im Turnier meist nicht.', 'Buy-in: the amount you sit down with. Rebuy: buying more chips when yours are gone. Common in cash games, usually not in tournaments.') },
@@ -3498,7 +3713,7 @@ const BOTS = [
 ];
 function mkPlayer(id, name, hero, stack, style) {
   return { id, name, hero, stack, style, buyins: 1, extra: 0, cards: [], folded: false, allIn: false, bet: 0, total: 0, acted: false,
-    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [] };     // gone: own cards thrown away or swapped in this hand
+    last: '', lastAmt: 0, drew: -1, show: false, score: -1, best: null, won: 0, start: stack, invested: 0, gone: [], dealt: [] };     // gone: own cards thrown away or swapped in this hand; dealt: the cards the hand began with
 }
 /* cfg: variant, n, sb, bb, buyin, heroName, and optionally level (0 easy, 1 medium, 2 hard) and seed. */
 function createGame(cfg) {
@@ -3537,7 +3752,7 @@ function startHand(G) {
   G.handNo++; G.board = []; G.result = null; G.street = 0; G.raises = 0; G.drawIdx = -1; G.drawQueue = []; G.tossed = false; G.pfr = -1; G.tick = 0;
   for (const p of P) {
     p.cards = []; p.folded = false; p.allIn = false; p.bet = 0; p.total = 0; p.acted = false; p.last = ''; p.lastAmt = 0;
-    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = [];
+    p.drew = -1; p.show = false; p.score = -1; p.best = null; p.won = 0; p.start = p.stack; p.invested = 0; p.gone = []; p.dealt = [];
   }
   G.button = (G.button + 1) % n;
   if (G.fair) { G.rs = rand32() | 0; G.deck = fairShuffle(freshDeck(V.deck)); }   // a new hand owes nothing to the one before
@@ -3552,7 +3767,7 @@ function startHand(G) {
   G.currentBet = G.bb; G.minRaise = G.bb;
   const hc = V.hole;
   for (let r = 0; r < hc; r++) for (let k = 1; k <= n; k++) P[(G.button + k) % n].cards.push(G.deck.pop());
-  for (const p of P) p.cards.sort((a, b) => b - a);
+  for (const p of P) { p.cards.sort((a, b) => b - a); p.dealt = p.cards.slice(); }      // dealt: for looking back at the hand once it is over
   for (const p of P) if (p.stack === 0 && p.total === 0) { p.folded = true; p.last = 'fold'; }   // no chips, no hand
   G.phase = 'betting';
   G.toAct = bettingDone(G) ? -1 : nextToAct(G, G.bbPos);
@@ -3601,15 +3816,15 @@ function act(G, i, a) {
   if (type === 'check' && L.toCall > 0) type = 'fold';
   if (type === 'fold' && L.canCheck) type = 'check';
   if (type === 'call' && L.toCall === 0) type = 'check';
-  const ev = { t: 'act', i, a: type, amt: 0, allin: false };
+  const ev = { t: 'act', i, a: type, amt: 0, allin: false, pot: potTotal(G), owe: L.toCall, put: 0 };      // pot, owe: before the move; put: what the move put in
   if (type === 'fold') { p.folded = true; p.last = 'fold'; }
   else if (type === 'check') { p.last = 'check'; }
-  else if (type === 'call') { ev.amt = commit(p, L.toCall); p.last = p.allIn ? 'allin' : 'call'; ev.allin = p.allIn; }
+  else if (type === 'call') { ev.amt = ev.put = commit(p, L.toCall); p.last = p.allIn ? 'allin' : 'call'; ev.allin = p.allIn; }
   else {
     let to = Math.round(a.to / G.unit) * G.unit;
     to = Math.max(L.minTo, Math.min(L.maxTo, to));
     const prev = G.currentBet, inc = to - prev;
-    commit(p, to - p.bet);
+    ev.put = commit(p, to - p.bet);
     if (inc >= G.minRaise) { G.minRaise = inc; for (const q of G.players) if (q !== p) q.acted = false; }
     G.currentBet = to; G.raises++;
     ev.a = prev === 0 ? 'bet' : 'raise'; ev.amt = to; ev.allin = p.allIn;
@@ -3617,6 +3832,7 @@ function act(G, i, a) {
     if (G.street === 0) G.pfr = i;
   }
   p.acted = true; p.lastAmt = ev.amt;
+  if (a.why) ev.why = a.why;                                        // a computer player: which line of its reasoning decided (see botAct)
   G.log.push(ev);
   return ev;
 }
@@ -3748,7 +3964,16 @@ function showdown(G) {
 /* =====================================================================
    COMPUTER PLAYERS
    ===================================================================== */
-/* How good they are is a setting: 0 easy, 1 medium, 2 hard. Medium is the plain personality.
+/* Every decision carries its reason (why.k), so that the hand can be looked back on once it is over:
+     before the flop / before the draw   open (strong cards, raised first), openLight (good cards, raised first anyway), steal (late seat, nobody in),
+                                         limp (called the blind), free (checked, it cost nothing), re, reAll (raised a raise), callRaise (paid for a raise),
+                                         cheap (Five Card Draw: a weak hand, a small price, several players in)
+     nobody has bet                      value, thin (a good hand bets), cbet (bets again after raising before the flop), semi (bets a draw),
+                                         bluff (bets a hand below the average), probe (bets a middling hand); strongCheck, okCheck, weakCheck
+     facing a bet                        raiseValue, raiseDraw, raiseBluff; odds (called: its own estimate lay above the price), loose (called although it lay below);
+                                         Five Card Draw: solid (called with a good hand), cheap (a middling hand against a small bet)
+   why.eq: the player's own rough estimate of its chance to win at that moment (where it made one). The reason is only written down; it changes no decision.
+   How good they are is a setting: 0 easy, 1 medium, 2 hard. Medium is the plain personality.
    Easy players call too much, rarely raise or bluff, and misjudge their cards more.
    Hard players judge more exactly, give up weak hands against real pressure, bet again after raising before the flop,
    push their draws and steal blinds from late seats. The personalities stay recognisable at every level. */
@@ -3794,35 +4019,38 @@ function botPreHoldem(G, i) {
   if (G.raises === 0) {
     let limpers = 0; for (const q of G.players) if (!q.folded && q.bet === G.bb && q.id !== G.bbPos) limpers++;
     const steal = st.lv === 2 && pc === 'late' && limpers === 0 && v >= 6 && RNG() < 0.6;       // nobody in yet, late seat: take the blinds
-    if (v >= 9.5 || (v >= 7.5 && RNG() < st.aggr * 0.5) || steal)
-      return { type: 'raise', to: G.bb * (2.5 + limpers + (RNG() < 0.3 ? 0.5 : 0)) };
-    if (v >= 6 - st.station * 1.5) return { type: L.toCall > 0 ? 'call' : 'check' };
-    return { type: L.toCall > 0 ? 'fold' : 'check' };
+    const top = v >= 9.5, lively = !top && v >= 7.5 && RNG() < st.aggr * 0.5;
+    if (top || lively || steal)
+      return { type: 'raise', to: G.bb * (2.5 + limpers + (RNG() < 0.3 ? 0.5 : 0)), why: { k: top ? 'open' : lively ? 'openLight' : 'steal' } };
+    if (v >= 6 - st.station * 1.5) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+    return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
   }
-  if (v >= 12.5 || (v >= 11 && RNG() < st.aggr * 0.5)) {
-    if (G.raises >= 3 || press > 0.35) return { type: 'raise', to: L.allInTo };
-    return { type: 'raise', to: G.currentBet * 3 };
+  const top = v >= 12.5, lively = !top && v >= 11 && RNG() < st.aggr * 0.5;
+  if (top || lively) {
+    if (G.raises >= 3 || press > 0.35) return { type: 'raise', to: L.allInTo, why: { k: 'reAll' } };
+    return { type: 'raise', to: G.currentBet * 3, why: { k: 're' } };
   }
   let need = bbs <= 4 ? 8 : bbs <= 10 ? 10 : 12;
   need -= st.station * 2; if (pc === 'blind') need -= 0.5;
   if (st.lv === 2 && G.raises >= 2) need += 1;                      // a raise and a re-raise: only the real hands go on
   if (press > 0.4) need = Math.max(need, 11.5);
-  return { type: v >= need ? 'call' : (L.toCall > 0 ? 'fold' : 'check') };
+  return v >= need ? { type: 'call', why: { k: 'callRaise' } } : { type: L.toCall > 0 ? 'fold' : 'check' };
 }
 function botPreOmaha(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), pc = posClass(G, i), m = omahaMarks(p.cards.length), STRONG = m[0], PLAY = m[1];
   const v = omahaPre(p.cards) + (RNG() - 0.5) * 2 * st.noise + (pc === 'late' ? 1.2 : pc === 'early' ? -0.8 : 0) - (st.tight - 0.5) * 5;
   const bbs = G.currentBet / G.bb, press = L.toCall / Math.max(1, p.stack);
   if (G.raises === 0) {
-    if (v >= STRONG + 1 || (v >= STRONG - 2 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: G.bb * 3.5 };
-    if (v >= PLAY - st.station * 2) return { type: L.toCall > 0 ? 'call' : 'check' };
-    return { type: L.toCall > 0 ? 'fold' : 'check' };
+    const top = v >= STRONG + 1, lively = !top && v >= STRONG - 2 && RNG() < st.aggr * 0.4;
+    if (top || lively) return { type: 'raise', to: G.bb * 3.5, why: { k: top ? 'open' : 'openLight' } };
+    if (v >= PLAY - st.station * 2) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+    return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
   }
-  if (v >= STRONG + 6 || (v >= STRONG + 3 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: L.maxTo };
+  if (v >= STRONG + 6 || (v >= STRONG + 3 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: L.maxTo, why: { k: 're' } };
   let need = bbs <= 4 ? PLAY + 1 : bbs <= 12 ? STRONG : STRONG + 4;
   need -= st.station * 2; if (pc === 'blind') need -= 0.5;
   if (press > 0.4) need = Math.max(need, STRONG + 3);
-  return { type: v >= need ? 'call' : (L.toCall > 0 ? 'fold' : 'check') };
+  return v >= need ? { type: 'call', why: { k: 'callRaise' } } : { type: L.toCall > 0 ? 'fold' : 'check' };
 }
 function botPost(G, i) {
   const p = G.players[i], st = botStyle(G, p), L = legal(G, i), V = rulesOf(G.variant), hard = st.lv === 2;
@@ -3832,18 +4060,21 @@ function botPost(G, i) {
   const pot = potTotal(G), rel = eq * (nOpp + 1), river = G.street === 3;
   let draw = 0;                                                    // hard players know when they hold a real draw
   if (hard && !river && p.cards.length === 2) draw = analyzeOuts(G.variant, p.cards, G.board, p.gone).strong;
+  const est = Math.round(eq * 1000) / 1000;                         // for the record: what this player took its chance to be
   if (L.toCall === 0) {
-    let pb;
-    if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) pb = 0.55 + 0.4 * st.aggr;
-    else if (eq > 0.52 || rel > 1.5) pb = 0.2 + 0.45 * st.aggr;
-    else pb = st.bluff * (nOpp <= 1 ? 0.4 : nOpp === 2 ? 0.2 : 0.08);
+    let pb, tier;                                                   // tier: 1 a strong hand, 2 a good one, 3 neither
+    if (eq > 0.72 || (rel > 2.1 && eq > 0.45)) { pb = 0.55 + 0.4 * st.aggr; tier = 1; }
+    else if (eq > 0.52 || rel > 1.5) { pb = 0.2 + 0.45 * st.aggr; tier = 2; }
+    else { pb = st.bluff * (nOpp <= 1 ? 0.4 : nOpp === 2 ? 0.2 : 0.08); tier = 3; }
+    const again = hard && G.street === 1 && G.pfr === i && nOpp <= 2;
     if (hard) {
-      if (G.street === 1 && G.pfr === i && nOpp <= 2) pb = Math.max(pb, 0.62);     // bet again after raising before the flop
+      if (again) pb = Math.max(pb, 0.62);                                          // bet again after raising before the flop
       if (draw >= 8) pb = Math.max(pb, 0.45);                                      // bet the draw
       if (river && nOpp === 1 && eq > 0.6) pb = Math.max(pb, 0.7);                 // bet good hands for value on the river
     }
-    if (L.canRaise && RNG() < pb) return { type: 'raise', to: p.bet + Math.max(G.bb, pot * (0.4 + 0.4 * RNG())) };
-    return { type: 'check' };
+    if (L.canRaise && RNG() < pb) return { type: 'raise', to: p.bet + Math.max(G.bb, pot * (0.4 + 0.4 * RNG())),
+      why: { k: tier === 1 ? 'value' : tier === 2 ? 'thin' : draw >= 8 ? 'semi' : again ? 'cbet' : rel < 1 ? 'bluff' : 'probe', eq: est } };
+    return { type: 'check', why: { k: tier === 1 ? 'strongCheck' : tier === 2 ? 'okCheck' : 'weakCheck', eq: est } };
   }
   const odds = L.toCall / (pot + L.toCall);
   const betFrac = L.toCall / Math.max(G.bb, pot - L.toCall);
@@ -3851,10 +4082,10 @@ function botPost(G, i) {
   const margin = 0.04 + 0.1 * st.tight - 0.12 * st.station;
   const press = L.toCall / Math.max(1, p.stack);
   if ((eq > 0.8 || (rel > 2.6 && eq > 0.6)) && L.canRaise && RNG() < 0.3 + 0.5 * st.aggr)
-    return { type: 'raise', to: G.currentBet + (pot + L.toCall) * (0.6 + 0.4 * RNG()) };
-  if (hard && draw >= 12 && L.canRaise && press < 0.3 && RNG() < 0.35) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.75 };
-  if (eqAdj > odds + margin && !(press > 0.5 && eq < 0.5)) return { type: 'call' };
-  if (L.canRaise && !river && RNG() < st.bluff * 0.05) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.7 };
+    return { type: 'raise', to: G.currentBet + (pot + L.toCall) * (0.6 + 0.4 * RNG()), why: { k: 'raiseValue', eq: est } };
+  if (hard && draw >= 12 && L.canRaise && press < 0.3 && RNG() < 0.35) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.75, why: { k: 'raiseDraw', eq: est } };
+  if (eqAdj > odds + margin && !(press > 0.5 && eq < 0.5)) return { type: 'call', why: { k: eq > odds ? 'odds' : 'loose', eq: est } };      // loose: the price lay above its own estimate, and it called all the same (the players who rarely give up)
+  if (L.canRaise && !river && RNG() < st.bluff * 0.05) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.7, why: { k: 'raiseBluff', eq: est } };
   return { type: 'fold' };
 }
 function botDrawBet(G, i) {
@@ -3863,25 +4094,86 @@ function botDrawBet(G, i) {
   const pot = potTotal(G), bbs = G.currentBet / G.bb, nOpp = liveCount(G) - 1;
   if (G.street === 0) {
     if (G.raises === 0) {
-      if (v >= 5.2 || (v >= 4 && RNG() < st.aggr * 0.4)) return { type: 'raise', to: G.bb * 3 };
-      if (v >= 2.8 - st.station) return { type: L.toCall > 0 ? 'call' : 'check' };
-      return { type: L.toCall > 0 ? 'fold' : 'check' };
+      const top = v >= 5.2, lively = !top && v >= 4 && RNG() < st.aggr * 0.4;
+      if (top || lively) return { type: 'raise', to: G.bb * 3, why: { k: top ? 'open' : 'openLight' } };
+      if (v >= 2.8 - st.station) return { type: L.toCall > 0 ? 'call' : 'check', why: { k: L.toCall > 0 ? 'limp' : 'free' } };
+      return L.toCall > 0 ? { type: 'fold' } : { type: 'check', why: { k: 'free' } };
     }
-    if (v >= 7.5) return { type: 'raise', to: G.currentBet * 3 };
+    if (v >= 7.5) return { type: 'raise', to: G.currentBet * 3, why: { k: 're' } };
     const need = (bbs <= 4 ? 4.6 : 6.3) - st.station;
-    if (v >= need || (v >= 3 && bbs <= 3 && nOpp >= 2)) return { type: 'call' };
+    if (v >= need || (v >= 3 && bbs <= 3 && nOpp >= 2)) return { type: 'call', why: { k: v >= need ? 'callRaise' : 'cheap' } };
     return { type: L.toCall > 0 ? 'fold' : 'check' };
   }
   if (L.toCall === 0) {
+    const tier = v >= 6.3 ? 1 : v >= 5 ? 2 : 3;
     let pb = v >= 6.3 ? 0.5 + 0.4 * st.aggr : v >= 5 ? 0.25 * st.aggr + 0.1 : st.bluff * (p.drew === 1 ? 0.3 : 0.12);
-    if (L.canRaise && RNG() < pb) return { type: 'raise', to: Math.max(G.bb, pot * (0.5 + 0.3 * RNG())) };
-    return { type: 'check' };
+    if (L.canRaise && RNG() < pb) return { type: 'raise', to: Math.max(G.bb, pot * (0.5 + 0.3 * RNG())), why: { k: tier === 1 ? 'value' : tier === 2 ? 'thin' : 'bluff' } };
+    return { type: 'check', why: { k: tier === 1 ? 'strongCheck' : tier === 2 ? 'okCheck' : 'weakCheck' } };
   }
   const betFrac = L.toCall / Math.max(G.bb, pot - L.toCall);
-  if (v >= 8 && L.canRaise && RNG() < 0.4 + 0.4 * st.aggr) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.8 };
-  if (v >= 6 - st.station) return { type: 'call' };
-  if (v >= 4.8 - st.station && betFrac <= 0.5) return { type: 'call' };
+  if (v >= 8 && L.canRaise && RNG() < 0.4 + 0.4 * st.aggr) return { type: 'raise', to: G.currentBet + (pot + L.toCall) * 0.8, why: { k: 'raiseValue' } };
+  if (v >= 6 - st.station) return { type: 'call', why: { k: 'solid' } };
+  if (v >= 4.8 - st.station && betFrac <= 0.5) return { type: 'call', why: { k: 'cheap' } };
   return { type: 'fold' };
+}
+
+/* =====================================================================
+   LOOKING BACK at a hand that is over
+   ===================================================================== */
+/* handStory(G) tells the hand from its log and from what every player held.
+     stages  [{ key, fresh, board, in, pot }]   key: pre, flop, turn, river (games with shared cards), d1, d2 (Five Card Draw: before and after the draw)
+                                                fresh: the shared cards that came with the stage; board: all of them so far;
+                                                in: who was still in when it began; pot: what lay in the pot then
+     end     who was still in when the hand ended, in the order of the seats
+     of(i)   player i at each of these stages: [{ key, in, cards, dead, moves }]
+               cards: what the player held then (before throwing cards away or swapping: the cards that were dealt); dead: own cards given away before
+               moves: [{ k: 'blind', kind, amt } | { k: 'act', a, amt, put, pot, owe, allin, why, vs } | { k: 'toss' | 'draw', n, out, got }], in order
+   Only for a hand that is over: before that it would give the hidden cards away. */
+function handStory(G) {
+  const V = rulesOf(G.variant), P = G.players, moved = new Set();
+  for (const e of G.log) if (e.t === 'act' || e.t === 'blind') moved.add(e.i);
+  const first = p => (p.dealt && p.dealt.length ? p.dealt : p.cards);
+  const live = new Set(); for (const p of P) if (first(p).length > 0 && (!p.folded || moved.has(p.id))) live.add(p.id);      // folded without a move: had no chips and got no hand
+  const stages = [{ key: V.board ? 'pre' : 'd1', fresh: [], board: [], in: [...live], pot: 0 }];
+  const moves = P.map(() => [[]]), late = P.map(() => -1);          // late[i]: from this stage on player i holds the cards of the end
+  let pot = 0, board = [];
+  for (const e of G.log) {
+    const k = stages.length - 1;
+    if (e.t === 'blind') { pot += e.amt; moves[e.i][k].push({ k: 'blind', kind: e.kind, amt: e.amt }); }
+    else if (e.t === 'act') {
+      moves[e.i][k].push({ k: 'act', a: e.a, amt: e.amt, put: e.put || 0, pot: e.pot || 0, owe: e.owe || 0, allin: !!e.allin, why: e.why || null, vs: live.size - 1 });      // vs: opponents still in at that moment
+      pot += e.put || 0; if (e.a === 'fold') live.delete(e.i);
+    } else if (e.t === 'refund') pot -= e.amt;
+    else if (e.t === 'toss' || e.t === 'draw') {
+      const p = P[e.i], d = first(p);
+      moves[e.i][k].push({ k: e.t, n: e.n, out: d.filter(c => !p.cards.includes(c)), got: p.cards.filter(c => !d.includes(c)) });
+      late[e.i] = k + 1;
+    } else if (e.t === 'street' && (e.s === 1 || e.s === 2 || e.s === 3 || e.s === 'postdraw')) {
+      board = board.concat(e.cards);
+      stages.push({ key: e.s === 'postdraw' ? 'd2' : ['', 'flop', 'turn', 'river'][e.s], fresh: e.cards.slice(), board: board.slice(), in: [...live], pot });
+      for (const m of moves) m.push([]);
+    }
+  }
+  const of = i => {
+    const p = P[i];
+    return stages.map((st, k) => {                                // whoever never gave a card away holds the same cards from the first stage to the last
+      const before = late[i] >= 0 && k < late[i];
+      return { key: st.key, in: st.in.includes(i), cards: (before ? first(p) : p.cards).slice(), dead: late[i] >= 0 && !before ? (p.gone || []).slice() : [], moves: moves[i][k] };
+    });
+  };
+  return { stages, end: [...live].sort((a, b) => a - b), of };
+}
+/* How the chance to win of player i stood at stage k of the story, as that player could reckon it then: own cards against random cards for
+   everyone who was still in (the figure the page shows beside your own cards). Returns { nOpp, eq }; null where the player was out, or alone.
+   The random numbers are the hand's own (seeded by the hand, the seat and the stage): the same hand always gives the same figures. */
+function storyChance(G, story, i, k, iters) {
+  const st = story.stages[k], me = story.of(i)[k], nOpp = st.in.length - 1;
+  if (!me.in || nOpp < 1) return null;
+  const V = rulesOf(G.variant), it = iters || (V.use === 'two' ? (me.cards.length >= 5 ? 320 : 700) : me.cards.length > 2 ? 1500 : 5000);
+  let seed = (Math.imul(G.handNo | 0, 7919) + Math.imul(i + 1, 104729) + Math.imul(k + 1, 1299709)) | 0;
+  for (const c of me.cards) seed = (Math.imul(seed, 31) + c + 1) | 0;
+  const R = () => { let t = (seed = (seed + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return { nOpp, eq: simEquity(G.variant, me.cards, st.board, nOpp, it, R, me.dead) };
 }
 
 /* =====================================================================
@@ -3964,7 +4256,7 @@ function genPotOdds(unit) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { RANK_CH, VARIANTS, VARIANT_KEYS, rulesOf, freshDeck, shuffle, rnd, parseCards, evalCards, catId, handScore, bestFive, hitProb, ruleOfThumb,
     analyzeOuts, simEquity, omahaCan, chen, holeTag, omahaPre, omahaMarks, preScore, tossPlan, drawPlan, drawStrength, drawOdds, startInfo, BOTS, createGame, potTotal,
-    liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, genOutsScenario,
+    liveCount, posKey, posClass, startHand, legal, act, afterAction, nextStreet, doDraw, doToss, buildPots, botAct, botToss, botStyle, handStory, storyChance, genOutsScenario,
     genHandName, genWhoWins, genPotOdds, DRAW_KINDS, bettingDone, OM_STRONG, OM_PLAY, OM5_STRONG, OM5_PLAY,
     rand32, randBelow, fairShuffle, flopOuts, flopOutCards, freqOf, chenParts, finalKinds, straightWindows, wayTo, becomeInfo, drawBecome, headMath, headCut, HEAD_MAX };
 }
@@ -5212,10 +5504,12 @@ function renderSeats() {
     let cards = '';
     if (open) cards = p.cards.map((c, k) => card(c, 'sm' + wt(i, k) + (sd && win.includes(i) ? (p.best.includes(c) ? ' win' : ' dim') : ''))).join('');
     else if (p.cards.length && !p.folded) cards = p.cards.map((c, k) => back('sm' + wt(i, k))).join('');
+    const look = over && !UI.dealing && !p.folded && p.cards.length > 0;      // the hand is over and this player stayed to the end: the cards open the look back (never before)
     const cls = 'seat' + (el.dataset.rt ? ' rt' : '') + (turn === i ? ' turn' : '') + (p.folded ? ' folded' : '') + (win.includes(i) ? ' winner' : '') + (open ? ' open' : '')
-      + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '');
+      + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '') + (look ? ' can' : '');
     if (el.className !== cls) el.className = cls;
-    setHTML(el, `<div class="hc n${p.cards.length}">${cards}</div><div class="av" aria-hidden="true"><b>${initial(p.name)}</b></div><div class="plate"><span class="nm">${esc(p.name)}</span><span class="st">${eur(p.stack)}</span>${posBadge(i)}${sayBadge(p, over)}</div>`);
+    const hc = look ? `<button type="button" class="hc n${p.cards.length}" data-recap="${i}" title="${esc(tr.rcSeat(p.name))}">${cards}<span class="lk" aria-hidden="true">${ic('zoom')}</span><span class="vh">${esc(tr.rcSeat(p.name))}</span></button>` : `<div class="hc n${p.cards.length}">${cards}</div>`;      // read out: the cards, then what the button does
+    setHTML(el, `${hc}<div class="av" aria-hidden="true"><b>${initial(p.name)}</b></div><div class="plate"><span class="nm">${esc(p.name)}</span><span class="st">${eur(p.stack)}</span>${posBadge(i)}${sayBadge(p, over)}</div>`);
   }
   for (let i = 0; i < n; i++) {
     const p = G.players[i], b = $('bet' + i);
@@ -5410,7 +5704,8 @@ function renderActions() {
     main = `<button type="button" class="btn" data-act="dealskip">${tr.dealSkip}<kbd>␣</kbd></button>`;
   } else if (k === 'over') {
     st = `<b>${bannerText()}</b><span>${tr.yourNet(seur(h.stack - h.start))}</span>`;
-    main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`;
+    main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`
+      + (recapCan() ? `<button type="button" class="btn act" data-act="recap" title="${tr.rcBtnTip}">${ic('zoom')}${tr.rcBtn}</button>` : '');
   } else if (k === 'hero' && G.phase !== 'betting') {
     const toss = G.phase === 'toss', need = toss ? V.toss : 0;
     st = `<b>${tr.yourTurn}</b><span>${toss ? tr.tossHint(need) : tr.drawHint}</span>`;
@@ -6088,14 +6383,18 @@ function coachOver() {
   const cn = sc => (catOf(sc) === 9 ? tr.cat[9] : tr.catShort[catOf(sc)]);
   let s = `<p class="c-res">${bannerText()}</p>`;
   if (r.showdown) {
-    s += '<ol class="sd">' + r.order.map(i => {
+    s += `<ol class="sd n${G.players[r.order[0]].cards.length}">` + r.order.map(i => {
       const p = G.players[i];
-      return `<li class="${p.won > 0 ? 'w' : ''}"><span class="who">${nm(i)}</span><span>${cts(p.cards)}</span><span>${describe(p.score)}</span>${p.won > 0 ? `<span class="amt">+${eur(p.won)}</span>` : ''}</li>`;
+      return `<li class="${p.won > 0 ? 'w' : ''}"><span class="who">${nm(i)}</span><span>${cts(p.cards)}</span><span>${describe(p.score)}</span>${p.won > 0 ? `<span class="amt">+${eur(p.won)}</span>` : ''}${i > 0 ? `<button type="button" class="link rc-go" data-recap="${i}">${tr.rcBtn}</button>` : ''}</li>`;
     }).join('') + '</ol>';
     const top = G.players[r.order[0]];
     if (!h.folded && top !== h && h.score < top.score) s += `<p class="c-note">${(top.score >> 20) !== (h.score >> 20) ? tr.beats(cn(top.score), cn(h.score)) : tr.sameCat}</p>`;
     if (r.pots.length > 1) s += `<p class="c-small">${tr.sidePots}</p>`;
-  } else s += `<p class="c-note">${tr.uncontested}</p>`;
+    if (recapOpps().length) s += `<p class="c-small rc-hint">${tr.rcHint}</p>`;
+  } else {
+    const w = recapOpps()[0];                                       // an opponent took the pot unseen: in the trainer you may look all the same
+    s += `<p class="c-note">${tr.uncontested}${w ? ` ${tr.rcHintHid(nm(w))} <button type="button" class="link rc-go" data-recap="${w}">${tr.rcBtn}</button>` : ''}</p>`;
+  }
   return sec(tr.cResult, s + `<p class="net">${tr.yourNet(seur(h.stack - h.start))}</p>`);
 }
 function renderCoach() {
@@ -6115,6 +6414,155 @@ function renderCoach() {
   if (qe.__v !== qv) { qe.innerHTML = quiz; qe.__v = qv; }
   setHTML($('coachBody'), body);
   setHTML($('coachStats'), STATS.total ? `<span>${tr.statLine(STATS.right, STATS.total, STATS.streak)}</span><button type="button" class="link" data-act="statreset">${tr.statReset}</button>` : '');
+}
+
+/* ---------- looking back: the hand of a player who stayed to the end ----------
+   Only once the hand is over. A tap on such a player's cards (or the button beside "next hand") opens a sheet: what they held, how their chance to win
+   stood at every stage, reckoned as beside your own cards (against random cards for everyone still in: nobody could know more), what they did and, for a
+   computer player, which line of its reasoning decided (the engine writes that down with every move, see botAct). You are in the list too if you stayed.
+   RECAP keeps the story of the hand on the table and the chances worked out so far; another hand, or the same one played another way, starts afresh. */
+const RECAP = { key: '', who: -1, story: null, of: {}, eq: {}, job: 0 };
+/* which reasons go with which move: a move can end up as another one than was meant (no raise allowed, nothing to call), and then the reason is left out */
+const RC_OK = { check: ['free', 'strongCheck', 'okCheck', 'weakCheck'], call: ['limp', 'callRaise', 'odds', 'loose', 'cheap', 'solid'], bet: ['value', 'thin', 'cbet', 'semi', 'bluff', 'probe'],
+  raise: ['open', 'openLight', 'steal', 're', 'reAll', 'value', 'thin', 'cbet', 'semi', 'bluff', 'probe', 'raiseValue', 'raiseDraw', 'raiseBluff'] };
+function recapEnd() { return G && G.phase === 'over' ? G.players.filter(p => !p.folded && p.cards.length > 0).map(p => p.id) : []; }      // who stayed to the end, you included
+function recapOpps() { return recapEnd().filter(i => i > 0); }
+function recapCan() { return !!G && !UI.dealing && recapOpps().length > 0; }
+/* What was worked out is kept for as long as the hand is the same: the same cards, the same money and the same course, entry for entry of the log.
+   (Going back and playing on differently can end with the same cards, the same money and the same number of moves.) */
+function recapSync() {
+  const key = [G.handNo, G.tick, G.board.join('.'), G.players.map(p => [p.cards.join('.'), p.folded ? 'f' : '', p.invested, p.won].join(':')).join('/'), JSON.stringify(G.log)].join('|');
+  if (RECAP.key !== key) { clearTimeout(RECAP.job); RECAP.key = key; RECAP.story = handStory(G); RECAP.of = {}; RECAP.eq = {}; }
+}
+function recapOf(i) { return RECAP.of[i] || (RECAP.of[i] = RECAP.story.of(i)); }
+function recapEq(i, k) { const key = i + '|' + k; if (!(key in RECAP.eq)) RECAP.eq[key] = storyChance(G, RECAP.story, i, k); return RECAP.eq[key]; }
+/* the hand player i held at stage k, as a score: -2 not in any more, -1 before the flop (nothing to compare yet) */
+function recapScore(i, k) {
+  const st = RECAP.story.stages[k], me = recapOf(i)[k], V = rulesOf(G.variant);
+  return !me.in ? -2 : !V.board ? evalCards(me.cards) : st.board.length >= 3 ? handScore(G.variant, me.cards, st.board) : -1;
+}
+/* one cell of the table: the chance, a bar under it, and a dot for the best hand of the moment among the players of the table */
+function recapCell(i, k) {
+  if (!recapOf(i)[k].in) return '–';
+  const c = RECAP.eq[i + '|' + k];
+  if (c === undefined) return `<span class="rc-w" title="${tr.rcCalc}">…</span>`;
+  if (!c) return '–';
+  const best = Math.max(...RECAP.story.end.map(x => recapScore(x, k))), lead = RECAP.story.end.length > 1 && best >= 0 && recapScore(i, k) === best;
+  return `<b>${pct(c.eq, 0)}</b>${lead ? `<i class="rc-dot" role="img" aria-label="${tr.rcAhead}" title="${tr.rcAhead}"></i>` : ''}<i class="rc-bar" aria-hidden="true"><i style="width:${Math.max(2, c.eq * 100).toFixed(1)}%"></i></i>`;
+}
+/* what the player held at stage k, in words: the starting hand and its rating; later the hand of the moment, and the outs with their rule of thumb */
+function recapHand(i, k) {
+  const st = RECAP.story.stages[k], me = recapOf(i)[k], V = rulesOf(G.variant), cs = me.cards;
+  if (V.board && st.board.length < 3) {
+    const si = startInfo(G.variant, cs), cls = tr.rcCls[si.cls];
+    if (V.use === 'two') return { html: tr.rcStartO(cls), an: null, cls: si.cls };
+    if (cs.length === 2) return { html: tr.rcStart(holeTag(cs[0], cs[1]), (cs[0] >> 2) === (cs[1] >> 2) ? tr.rcPair(tr.rankN[cs[0] >> 2]) : tagWords(cs[0], cs[1]), cls), an: null, cls: si.cls };
+    const keep = preScore(cs).keep; return { html: tr.rcStartN(cs.length, cts([cs[keep[0]], cs[keep[1]]]), si.tag, cls), an: null, cls: si.cls };
+  }
+  let html = tr.rcNow(describe(V.board ? handScore(G.variant, cs, st.board) : evalCards(cs)));
+  const an = V.board && st.board.length < 5 && (cs.length === 2 || V.use === 'two') ? analyzeOuts(G.variant, cs, st.board, me.dead) : null;      // before cards are thrown away the outs of three or four own cards would count twice
+  if (an && an.total > 0) {
+    const c = ruleCalc(an.total, an.toCome, an.deck), kinds = an.groups.map(g => tr.catShort[g.cat] + (an.groups.length > 1 ? ' ' + g.cards.length : '')).join(', ');
+    html += ' ' + tr.rcOuts(an.total, kinds, c.ok ? nb(`${c.lhs} = ${rulePct(c.v)}`) : '', an.toCome === 2);
+  }
+  return { html, an, cls: st.key === 'd1' ? startInfo(G.variant, cs).cls : '' };      // cls: how the page rates the cards the hand began with (the first round of bets goes by that)
+}
+/* one thing the player did at a stage: [what, why]. The reason is there for the computer players only, and only where it fits the move that was made. */
+function recapMove(i, m, k, an, cls) {
+  if (m.k === 'blind') return [`${tr.say[m.kind]} ${eur(m.amt)}`, tr.rcWhy.blind];
+  if (m.k === 'toss') return [tr.rcToss(m.n, cts(m.out)), i > 0 ? tr.rcWhy.toss(cts(G.players[i].cards)) : ''];
+  if (m.k === 'draw') return [tr.rcSwap(m.n, cts(m.out), cts(m.got)), i > 0 ? tr.planKinds[drawPlan(recapOf(i)[k].cards).kind] : ''];
+  const S = RECAP.story, st = S.stages[k], last = !rulesOf(G.variant).board ? st.key === 'd2' : st.board.length >= 5;
+  const lab = (m.a === 'check' || m.a === 'fold' ? tr.rcAct[m.a] : tr.rcAct[m.a](eur(m.amt))) + (m.allin ? tr.lgAllin : '');
+  const w = m.why; if (i === 0 || !w || !(RC_OK[m.a] || []).includes(w.k)) return [lab, ''];
+  let key = w.k;
+  if (key === 'reAll' && !m.allin) key = 're';
+  /* the first round of bets: the words follow the rating of the starting hand that stands right above them (a player's own bar for raising or calling lies higher or lower by its style) */
+  const first = { open: 'open', openLight: 'open', limp: 'limp', callRaise: 'call', re: 're', reAll: 'reAll' }[key];
+  if (first) key = first + (cls === 'strong' ? 'Strong' : cls === 'play' || first === 're' || first === 'reAll' ? 'Play' : 'Weak');
+  if ((key === 'bluff' || key === 'probe') && an && an.toCome > 0 && an.strong >= 8) key = 'semi';      // a bet without a made hand but with a real draw is a semi-bluff, whatever it was meant as
+  if (key === 'thin' && last) key = 'thinEnd';                    // no card to come: nobody is left to charge for one
+  const fewer = w.eq !== undefined && m.vs < st.in.length - 1 ? tr.rcWhy.fewer(m.vs) : '';      // judged against fewer opponents than the figure of the stage counts with
+  if (key === 'odds' || key === 'loose') return [lab, tr.rcWhy[key](eur(m.owe), eur(m.pot + m.owe), pct(m.owe / (m.pot + m.owe), 0), nm(i)) + fewer];
+  return [lab, tr.rcWhy[key] + fewer];
+}
+function recapHTML(i) {
+  const S = RECAP.story, V = rulesOf(G.variant), p = G.players[i], r = G.result, sd = r.showdown, mine = recapOf(i);
+  const who = S.end.filter(x => x > 0).concat(S.end.includes(0) ? [0] : []);      // the opponents first, you last
+  const name = x => nm(x) + (x === 0 ? ` <small>(${tr.rcYou})</small>` : ''), net = p.won - p.invested;
+  let s = '';
+  if (who.length > 1) s += `<div class="rc-who" role="group" aria-label="${tr.rcWho}"><span class="rc-k">${tr.rcWho}</span>${who.map(x => `<button type="button" class="chipbtn${x === i ? ' on' : ''}" data-rc="${x}" aria-pressed="${x === i}">${name(x)}</button>`).join('')}</div>`;
+  /* who, with what, and how it ended */
+  s += `<section class="rc-top"><div class="rc-hand n${p.cards.length}">${p.cards.map(c => card(c, sd && p.best && !p.best.includes(c) ? 'dim' : '')).join('')}</div><div class="rc-sum">`
+    + `<h3 class="rc-name">${name(i)}</h3><p class="rc-lead">${sd ? tr.rcEndWith(describe(p.score)) : tr.rcHid(nm(i), eur(p.won))}</p>`
+    + `<p class="rc-net">${tr.rcNet(`<b class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${seur(net)}</b>`)}</p>`
+    + (i > 0 ? `<p class="c-small">${tr.rcStyle(tr.botType[p.style.type], tr.suLevels[p.lv !== undefined ? p.lv : G.level])}</p>` : '') + '</div></section>';
+  if (!sd) s += `<p class="mx-short">${tr.rcHidNote}</p>`;
+  /* the chances of everyone who stayed, stage by stage */
+  const endCell = x => { const q = G.players[x], split = r.pots.some(pt => pt.winners.includes(x) && pt.winners.length > 1); return `<td class="rc-e${q.won > 0 ? ' w' : ''}">${tr.rcEnd[q.won > 0 ? (split ? 'split' : 'win') : 'lose']}</td>`; };
+  s += `<section class="rc-odds"><h3 class="mx-h">${tr.rcOdds}</h3><div class="rc-scroll"><table class="rc-t"><thead><tr><td></td>${S.stages.map(st => `<th scope="col">${tr.rcCol[st.key]}</th>`).join('')}<th scope="col">${tr.rcCol.end}</th></tr></thead><tbody>`
+    + who.map(x => `<tr${x === i ? ' class="here"' : ''}><th scope="row"><button type="button" class="link" data-rc="${x}" aria-pressed="${x === i}">${name(x)}</button></th>${S.stages.map((st, k) => `<td data-eq="${x}|${k}">${recapCell(x, k)}</td>`).join('')}${endCell(x)}</tr>`).join('')
+    + `</tbody><tfoot><tr><th scope="row">${tr.rcIn}</th>${S.stages.map(st => `<td>${st.in.length}</td>`).join('')}<td>${S.end.length}</td></tr></tfoot></table></div>`
+    + `<p class="c-small">${tr.rcOddsNote}${who.length > 1 ? ` <i class="rc-dot" aria-hidden="true"></i> ${tr.rcAhead}.` : ''}</p></section>`;
+  /* this player's way through the hand */
+  const step = (no, title, ans, inner) => `<li class="mx-s rc-s"><div class="mx-sh"><span class="mx-no">${no}</span><h3>${title}</h3>${ans ? `<b class="mx-a">${ans}</b>` : ''}</div>${inner}</li>`;
+  let steps = '', no = 0, spent = 0;                                 // spent: what the player has put in so far; once that is everything, no decision is left
+  mine.forEach((me, k) => {
+    if (!me.in) return;
+    const st = S.stages[k], c = recapEq(i, k), hand = recapHand(i, k), fair = c ? 1 / (c.nOpp + 1) : 0;
+    let t = `<div class="rc-cards"><span class="rc-own" role="group" aria-label="${esc(tr.rcOwn(p.name))}">${me.cards.map(x => card(x, 'sm')).join('')}</span>`
+      + (st.board.length ? `<span class="rc-brd" role="group" aria-label="${tr.rcBoard}">${st.board.map(x => card(x, 'sm' + (st.fresh.includes(x) ? ' fresh' : ''))).join('')}</span>` : '') + '</div>';
+    t += `<p class="rc-h">${hand.html}</p>`;
+    const sc = recapScore(i, k), top = S.end.length > 1 && sc >= 0 ? S.end.map(x => [recapScore(x, k), x]).sort((a, b) => b[0] - a[0])[0] : null;      // who of those who stayed held the best hand at that moment; named inside brackets, the hand drops its own: "Tom (High Card, Ass)"
+    if (top) t += `<p class="rc-lead2"><i class="rc-dot${top[0] === sc ? '' : ' off'}" aria-hidden="true"></i>${top[0] === sc ? tr.rcLeadMe : tr.rcLeadOther(nm(top[1]), describe(top[0]).replace(/ \(([^()]*)\)$/, ', $1'))}</p>`;
+    if (c) t += `<p class="rc-ch">${st.key === 'd1' ? tr.rcChanceNow(pct(c.eq, 0), c.nOpp) : tr.rcChance(pct(c.eq, 0), c.nOpp, pct(fair, 0))}</p><div class="meter" aria-hidden="true"><i style="width:${(c.eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div>`;
+    const moves = me.moves.map(m => recapMove(i, m, k, hand.an, hand.cls));
+    t += moves.length ? `<ul class="rc-moves" aria-label="${tr.rcPlayed}">${moves.map(([lab, why]) => `<li><b>${lab}</b>${why ? `<span class="rc-y">${why}</span>` : ''}</li>`).join('')}</ul>` : `<p class="c-small">${spent >= p.start ? tr.rcNoMove : tr.rcNoMove2}</p>`;
+    for (const m of me.moves) spent += m.k === 'blind' ? m.amt : m.k === 'act' ? m.put : 0;
+    steps += step(++no, tr.rcStage[st.key], c ? pct(c.eq, 0) : '', t);
+  });
+  let fin;
+  if (!sd) fin = `<p>${tr.rcHid(nm(i), eur(p.won))}</p>`;
+  else {
+    /* Whoever wins money with a hand that is not the best one has won a side pot: the best hand was all-in for less and did not play for it.
+       Then the sentence says so, instead of calling the hand the best or as good as the best. */
+    const split = r.pots.some(pt => pt.winners.includes(i) && pt.winners.length > 1), best = G.players[r.order[0]], side = p.score < best.score;
+    fin = `<p>${p.won <= 0 ? tr.rcEndLose(nm(i), describe(p.score), nm(best.id), describe(best.score))
+      : side ? (split ? tr.rcEndSideSplit : tr.rcEndSide)(nm(i), describe(p.score), nm(best.id), describe(best.score), eur(p.won))
+      : (split ? tr.rcEndSplit : tr.rcEndWin)(nm(i), describe(p.score), eur(p.won))}</p>`
+      + (V.board ? `<div class="rc-cards rc-five" role="group" aria-label="${tr.rcFive}"><span class="rc-k">${tr.rcFive}</span><span class="rc-brd">${p.best.slice().sort(byRankSuit).map(x => card(x, 'sm' + (p.cards.includes(x) ? ' mine' : ''))).join('')}</span></div>` : '');      // (in Five Card Draw the hand is the five cards)
+  }
+  steps += step(++no, sd ? tr.rcShow : tr.rcOver, `<span class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${seur(net)}</span>`, fin);
+  s += `<h3 class="mx-h">${tr.rcSteps(nm(i))}</h3><ol class="mx-steps rc-steps">${steps}</ol>`;
+  s += i > 0 ? `<section class="mx-more"><h3>${tr.rcTipT}</h3><p class="rc-tip">${tr.rcTip[p.style.type](nm(i))}</p><p class="c-small">${tr.rcEst}</p></section>` : `<section class="mx-more"><p class="c-small">${tr.rcYours}</p></section>`;
+  return s + `<section class="mx-more"><h3>${tr.rcGloss}</h3><div class="terms">${['equity', 'potodds', 'valuebet', 'bluff', 'semibluff', 'cbet', 'position'].map(k => `<button type="button" class="chipbtn" data-term="${k}">${tr.gloss.find(x => x.k === k).t}</button>`).join('')}</div></section>`;
+}
+function renderRecap() {
+  RECAP.story.stages.forEach((st, k) => recapEq(RECAP.who, k));      // the story on show: its numbers at once. The other rows of the table follow in a moment
+  $('recapBody').innerHTML = recapHTML(RECAP.who);
+  recapFill();
+}
+/* the chances of the other rows, one at a time, so that the sheet is there at once */
+function recapFill() {
+  clearTimeout(RECAP.job);
+  const S = RECAP.story, key = RECAP.key; let next = null;
+  for (const x of S.end) { for (let k = 0; k < S.stages.length; k++) if (!((x + '|' + k) in RECAP.eq)) { next = [x, k]; break; } if (next) break; }
+  if (!next) return;
+  RECAP.job = setTimeout(() => {
+    if (RECAP.key !== key || !$('dlgRecap').open) return;
+    recapEq(next[0], next[1]);
+    const td = $('recapBody').querySelector(`td[data-eq="${next[0]}|${next[1]}"]`); if (td) td.innerHTML = recapCell(next[0], next[1]);
+    recapFill();
+  }, 12);
+}
+/* i: whose cards were tapped. Without it (the button): the opponent with the best hand. */
+function openRecap(i) {
+  if (!recapCan()) return;
+  const opps = recapOpps();
+  if (!opps.includes(i)) i = (G.result.order || []).find(x => opps.includes(x)); if (i === undefined) i = opps[0];
+  tipClose(); recapSync();
+  RECAP.who = i; renderRecap();
+  openDlg('dlgRecap'); $('recapBody').scrollTop = 0;
 }
 
 /* ---------- questions (quiz in the game, and drills) ---------- */
@@ -6718,8 +7166,8 @@ async function askCoach() {
 /* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
-const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, .foot';
-const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h';      // .said: what the opponents say is talk, not teaching
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, #recapBody, .foot';
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h, .rc-who, .rc-t, .rc-name, .rc-k';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
   if (TERM_RX && TERM_LANG === LANG) return;
@@ -6879,7 +7327,7 @@ function wire() {
     if (b.dataset.bet) { UI.betTo = +b.dataset.bet; syncBet(false); return; }
     const a = b.dataset.act;
     if (a === 'dealskip') dealSkip();
-    else if (a === 'next') nextHand(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
+    else if (a === 'next') nextHand(); else if (a === 'recap') openRecap(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
     else if (a === 'hold') toggleHold();
     else if (a === 'back') { if (stepBack()) maybeSay('undo'); }
     else if (a === 'fwd') stepForward();
@@ -6914,6 +7362,13 @@ function wire() {
     if (e.target.closest('[data-act="statreset"]')) { STATS.right = STATS.total = STATS.streak = STATS.best = 0; save(); renderCoach(); }
     else if (e.target.closest('[data-act="bctoggle"]')) { SET.become = !SET.become; save(); renderCoach(); const b = $('coachBody').querySelector('[data-act="bctoggle"]'); if (b) b.focus(); }
     else if (e.target.closest('[data-act="poss"]')) openPoss();
+    else { const b = e.target.closest('[data-recap]'); if (b) openRecap(+b.dataset.recap); }
+  });
+  $('seats').addEventListener('click', e => { const st = e.target.closest('.seat.can'); if (st) openRecap(+st.id.slice(4)); });      // the cards of a player who stayed to the end, once the hand is over
+  $('recapBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-rc]'); if (!b || +b.dataset.rc === RECAP.who) return;
+    const inTable = !!b.closest('.rc-t'); RECAP.who = +b.dataset.rc; renderRecap();
+    const f = $('recapBody').querySelector(`${inTable ? '.rc-t' : '.rc-who'} [data-rc="${RECAP.who}"]`); if (f) f.focus({ preventScroll: true });
   });
   $('go').addEventListener('click', dealGo);
   $('table').addEventListener('click', e => { if (UI.dealing && !e.target.closest('#go')) dealSkip(); });
@@ -7026,10 +7481,10 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 10) {                                          // new since the last visit: the short note once more
-    if (![4, 5, 6, 7, 8, 9].includes(SET.seen)) SET.banter = 0;   // coming from before version 4, the remarks start switched off
-    if (SET.musicStyle === 'auto') SET.musicStyle = 'mix';        // the standard programme of the music is the band now. What was stored is the old standard, so it moves along once; the piano on its own stays a choice in the settings
-    SET.seen = 10; SET.hint = true; save();
+  if (SET.seen !== 11) {                                          // new since the last visit: the short note once more
+    if (![4, 5, 6, 7, 8, 9, 10].includes(SET.seen)) SET.banter = 0;      // coming from before version 4, the remarks start switched off
+    if (SET.seen !== 10 && SET.musicStyle === 'auto') SET.musicStyle = 'mix';      // since 4.7 the standard programme of the music is the band. What was stored before that is the old standard, so it moves along once; whoever chose the piano on its own since then keeps it
+    SET.seen = 11; SET.hint = true; save();
   }
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();

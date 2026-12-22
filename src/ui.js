@@ -525,10 +525,12 @@ function renderSeats() {
     let cards = '';
     if (open) cards = p.cards.map((c, k) => card(c, 'sm' + wt(i, k) + (sd && win.includes(i) ? (p.best.includes(c) ? ' win' : ' dim') : ''))).join('');
     else if (p.cards.length && !p.folded) cards = p.cards.map((c, k) => back('sm' + wt(i, k))).join('');
+    const look = over && !UI.dealing && !p.folded && p.cards.length > 0;      // the hand is over and this player stayed to the end: the cards open the look back (never before)
     const cls = 'seat' + (el.dataset.rt ? ' rt' : '') + (turn === i ? ' turn' : '') + (p.folded ? ' folded' : '') + (win.includes(i) ? ' winner' : '') + (open ? ' open' : '')
-      + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '');
+      + (p.bet > 0 && !over ? ' hasbet' : '') + (TALK.shown === i ? ' speaks' : '') + (look ? ' can' : '');
     if (el.className !== cls) el.className = cls;
-    setHTML(el, `<div class="hc n${p.cards.length}">${cards}</div><div class="av" aria-hidden="true"><b>${initial(p.name)}</b></div><div class="plate"><span class="nm">${esc(p.name)}</span><span class="st">${eur(p.stack)}</span>${posBadge(i)}${sayBadge(p, over)}</div>`);
+    const hc = look ? `<button type="button" class="hc n${p.cards.length}" data-recap="${i}" title="${esc(tr.rcSeat(p.name))}">${cards}<span class="lk" aria-hidden="true">${ic('zoom')}</span><span class="vh">${esc(tr.rcSeat(p.name))}</span></button>` : `<div class="hc n${p.cards.length}">${cards}</div>`;      // read out: the cards, then what the button does
+    setHTML(el, `${hc}<div class="av" aria-hidden="true"><b>${initial(p.name)}</b></div><div class="plate"><span class="nm">${esc(p.name)}</span><span class="st">${eur(p.stack)}</span>${posBadge(i)}${sayBadge(p, over)}</div>`);
   }
   for (let i = 0; i < n; i++) {
     const p = G.players[i], b = $('bet' + i);
@@ -723,7 +725,8 @@ function renderActions() {
     main = `<button type="button" class="btn" data-act="dealskip">${tr.dealSkip}<kbd>␣</kbd></button>`;
   } else if (k === 'over') {
     st = `<b>${bannerText()}</b><span>${tr.yourNet(seur(h.stack - h.start))}</span>`;
-    main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`;
+    main = `<button type="button" class="btn act primary" data-act="next">${tr.next}<kbd>␣</kbd></button>`
+      + (recapCan() ? `<button type="button" class="btn act" data-act="recap" title="${tr.rcBtnTip}">${ic('zoom')}${tr.rcBtn}</button>` : '');
   } else if (k === 'hero' && G.phase !== 'betting') {
     const toss = G.phase === 'toss', need = toss ? V.toss : 0;
     st = `<b>${tr.yourTurn}</b><span>${toss ? tr.tossHint(need) : tr.drawHint}</span>`;
@@ -1401,14 +1404,18 @@ function coachOver() {
   const cn = sc => (catOf(sc) === 9 ? tr.cat[9] : tr.catShort[catOf(sc)]);
   let s = `<p class="c-res">${bannerText()}</p>`;
   if (r.showdown) {
-    s += '<ol class="sd">' + r.order.map(i => {
+    s += `<ol class="sd n${G.players[r.order[0]].cards.length}">` + r.order.map(i => {
       const p = G.players[i];
-      return `<li class="${p.won > 0 ? 'w' : ''}"><span class="who">${nm(i)}</span><span>${cts(p.cards)}</span><span>${describe(p.score)}</span>${p.won > 0 ? `<span class="amt">+${eur(p.won)}</span>` : ''}</li>`;
+      return `<li class="${p.won > 0 ? 'w' : ''}"><span class="who">${nm(i)}</span><span>${cts(p.cards)}</span><span>${describe(p.score)}</span>${p.won > 0 ? `<span class="amt">+${eur(p.won)}</span>` : ''}${i > 0 ? `<button type="button" class="link rc-go" data-recap="${i}">${tr.rcBtn}</button>` : ''}</li>`;
     }).join('') + '</ol>';
     const top = G.players[r.order[0]];
     if (!h.folded && top !== h && h.score < top.score) s += `<p class="c-note">${(top.score >> 20) !== (h.score >> 20) ? tr.beats(cn(top.score), cn(h.score)) : tr.sameCat}</p>`;
     if (r.pots.length > 1) s += `<p class="c-small">${tr.sidePots}</p>`;
-  } else s += `<p class="c-note">${tr.uncontested}</p>`;
+    if (recapOpps().length) s += `<p class="c-small rc-hint">${tr.rcHint}</p>`;
+  } else {
+    const w = recapOpps()[0];                                       // an opponent took the pot unseen: in the trainer you may look all the same
+    s += `<p class="c-note">${tr.uncontested}${w ? ` ${tr.rcHintHid(nm(w))} <button type="button" class="link rc-go" data-recap="${w}">${tr.rcBtn}</button>` : ''}</p>`;
+  }
   return sec(tr.cResult, s + `<p class="net">${tr.yourNet(seur(h.stack - h.start))}</p>`);
 }
 function renderCoach() {
@@ -1428,6 +1435,155 @@ function renderCoach() {
   if (qe.__v !== qv) { qe.innerHTML = quiz; qe.__v = qv; }
   setHTML($('coachBody'), body);
   setHTML($('coachStats'), STATS.total ? `<span>${tr.statLine(STATS.right, STATS.total, STATS.streak)}</span><button type="button" class="link" data-act="statreset">${tr.statReset}</button>` : '');
+}
+
+/* ---------- looking back: the hand of a player who stayed to the end ----------
+   Only once the hand is over. A tap on such a player's cards (or the button beside "next hand") opens a sheet: what they held, how their chance to win
+   stood at every stage, reckoned as beside your own cards (against random cards for everyone still in: nobody could know more), what they did and, for a
+   computer player, which line of its reasoning decided (the engine writes that down with every move, see botAct). You are in the list too if you stayed.
+   RECAP keeps the story of the hand on the table and the chances worked out so far; another hand, or the same one played another way, starts afresh. */
+const RECAP = { key: '', who: -1, story: null, of: {}, eq: {}, job: 0 };
+/* which reasons go with which move: a move can end up as another one than was meant (no raise allowed, nothing to call), and then the reason is left out */
+const RC_OK = { check: ['free', 'strongCheck', 'okCheck', 'weakCheck'], call: ['limp', 'callRaise', 'odds', 'loose', 'cheap', 'solid'], bet: ['value', 'thin', 'cbet', 'semi', 'bluff', 'probe'],
+  raise: ['open', 'openLight', 'steal', 're', 'reAll', 'value', 'thin', 'cbet', 'semi', 'bluff', 'probe', 'raiseValue', 'raiseDraw', 'raiseBluff'] };
+function recapEnd() { return G && G.phase === 'over' ? G.players.filter(p => !p.folded && p.cards.length > 0).map(p => p.id) : []; }      // who stayed to the end, you included
+function recapOpps() { return recapEnd().filter(i => i > 0); }
+function recapCan() { return !!G && !UI.dealing && recapOpps().length > 0; }
+/* What was worked out is kept for as long as the hand is the same: the same cards, the same money and the same course, entry for entry of the log.
+   (Going back and playing on differently can end with the same cards, the same money and the same number of moves.) */
+function recapSync() {
+  const key = [G.handNo, G.tick, G.board.join('.'), G.players.map(p => [p.cards.join('.'), p.folded ? 'f' : '', p.invested, p.won].join(':')).join('/'), JSON.stringify(G.log)].join('|');
+  if (RECAP.key !== key) { clearTimeout(RECAP.job); RECAP.key = key; RECAP.story = handStory(G); RECAP.of = {}; RECAP.eq = {}; }
+}
+function recapOf(i) { return RECAP.of[i] || (RECAP.of[i] = RECAP.story.of(i)); }
+function recapEq(i, k) { const key = i + '|' + k; if (!(key in RECAP.eq)) RECAP.eq[key] = storyChance(G, RECAP.story, i, k); return RECAP.eq[key]; }
+/* the hand player i held at stage k, as a score: -2 not in any more, -1 before the flop (nothing to compare yet) */
+function recapScore(i, k) {
+  const st = RECAP.story.stages[k], me = recapOf(i)[k], V = rulesOf(G.variant);
+  return !me.in ? -2 : !V.board ? evalCards(me.cards) : st.board.length >= 3 ? handScore(G.variant, me.cards, st.board) : -1;
+}
+/* one cell of the table: the chance, a bar under it, and a dot for the best hand of the moment among the players of the table */
+function recapCell(i, k) {
+  if (!recapOf(i)[k].in) return '–';
+  const c = RECAP.eq[i + '|' + k];
+  if (c === undefined) return `<span class="rc-w" title="${tr.rcCalc}">…</span>`;
+  if (!c) return '–';
+  const best = Math.max(...RECAP.story.end.map(x => recapScore(x, k))), lead = RECAP.story.end.length > 1 && best >= 0 && recapScore(i, k) === best;
+  return `<b>${pct(c.eq, 0)}</b>${lead ? `<i class="rc-dot" role="img" aria-label="${tr.rcAhead}" title="${tr.rcAhead}"></i>` : ''}<i class="rc-bar" aria-hidden="true"><i style="width:${Math.max(2, c.eq * 100).toFixed(1)}%"></i></i>`;
+}
+/* what the player held at stage k, in words: the starting hand and its rating; later the hand of the moment, and the outs with their rule of thumb */
+function recapHand(i, k) {
+  const st = RECAP.story.stages[k], me = recapOf(i)[k], V = rulesOf(G.variant), cs = me.cards;
+  if (V.board && st.board.length < 3) {
+    const si = startInfo(G.variant, cs), cls = tr.rcCls[si.cls];
+    if (V.use === 'two') return { html: tr.rcStartO(cls), an: null, cls: si.cls };
+    if (cs.length === 2) return { html: tr.rcStart(holeTag(cs[0], cs[1]), (cs[0] >> 2) === (cs[1] >> 2) ? tr.rcPair(tr.rankN[cs[0] >> 2]) : tagWords(cs[0], cs[1]), cls), an: null, cls: si.cls };
+    const keep = preScore(cs).keep; return { html: tr.rcStartN(cs.length, cts([cs[keep[0]], cs[keep[1]]]), si.tag, cls), an: null, cls: si.cls };
+  }
+  let html = tr.rcNow(describe(V.board ? handScore(G.variant, cs, st.board) : evalCards(cs)));
+  const an = V.board && st.board.length < 5 && (cs.length === 2 || V.use === 'two') ? analyzeOuts(G.variant, cs, st.board, me.dead) : null;      // before cards are thrown away the outs of three or four own cards would count twice
+  if (an && an.total > 0) {
+    const c = ruleCalc(an.total, an.toCome, an.deck), kinds = an.groups.map(g => tr.catShort[g.cat] + (an.groups.length > 1 ? ' ' + g.cards.length : '')).join(', ');
+    html += ' ' + tr.rcOuts(an.total, kinds, c.ok ? nb(`${c.lhs} = ${rulePct(c.v)}`) : '', an.toCome === 2);
+  }
+  return { html, an, cls: st.key === 'd1' ? startInfo(G.variant, cs).cls : '' };      // cls: how the page rates the cards the hand began with (the first round of bets goes by that)
+}
+/* one thing the player did at a stage: [what, why]. The reason is there for the computer players only, and only where it fits the move that was made. */
+function recapMove(i, m, k, an, cls) {
+  if (m.k === 'blind') return [`${tr.say[m.kind]} ${eur(m.amt)}`, tr.rcWhy.blind];
+  if (m.k === 'toss') return [tr.rcToss(m.n, cts(m.out)), i > 0 ? tr.rcWhy.toss(cts(G.players[i].cards)) : ''];
+  if (m.k === 'draw') return [tr.rcSwap(m.n, cts(m.out), cts(m.got)), i > 0 ? tr.planKinds[drawPlan(recapOf(i)[k].cards).kind] : ''];
+  const S = RECAP.story, st = S.stages[k], last = !rulesOf(G.variant).board ? st.key === 'd2' : st.board.length >= 5;
+  const lab = (m.a === 'check' || m.a === 'fold' ? tr.rcAct[m.a] : tr.rcAct[m.a](eur(m.amt))) + (m.allin ? tr.lgAllin : '');
+  const w = m.why; if (i === 0 || !w || !(RC_OK[m.a] || []).includes(w.k)) return [lab, ''];
+  let key = w.k;
+  if (key === 'reAll' && !m.allin) key = 're';
+  /* the first round of bets: the words follow the rating of the starting hand that stands right above them (a player's own bar for raising or calling lies higher or lower by its style) */
+  const first = { open: 'open', openLight: 'open', limp: 'limp', callRaise: 'call', re: 're', reAll: 'reAll' }[key];
+  if (first) key = first + (cls === 'strong' ? 'Strong' : cls === 'play' || first === 're' || first === 'reAll' ? 'Play' : 'Weak');
+  if ((key === 'bluff' || key === 'probe') && an && an.toCome > 0 && an.strong >= 8) key = 'semi';      // a bet without a made hand but with a real draw is a semi-bluff, whatever it was meant as
+  if (key === 'thin' && last) key = 'thinEnd';                    // no card to come: nobody is left to charge for one
+  const fewer = w.eq !== undefined && m.vs < st.in.length - 1 ? tr.rcWhy.fewer(m.vs) : '';      // judged against fewer opponents than the figure of the stage counts with
+  if (key === 'odds' || key === 'loose') return [lab, tr.rcWhy[key](eur(m.owe), eur(m.pot + m.owe), pct(m.owe / (m.pot + m.owe), 0), nm(i)) + fewer];
+  return [lab, tr.rcWhy[key] + fewer];
+}
+function recapHTML(i) {
+  const S = RECAP.story, V = rulesOf(G.variant), p = G.players[i], r = G.result, sd = r.showdown, mine = recapOf(i);
+  const who = S.end.filter(x => x > 0).concat(S.end.includes(0) ? [0] : []);      // the opponents first, you last
+  const name = x => nm(x) + (x === 0 ? ` <small>(${tr.rcYou})</small>` : ''), net = p.won - p.invested;
+  let s = '';
+  if (who.length > 1) s += `<div class="rc-who" role="group" aria-label="${tr.rcWho}"><span class="rc-k">${tr.rcWho}</span>${who.map(x => `<button type="button" class="chipbtn${x === i ? ' on' : ''}" data-rc="${x}" aria-pressed="${x === i}">${name(x)}</button>`).join('')}</div>`;
+  /* who, with what, and how it ended */
+  s += `<section class="rc-top"><div class="rc-hand n${p.cards.length}">${p.cards.map(c => card(c, sd && p.best && !p.best.includes(c) ? 'dim' : '')).join('')}</div><div class="rc-sum">`
+    + `<h3 class="rc-name">${name(i)}</h3><p class="rc-lead">${sd ? tr.rcEndWith(describe(p.score)) : tr.rcHid(nm(i), eur(p.won))}</p>`
+    + `<p class="rc-net">${tr.rcNet(`<b class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${seur(net)}</b>`)}</p>`
+    + (i > 0 ? `<p class="c-small">${tr.rcStyle(tr.botType[p.style.type], tr.suLevels[p.lv !== undefined ? p.lv : G.level])}</p>` : '') + '</div></section>';
+  if (!sd) s += `<p class="mx-short">${tr.rcHidNote}</p>`;
+  /* the chances of everyone who stayed, stage by stage */
+  const endCell = x => { const q = G.players[x], split = r.pots.some(pt => pt.winners.includes(x) && pt.winners.length > 1); return `<td class="rc-e${q.won > 0 ? ' w' : ''}">${tr.rcEnd[q.won > 0 ? (split ? 'split' : 'win') : 'lose']}</td>`; };
+  s += `<section class="rc-odds"><h3 class="mx-h">${tr.rcOdds}</h3><div class="rc-scroll"><table class="rc-t"><thead><tr><td></td>${S.stages.map(st => `<th scope="col">${tr.rcCol[st.key]}</th>`).join('')}<th scope="col">${tr.rcCol.end}</th></tr></thead><tbody>`
+    + who.map(x => `<tr${x === i ? ' class="here"' : ''}><th scope="row"><button type="button" class="link" data-rc="${x}" aria-pressed="${x === i}">${name(x)}</button></th>${S.stages.map((st, k) => `<td data-eq="${x}|${k}">${recapCell(x, k)}</td>`).join('')}${endCell(x)}</tr>`).join('')
+    + `</tbody><tfoot><tr><th scope="row">${tr.rcIn}</th>${S.stages.map(st => `<td>${st.in.length}</td>`).join('')}<td>${S.end.length}</td></tr></tfoot></table></div>`
+    + `<p class="c-small">${tr.rcOddsNote}${who.length > 1 ? ` <i class="rc-dot" aria-hidden="true"></i> ${tr.rcAhead}.` : ''}</p></section>`;
+  /* this player's way through the hand */
+  const step = (no, title, ans, inner) => `<li class="mx-s rc-s"><div class="mx-sh"><span class="mx-no">${no}</span><h3>${title}</h3>${ans ? `<b class="mx-a">${ans}</b>` : ''}</div>${inner}</li>`;
+  let steps = '', no = 0, spent = 0;                                 // spent: what the player has put in so far; once that is everything, no decision is left
+  mine.forEach((me, k) => {
+    if (!me.in) return;
+    const st = S.stages[k], c = recapEq(i, k), hand = recapHand(i, k), fair = c ? 1 / (c.nOpp + 1) : 0;
+    let t = `<div class="rc-cards"><span class="rc-own" role="group" aria-label="${esc(tr.rcOwn(p.name))}">${me.cards.map(x => card(x, 'sm')).join('')}</span>`
+      + (st.board.length ? `<span class="rc-brd" role="group" aria-label="${tr.rcBoard}">${st.board.map(x => card(x, 'sm' + (st.fresh.includes(x) ? ' fresh' : ''))).join('')}</span>` : '') + '</div>';
+    t += `<p class="rc-h">${hand.html}</p>`;
+    const sc = recapScore(i, k), top = S.end.length > 1 && sc >= 0 ? S.end.map(x => [recapScore(x, k), x]).sort((a, b) => b[0] - a[0])[0] : null;      // who of those who stayed held the best hand at that moment; named inside brackets, the hand drops its own: "Tom (High Card, Ass)"
+    if (top) t += `<p class="rc-lead2"><i class="rc-dot${top[0] === sc ? '' : ' off'}" aria-hidden="true"></i>${top[0] === sc ? tr.rcLeadMe : tr.rcLeadOther(nm(top[1]), describe(top[0]).replace(/ \(([^()]*)\)$/, ', $1'))}</p>`;
+    if (c) t += `<p class="rc-ch">${st.key === 'd1' ? tr.rcChanceNow(pct(c.eq, 0), c.nOpp) : tr.rcChance(pct(c.eq, 0), c.nOpp, pct(fair, 0))}</p><div class="meter" aria-hidden="true"><i style="width:${(c.eq * 100).toFixed(1)}%"></i><b style="left:${(fair * 100).toFixed(1)}%"></b></div>`;
+    const moves = me.moves.map(m => recapMove(i, m, k, hand.an, hand.cls));
+    t += moves.length ? `<ul class="rc-moves" aria-label="${tr.rcPlayed}">${moves.map(([lab, why]) => `<li><b>${lab}</b>${why ? `<span class="rc-y">${why}</span>` : ''}</li>`).join('')}</ul>` : `<p class="c-small">${spent >= p.start ? tr.rcNoMove : tr.rcNoMove2}</p>`;
+    for (const m of me.moves) spent += m.k === 'blind' ? m.amt : m.k === 'act' ? m.put : 0;
+    steps += step(++no, tr.rcStage[st.key], c ? pct(c.eq, 0) : '', t);
+  });
+  let fin;
+  if (!sd) fin = `<p>${tr.rcHid(nm(i), eur(p.won))}</p>`;
+  else {
+    /* Whoever wins money with a hand that is not the best one has won a side pot: the best hand was all-in for less and did not play for it.
+       Then the sentence says so, instead of calling the hand the best or as good as the best. */
+    const split = r.pots.some(pt => pt.winners.includes(i) && pt.winners.length > 1), best = G.players[r.order[0]], side = p.score < best.score;
+    fin = `<p>${p.won <= 0 ? tr.rcEndLose(nm(i), describe(p.score), nm(best.id), describe(best.score))
+      : side ? (split ? tr.rcEndSideSplit : tr.rcEndSide)(nm(i), describe(p.score), nm(best.id), describe(best.score), eur(p.won))
+      : (split ? tr.rcEndSplit : tr.rcEndWin)(nm(i), describe(p.score), eur(p.won))}</p>`
+      + (V.board ? `<div class="rc-cards rc-five" role="group" aria-label="${tr.rcFive}"><span class="rc-k">${tr.rcFive}</span><span class="rc-brd">${p.best.slice().sort(byRankSuit).map(x => card(x, 'sm' + (p.cards.includes(x) ? ' mine' : ''))).join('')}</span></div>` : '');      // (in Five Card Draw the hand is the five cards)
+  }
+  steps += step(++no, sd ? tr.rcShow : tr.rcOver, `<span class="${net > 0 ? 'up' : net < 0 ? 'down' : ''}">${seur(net)}</span>`, fin);
+  s += `<h3 class="mx-h">${tr.rcSteps(nm(i))}</h3><ol class="mx-steps rc-steps">${steps}</ol>`;
+  s += i > 0 ? `<section class="mx-more"><h3>${tr.rcTipT}</h3><p class="rc-tip">${tr.rcTip[p.style.type](nm(i))}</p><p class="c-small">${tr.rcEst}</p></section>` : `<section class="mx-more"><p class="c-small">${tr.rcYours}</p></section>`;
+  return s + `<section class="mx-more"><h3>${tr.rcGloss}</h3><div class="terms">${['equity', 'potodds', 'valuebet', 'bluff', 'semibluff', 'cbet', 'position'].map(k => `<button type="button" class="chipbtn" data-term="${k}">${tr.gloss.find(x => x.k === k).t}</button>`).join('')}</div></section>`;
+}
+function renderRecap() {
+  RECAP.story.stages.forEach((st, k) => recapEq(RECAP.who, k));      // the story on show: its numbers at once. The other rows of the table follow in a moment
+  $('recapBody').innerHTML = recapHTML(RECAP.who);
+  recapFill();
+}
+/* the chances of the other rows, one at a time, so that the sheet is there at once */
+function recapFill() {
+  clearTimeout(RECAP.job);
+  const S = RECAP.story, key = RECAP.key; let next = null;
+  for (const x of S.end) { for (let k = 0; k < S.stages.length; k++) if (!((x + '|' + k) in RECAP.eq)) { next = [x, k]; break; } if (next) break; }
+  if (!next) return;
+  RECAP.job = setTimeout(() => {
+    if (RECAP.key !== key || !$('dlgRecap').open) return;
+    recapEq(next[0], next[1]);
+    const td = $('recapBody').querySelector(`td[data-eq="${next[0]}|${next[1]}"]`); if (td) td.innerHTML = recapCell(next[0], next[1]);
+    recapFill();
+  }, 12);
+}
+/* i: whose cards were tapped. Without it (the button): the opponent with the best hand. */
+function openRecap(i) {
+  if (!recapCan()) return;
+  const opps = recapOpps();
+  if (!opps.includes(i)) i = (G.result.order || []).find(x => opps.includes(x)); if (i === undefined) i = opps[0];
+  tipClose(); recapSync();
+  RECAP.who = i; renderRecap();
+  openDlg('dlgRecap'); $('recapBody').scrollTop = 0;
 }
 
 /* ---------- questions (quiz in the game, and drills) ---------- */
@@ -2031,8 +2187,8 @@ async function askCoach() {
 /* ---------- key terms: underlined in red wherever they stand; a click shows a short explanation ----------
    The words and their forms are in the word list (terms), per language. Whatever is written into the page is searched for
    them afterwards, so no text has to mark its terms itself. In one paragraph a term is marked once, the first time. */
-const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, .foot';
-const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h';      // .said: what the opponents say is talk, not teaching
+const TERM_ZONES = '#steps, #center, #dock, #actions, #log, #coach, #explainBody, #refBody, #jokerBody, #drillBody, #possBody, #mathBody, #recapBody, .foot';
+const TERM_SKIP = 'button, a, input, select, option, textarea, label, summary, kbd, dfn, script, style, .gtip, .card, .ct, .me, .said, .hands .ht > b, .gl dt, .mc, .mc-p, .bc-m, .mc-c, .mk, .mx-rc, .mx-sh, .mx-g, .mx-sum, .mx-come, .mx-l, .mx-x h4, .mx-memo, .mx-h, .rc-who, .rc-t, .rc-name, .rc-k';      // .said: what the opponents say is talk, not teaching
 let TERM_RX = null, TERM_MAP = null, TERM_LANG = '';
 function termIndex() {
   if (TERM_RX && TERM_LANG === LANG) return;
@@ -2192,7 +2348,7 @@ function wire() {
     if (b.dataset.bet) { UI.betTo = +b.dataset.bet; syncBet(false); return; }
     const a = b.dataset.act;
     if (a === 'dealskip') dealSkip();
-    else if (a === 'next') nextHand(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
+    else if (a === 'next') nextHand(); else if (a === 'recap') openRecap(); else if (a === 'skip') skipHand(); else if (a === 'draw') heroDraw();
     else if (a === 'hold') toggleHold();
     else if (a === 'back') { if (stepBack()) maybeSay('undo'); }
     else if (a === 'fwd') stepForward();
@@ -2227,6 +2383,13 @@ function wire() {
     if (e.target.closest('[data-act="statreset"]')) { STATS.right = STATS.total = STATS.streak = STATS.best = 0; save(); renderCoach(); }
     else if (e.target.closest('[data-act="bctoggle"]')) { SET.become = !SET.become; save(); renderCoach(); const b = $('coachBody').querySelector('[data-act="bctoggle"]'); if (b) b.focus(); }
     else if (e.target.closest('[data-act="poss"]')) openPoss();
+    else { const b = e.target.closest('[data-recap]'); if (b) openRecap(+b.dataset.recap); }
+  });
+  $('seats').addEventListener('click', e => { const st = e.target.closest('.seat.can'); if (st) openRecap(+st.id.slice(4)); });      // the cards of a player who stayed to the end, once the hand is over
+  $('recapBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-rc]'); if (!b || +b.dataset.rc === RECAP.who) return;
+    const inTable = !!b.closest('.rc-t'); RECAP.who = +b.dataset.rc; renderRecap();
+    const f = $('recapBody').querySelector(`${inTable ? '.rc-t' : '.rc-who'} [data-rc="${RECAP.who}"]`); if (f) f.focus({ preventScroll: true });
   });
   $('go').addEventListener('click', dealGo);
   $('table').addEventListener('click', e => { if (UI.dealing && !e.target.closest('#go')) dealSkip(); });
@@ -2339,10 +2502,10 @@ function snapshot() {
 function boot(data) {
   load();
   if (data && data.set) { Object.assign(SET, data.set); if (data.lang === 'de' || data.lang === 'en') LANG = data.lang; if (data.stats) Object.assign(STATS, data.stats); cleanSet(); }
-  if (SET.seen !== 10) {                                          // new since the last visit: the short note once more
-    if (![4, 5, 6, 7, 8, 9].includes(SET.seen)) SET.banter = 0;   // coming from before version 4, the remarks start switched off
-    if (SET.musicStyle === 'auto') SET.musicStyle = 'mix';        // the standard programme of the music is the band now. What was stored is the old standard, so it moves along once; the piano on its own stays a choice in the settings
-    SET.seen = 10; SET.hint = true; save();
+  if (SET.seen !== 11) {                                          // new since the last visit: the short note once more
+    if (![4, 5, 6, 7, 8, 9, 10].includes(SET.seen)) SET.banter = 0;      // coming from before version 4, the remarks start switched off
+    if (SET.seen !== 10 && SET.musicStyle === 'auto') SET.musicStyle = 'mix';      // since 4.7 the standard programme of the music is the band. What was stored before that is the old standard, so it moves along once; whoever chose the piano on its own since then keeps it
+    SET.seen = 11; SET.hint = true; save();
   }
   tr = TX[LANG];
   applyTheme(); wire(); applyStatic();

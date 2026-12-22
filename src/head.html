@@ -1,5 +1,5 @@
 <title>Poker Trainer</title>
-<meta name="claude:search" content="A poker trainer with a simulated card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer players. Beside every chance it shows the sum for your head (outs × 2 per card to come) and the exact figure; a tap explains that sum step by step with your cards. A click on your cards shows every hand they can still become, as a colourful bouquet. Underlined poker terms explain themselves. Undo, replay, quiz, drills, rules. Optional music. Light or dark. German or English.">
+<meta name="claude:search" content="A poker trainer with a card table for four to eight players, played for euros. You play Texas Hold'em, Limit Hold'em, Short Deck, Crazy Pineapple, Irish Poker, Omaha or Five Card Draw against rule-based computer players. Beside every chance it shows the sum for your head, explained step by step on a tap. After a hand, a tap on an opponent's cards shows what they held, their chances stage by stage and why they played that way. A click on your own cards shows every hand they can still become. Poker terms explain themselves. Undo, replay, quiz, drills. Music. Light or dark. German or English.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..800&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
@@ -604,6 +604,11 @@ table.toss tr.best td { color: var(--ink); }
 .sd li.w { font-weight: 700; }
 .sd .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd .amt { grid-column: 3; color: var(--good); font-variant-numeric: tabular-nums; }
+/* four or five cards a player leave little room beside them on a phone (five cards also in the column beside the table): a word, the amount or the link would run out of the list
+   and make the page wider than the window. There the hand, the amount and the link stand under the cards, each in a line of its own. The list is the measure, not the window. */
+.sd { container-type: inline-size; }
+@container (max-width: 329px) { .sd.n4 li { grid-template-columns: minmax(0, 5.2em) minmax(0, 1fr); } .sd.n4 li > span:nth-child(3), .sd.n4 .amt, .sd.n4 .rc-go { grid-column: 1 / -1; } }
+@container (max-width: 369px) { .sd.n5 li { grid-template-columns: minmax(0, 5.2em) minmax(0, 1fr); } .sd.n5 li > span:nth-child(3), .sd.n5 .amt, .sd.n5 .rc-go { grid-column: 1 / -1; } }
 .net { font-weight: 700; }
 .c-res { font-weight: 700; font-size: 17px; line-height: 1.3; text-wrap: balance; }
 .c-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; align-items: center; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 9px; }
@@ -779,7 +784,6 @@ dialog.poss-dlg { width: min(1040px, calc(100% - 24px)); }
    A sheet for the numbers beside your cards. At the top the sum as on paper: factor under factor, the result under a line.
    Then one step for every factor, each headed by its question with the answer at the end of the line. */
 dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
-#mathBody { gap: 16px; }
 #mathBody p { margin: 0; }
 .mx-ask { font-size: 15px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 .mx-ask b { color: var(--ink); }
@@ -837,7 +841,7 @@ dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
 .mx-f { position: relative; display: inline-flex; flex-direction: column; align-items: stretch; margin: 0 1px; text-align: center; vertical-align: middle; font-size: .9em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .mx-f > i { font-style: normal; padding: 0 3px; }
 .mx-f > i:first-child { border-bottom: 1px solid currentColor; }
-.mx-fs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mx-fs, .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* the three sums to remember; the one of this hand is marked */
 .mx-more { display: flex; flex-direction: column; gap: 8px; padding-top: 13px; border-top: 1px solid var(--line); }
 .mx-memo { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
@@ -856,6 +860,103 @@ dialog.math-dlg { width: min(760px, calc(100% - 24px)); }
 .dwhy > .ybtn { display: inline; margin: 0 5px 0 0; padding: 0; border: 0; border-radius: 2px; background: none; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--head); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
 .dwhy > .ybtn:hover { color: var(--brass); }
 @media (max-width: 520px) { .mx-rc { padding: 10px 12px 11px; } .mx-t td.mx-n { font-size: 18px; padding-right: 11px; } .mx-t .mx-eq td.mx-n { font-size: 22px; } .mx-sh h3 { font-size: 18.5px; } .mx-a { font-size: 16px; } .mx-gc .card { --w: 26px; } .mx-memo { font-size: 13px; } .mx-memo th, .mx-memo td { padding: 6px 7px 6px 6px; } }
+
+/* ---------- looking back at a hand ----------
+   Once a hand is over, the cards of everyone who stayed to the end are a button (a small glass marks them). It opens a sheet in the frame
+   of the worked sum: who held what, the chances of all of them stage by stage, then one player's way through the hand, step by step. */
+button.hc { border: 0; background: none; padding: 0; font: inherit; color: inherit; border-radius: 7px; }
+.seat.can, .seat.can button.hc { cursor: pointer; }
+.seat.open button.hc { position: relative; left: auto; }      /* (the seat with its cards face down places them by left: 50 %) */
+.seat .hc .lk { position: absolute; right: -6px; bottom: -7px; z-index: 3; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: var(--plate-brass); color: #1c1505; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 2px 4px var(--drop); }
+.seat .hc .lk .ic { width: 12px; height: 12px; }
+.seat:not(.open) .hc .lk { right: -11px; bottom: auto; top: -5px; }
+.seat.rt .hc .lk { right: auto; left: -6px; }      /* on the right side of the table the badge of the seat (D, SB, BB) sits at that corner */
+.seat.rt:not(.open) .hc .lk { left: -11px; }
+.seat.can:hover .plate, .seat.can:focus-within .plate { border-color: var(--plate-brass); box-shadow: 0 0 0 3px var(--plate-glow), 0 4px 10px var(--drop); }
+.seat.can:hover .hc .lk { background: #f3d58b; }
+.sd .rc-go, .c-note .rc-go { color: var(--brass); font-weight: 700; font-size: 12.5px; }
+.sd .rc-go { grid-column: 3; justify-self: start; }
+.actions .btn[data-act="recap"] .ic { opacity: .8; }
+#mathBody, #recapBody { gap: 16px; }
+#recapBody p { margin: 0; }
+.rc-k { font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.rc-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rc-who .rc-k { margin-right: 4px; }
+.rc-who small, .rc-t small, .rc-name small { font-size: .82em; font-weight: 500; color: inherit; opacity: .8; }
+.rc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 13px 16px 14px; border-radius: 12px; background: var(--surface-2); border-top: 3px solid var(--brass); }
+.rc-hand { flex: none; display: flex; gap: 5px; }
+.rc-hand .card { --w: 58px; box-shadow: 0 2px 6px var(--btn-shade); }
+.rc-hand.n3 .card, .rc-hand.n4 .card { --w: 48px; } .rc-hand.n5 .card { --w: 42px; }
+.rc-sum { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rc-name { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.15; }
+.rc-lead { font-size: 16px; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.rc-lead b { color: var(--ink); }
+.rc-net { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
+.rc-top .c-small { color: var(--ink-2); }
+#recapBody .up { color: var(--good); } #recapBody .down { color: var(--bad); }
+/* the chances of everyone who stayed to the end */
+.rc-odds { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rc-scroll { overflow-x: auto; }
+.rc-t { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums lining-nums; }
+.rc-t th, .rc-t td { padding: 7px 8px 6px; text-align: right; vertical-align: top; border-top: 1px dashed var(--line); white-space: nowrap; }
+.rc-t thead th, .rc-t thead td { border-top: 0; padding-block: 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.rc-t tbody th, .rc-t tfoot th { text-align: left; padding-left: 0; font-weight: 500; max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.rc-t tbody th .link { font-size: inherit; font-weight: 650; color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+.rc-t tr.here th .link { text-decoration: none; cursor: default; }
+.rc-t tr.here > * { background: color-mix(in srgb, var(--brass) 11%, transparent); }
+.rc-t tr.here th { box-shadow: inset 3px 0 0 var(--brass); padding-left: 8px; }
+.rc-t td b { font-weight: 700; color: var(--ink); }
+.rc-t td { position: relative; min-width: 3.4em; }
+.rc-bar { display: block; height: 4px; margin-top: 3px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.rc-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--brass); }
+.rc-t tr.here .rc-bar { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.rc-dot { display: inline-block; width: 7px; height: 7px; margin: 0 0 1px 4px; border-radius: 50%; background: var(--good); vertical-align: middle; }
+.c-small .rc-dot { margin: 0 2px 1px 0; }
+.rc-dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
+.rc-s > p.rc-lead2 { font-size: 13.5px; color: var(--ink-2); }
+.rc-lead2 .rc-dot { margin: 0 6px 1px 1px; }
+.rc-w { color: var(--muted); }
+.rc-t .rc-e { font-size: 12.5px; color: var(--ink-2); }
+.rc-t .rc-e.w { color: var(--good); font-weight: 700; }
+.rc-t tfoot th, .rc-t tfoot td { font-size: 12.5px; color: var(--muted); }
+/* one player's way through the hand */
+.rc-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.rc-own, .rc-brd { display: flex; gap: 3px; }
+.rc-cards .card { --w: 34px; box-shadow: 0 1px 2px var(--btn-shade); }
+.rc-own { padding: 4px 5px; margin: -4px 0 -4px -5px; border-radius: 8px; background: color-mix(in srgb, var(--brass) 16%, transparent); }
+.rc-brd .card:not(.fresh) { filter: saturate(.55) opacity(.72); }
+.rc-five .rc-brd .card { filter: none; }
+.rc-five .card.mine { box-shadow: 0 0 0 2px var(--brass), 0 1px 2px var(--btn-shade); }
+.rc-s > p.rc-h { font-size: 14.5px; color: var(--ink-2); }
+.rc-s > p.rc-ch { font-size: 14.5px; line-height: 21px; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }      /* a fixed line height: where the small note wraps onto a line of its own, that line is as high without a doctype as with one */
+.rc-ch b { font-size: 16.5px; color: var(--head); }
+.rc-ch small { margin-left: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.rc-s .meter { max-width: 420px; margin-top: -3px; }
+.rc-moves { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rc-moves li { display: grid; grid-template-columns: minmax(7.6em, max-content) minmax(0, 1fr); gap: 2px 12px; align-items: baseline; padding: 7px 10px; border-radius: 9px; background: var(--surface-2); font-size: 14px; line-height: 1.42; }
+.rc-moves b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
+.rc-moves .rc-y { color: var(--ink-2); text-wrap: pretty; }
+.rc-moves b .ct { margin-left: 2px; }
+.rc-s .mx-a .up, .rc-s .mx-a .down { font-size: inherit; }
+.rc-tip { font-size: 14.5px; line-height: 1.45; color: var(--ink); text-wrap: pretty; max-width: 72ch; }
+@media (max-width: 560px) {
+  .rc-hand .card { --w: 46px; } .rc-hand.n3 .card, .rc-hand.n4 .card { --w: 40px; } .rc-hand.n5 .card { --w: 34px; }
+  .rc-name { font-size: 21px; }
+  .rc-t { font-size: 13px; } .rc-t th, .rc-t td { padding-inline: 5px; } .rc-t td { min-width: 2.9em; }
+  .rc-t thead th { font-size: 10px; letter-spacing: .04em; }
+  .rc-moves li { grid-template-columns: minmax(0, 1fr); }
+  .rc-cards .card { --w: 30px; }
+}
+@media (max-width: 400px) {      /* the narrowest phones: the table of chances still stands whole */
+  .rc-t { font-size: 12.5px; } .rc-t th, .rc-t td { padding-inline: 3px; } .rc-t td { min-width: 0; }
+  .rc-t thead th { font-size: 9.5px; letter-spacing: 0; }
+  .rc-t tbody th, .rc-t tfoot th { max-width: 5.6em; } .rc-t tr.here th { padding-left: 6px; }
+  .rc-t .rc-e, .rc-t tfoot th, .rc-t tfoot td { font-size: 11.5px; }
+  .rc-dot { width: 6px; height: 6px; margin-left: 2px; }
+}
+@media (max-width: 400px) { .rc-t tfoot th { white-space: normal; overflow: visible; line-height: 1.2; } }
+@media (max-width: 350px) { .rc-t th, .rc-t td { padding-inline: 2px; } .rc-t tbody th, .rc-t tfoot th { max-width: 4.9em; } .rc-t tr.here th { padding-left: 5px; } }
+
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; width: min(780px, calc(100% - 24px)); max-width: none; max-height: calc(100% - 24px); box-shadow: var(--shadow); overflow: hidden; }
@@ -1141,6 +1242,7 @@ th[aria-sort="descending"] .arr { border-top-color: var(--brass); }
   .actions .btn.act { padding: 9px 8px; font-size: 14.5px; min-width: 0; min-height: 44px; }
   .act-main, .raise-wrap { display: contents; }
   .act-main .btn, .raise-wrap .btn.act, .a-main > .btn { flex: 1 1 0; }
+  .a-main > .btn[data-act="recap"] { flex: 0 1 auto; padding-inline: 12px; }      /* beside "next hand", which keeps the room it needs for one line */
   .raise-box { flex: 1 1 100%; order: 3; grid-template-areas: "rng out" "pre pre"; gap: 4px 12px; }
   .status { font-size: 13.5px; padding-top: 2px; }
   .status .pw { display: none; }

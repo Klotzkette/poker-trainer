@@ -1,4 +1,4 @@
-POKER TRAINER – website folder (as of 2026-12-21)
+POKER TRAINER – website folder (as of 2026-12-22)
 
 START
   Double-click index.html. The page runs in the browser at once, without an internet connection too,
@@ -59,6 +59,10 @@ GOOD TO KNOW
     factor (outs times 2% per out and card times the cards still to come), and below it step by
     step: the outs as cards, what one of them is worth, how many cards are still to come, the
     rule of thumb and the exact figure with its counter-check.
+  - Looking back: once a hand is over, a tap on the cards of an opponent who stayed to the end
+    (or the button "Look back") opens a sheet: what they held, how their chance to win stood from
+    the start through flop, turn and river, what they did in every round and why. Before that
+    the opponents' cards stay face down.
   - Music and the opponents' remarks are off until the visitor switches them on. The music is
     not a recording: it is made in the browser (Web Audio); there are no sound files in the folder.
     By default a small band plays everything mixed; under "Settings" you can choose "Saloon piano

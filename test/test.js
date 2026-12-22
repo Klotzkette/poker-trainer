@@ -221,6 +221,103 @@ for (const variant of E.VARIANT_KEYS) for (const policy of ['bots', 'fuzz']) for
   console.log('5d hard against easy:', per100.toFixed(1), 'big blinds per 100 hands for each hard player;', hands, 'hands'); assert(hard > 0 && hard === -easy, 'hard players should be ahead: ' + hard + ' / ' + easy);
 }
 // ---- 6. drills
+
+// ---- 5e. looking back at a hand (4.8): writing down the reasons changes no decision, and the story of a hand agrees with the hand
+{
+  /* the same seeded games as before the reasons were written down: every card, every move, every stack. The figure below was taken from the
+     engine of 4.7 and from this one alike; it changes only if the computer players decide differently or draw their random numbers in another order. */
+  const fnv = str => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
+  let all = '';
+  for (const variant of E.VARIANT_KEYS) for (const level of [0, 1, 2]) {
+    const G = E.createGame({ variant, n: 6, sb: 10, bb: 20, buyin: 2000, heroName: 'T', heroStyle: E.BOTS[4], seed: 4711 + level, level }), out = [];
+    for (let h = 0; h < 30; h++) {
+      if (G.players[0].stack < G.bb) { G.players[0].stack = G.buyin; G.players[0].buyins++; }
+      E.startHand(G); out.push('H' + G.players.map(p => p.cards.join('.')).join('/'));
+      let guard = 0;
+      while (G.phase !== 'over') {
+        if (++guard > 3000) throw new Error('endless hand in ' + variant);
+        if (G.phase === 'draw') E.doDraw(G, G.drawIdx, E.drawPlan(G.players[G.drawIdx].cards).discard);
+        else if (G.phase === 'toss') E.doToss(G, G.drawIdx, E.botToss(G, G.drawIdx));
+        else if (G.toAct === -1) E.nextStreet(G);
+        else { const i = G.toAct, ev = E.act(G, i, E.botAct(G, i)); E.afterAction(G); out.push(i + ev.a[0] + ev.amt + (ev.allin ? '!' : '')); }
+      }
+      out.push('B' + G.board.join('.') + '=' + G.players.map(p => p.stack).join(',') + '#' + G.rs); G.log.length = 0;
+    }
+    all += out.join(' ') + '\n';
+  }
+  assert.strictEqual(fnv(all), '954565ec', 'the computer players decide as they did before their reasons were written down (' + fnv(all) + ')');
+
+  /* the story of finished hands, in every game: who was in, what lay in the pot, what everybody held and did */
+  const KNOWN = { check: ['free', 'strongCheck', 'okCheck', 'weakCheck'], call: ['limp', 'callRaise', 'odds', 'loose', 'cheap', 'solid'], bet: ['value', 'thin', 'cbet', 'semi', 'bluff', 'probe'],
+    raise: ['open', 'openLight', 'steal', 're', 'reAll', 'value', 'thin', 'cbet', 'semi', 'bluff', 'probe', 'raiseValue', 'raiseDraw', 'raiseBluff'] };
+  const seenWhy = new Set(); let hands = 0, moves = 0, reasons = 0, odd = 0, chances = 0, unseen = 0, sd = 0;
+  for (const variant of E.VARIANT_KEYS) for (const policy of ['bots', 'fuzz']) for (const level of [0, 1, 2]) {
+    const V = E.rulesOf(variant), G = E.createGame({ variant, n: 4 + (level * 2 + (policy === 'fuzz' ? 1 : 0)) % 5, sb: 10, bb: 20, buyin: 2000, heroName: 'T', heroStyle: E.BOTS[4], level });
+    for (let h = 0; h < (V.use === 'two' ? 40 : 90); h++) {
+      G.log.length = 0; playHand(G, policy); hands++;
+      const S = E.handStory(G), P = G.players, last = S.stages[S.stages.length - 1];
+      if (G.result.showdown) sd++; else unseen++;
+      assert.deepStrictEqual(S.end, P.filter(p => !p.folded && p.cards.length).map(p => p.id), 'who stayed to the end');
+      assert.deepStrictEqual(S.stages.map(st => st.key), V.board ? ['pre', 'flop', 'turn', 'river'].slice(0, S.stages.length) : ['d1', 'd2'].slice(0, S.stages.length), 'the stages in their order');
+      assert.deepStrictEqual(last.board, V.board && S.stages.length > 1 ? G.board.slice(0, last.board.length) : [], 'the shared cards of the last stage');
+      if (G.result.showdown) { assert.strictEqual(S.stages.length, V.board ? 4 : 2, 'a showdown comes after the last stage'); assert.deepStrictEqual(last.board, G.board); }
+      S.stages.forEach((st, k) => { if (k) for (const i of st.in) assert(S.stages[k - 1].in.includes(i), 'nobody comes back into a hand'); assert.strictEqual(st.board.length, V.board ? [0, 3, 4, 5][k] : 0); assert.deepStrictEqual(st.fresh, st.board.slice(k > 1 ? k + 1 : 0)); });
+      for (const i of S.end) assert(last.in.includes(i));
+      /* the money: the pot before every move is what was put in until then, and what a player put in adds up to what the hand cost */
+      let pot = 0; const paid = P.map(() => 0), live = new Set(S.stages[0].in);
+      for (const e of G.log) {
+        if (e.t === 'blind') { pot += e.amt; paid[e.i] += e.amt; }
+        else if (e.t === 'refund') { pot -= e.amt; paid[e.i] -= e.amt; }
+        else if (e.t === 'act') {
+          assert.strictEqual(e.pot, pot, 'the pot before the move'); assert(e.owe >= 0 && e.put >= 0);
+          if (e.a === 'call') assert.strictEqual(e.put, e.owe, 'a call puts in what is owed'); if (e.a === 'check' || e.a === 'fold') assert.strictEqual(e.put, 0);
+          if (e.a === 'bet' || e.a === 'raise') assert(e.put > e.owe || e.allin, 'a raise puts in more than a call');
+          pot += e.put; paid[e.i] += e.put; if (e.a === 'fold') live.delete(e.i);
+        }
+      }
+      P.forEach((p, i) => assert.strictEqual(paid[i], p.invested, 'what the moves put in is what the hand cost'));
+      assert.deepStrictEqual([...live].sort((a, b) => a - b), S.end);
+      for (const p of P) {
+        const mine = S.of(p.id); assert.strictEqual(mine.length, S.stages.length);
+        if (!S.stages[0].in.includes(p.id)) continue;
+        assert.strictEqual(mine[0].cards.length, V.hole, 'the first stage shows the cards that were dealt'); assert.deepStrictEqual(mine[0].cards, p.dealt); assert.deepStrictEqual(mine[0].dead, []);
+        let gave = false;
+        mine.forEach((me, k) => {
+          assert.strictEqual(me.key, S.stages[k].key); assert.strictEqual(me.in, S.stages[k].in.includes(p.id));
+          assert.deepStrictEqual(me.cards, gave ? p.cards : p.dealt, 'the cards of the stage'); assert.deepStrictEqual(me.dead, gave ? p.gone : []);
+          for (const m of me.moves) {
+            moves++;
+            if (m.k === 'toss' || m.k === 'draw') { gave = true; assert.strictEqual(m.out.length, m.n); assert.strictEqual(m.got.length, m.k === 'draw' ? m.n : 0); for (const c of m.out) assert(p.dealt.includes(c) && !p.cards.includes(c)); for (const c of m.got) assert(p.cards.includes(c) && !p.dealt.includes(c)); }
+            if (m.k !== 'act') continue;
+            assert(m.vs >= 0 && m.vs < P.length);
+            if (!m.why) continue;
+            reasons++; seenWhy.add(m.why.k);
+            assert(Object.values(KNOWN).some(l => l.includes(m.why.k)), 'an unknown reason: ' + m.why.k);
+            if (!(KNOWN[m.a] || []).includes(m.why.k)) odd++;                      // the move became another one than was meant (nothing to call, no raise allowed)
+            if (m.why.k === 'odds') assert(m.why.eq > m.owe / (m.pot + m.owe) - 0.0006, 'odds: the estimate lies above the price'); if (m.why.k === 'loose') assert(m.why.eq <= m.owe / (m.pot + m.owe) + 0.0006, 'loose: the estimate lies below the price');
+            if (m.why.eq !== undefined) assert(m.why.eq >= 0 && m.why.eq <= 1);
+          }
+        });
+        if (!p.folded) assert.deepStrictEqual(mine[mine.length - 1].cards, p.cards, 'the last stage shows the cards of the end');
+      }
+      /* the chances: for everyone who stayed, at every stage; the same figure every time it is asked for; none for a player who is out */
+      for (const i of S.end) S.stages.forEach((st, k) => {
+        const c = E.storyChance(G, S, i, k, 300), d = E.storyChance(G, S, i, k, 300); chances++;
+        assert(c && c.nOpp === st.in.length - 1 && c.eq >= 0 && c.eq <= 1, 'a chance for everyone who stayed'); assert.strictEqual(c.eq, d.eq, 'the same hand gives the same figure');
+      });
+      for (const p of P) if (p.folded) { const k = S.stages.findIndex(st => !st.in.includes(p.id)); if (k >= 0) assert.strictEqual(E.storyChance(G, S, p.id, k, 100), null); }
+    }
+  }
+  assert(odd < reasons * 0.02, 'reasons that do not fit their move are rare: ' + odd + ' of ' + reasons);
+  for (const k of [].concat(...Object.values(KNOWN))) assert(seenWhy.has(k), 'the reason "' + k + '" never came up');
+  /* the figure is the one the page shows beside your own cards: against random hands for everyone still in */
+  {
+    const G = E.createGame({ variant: 'holdem', n: 6, sb: 10, bb: 20, buyin: 2000, heroName: 'T', heroStyle: E.BOTS[4], seed: 99, level: 1 }); let S = null;
+    for (let h = 0; h < 300 && !(S && G.result.showdown && S.end.length >= 2); h++) { G.log.length = 0; playHand(G, 'bots'); S = E.handStory(G); }
+    for (const i of S.end.slice(0, 2)) S.stages.forEach((st, k) => { const me = S.of(i)[k], a = E.storyChance(G, S, i, k).eq, b = E.simEquity('holdem', me.cards, st.board, st.in.length - 1, 60000); assert(Math.abs(a - b) < 0.03, `stage ${k}: ${a.toFixed(3)} against ${b.toFixed(3)}`); });
+  }
+  console.log('5e looking back ok:', hands, 'hands (' + sd, 'with a showdown,', unseen, 'without),', moves, 'moves,', reasons, 'reasons of', seenWhy.size, 'kinds (' + odd, 'on a move that became another),', chances, 'chances; the computer players decide as before');
+}
 for (const k of E.DRAW_KINDS) for (const nb of [3, 4]) { const t = Date.now(); let fails = 0; for (let i = 0; i < 30; i++) if (!E.genOutsScenario(k, nb)) fails++; const ms = (Date.now() - t) / 30; assert(fails === 0, 'gen fail ' + k); if (ms > 40) console.log('   slow', k, nb, ms.toFixed(1), 'ms'); }
 { let t = Date.now(); for (let i = 0; i < 200; i++) { assert(E.genHandName()); assert(E.genWhoWins()); } const a = (Date.now() - t) / 200; t = Date.now(); for (let i = 0; i < 50; i++) assert(E.genPotOdds(10)); console.log('6 drills ok; hand/who avg ms', a.toFixed(2), 'potodds avg ms', ((Date.now() - t) / 50).toFixed(1)); }
 // ---- 7. omaha start percentiles

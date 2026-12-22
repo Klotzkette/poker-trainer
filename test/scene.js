@@ -30,6 +30,7 @@ function deal(p, o) {
     if (o.hero) parseCards(o.hero).forEach((c, j) => { const old = h.cards[j]; if (old !== c) { sw(c, old); h.cards[j] = c; } });
     const want = o.board ? o.board.trim().split(/\s+/).length : 0;
     if (o.board) parseCards(o.board).forEach((c, j) => { const pos = G.deck.length - 1 - j, old = G.deck[pos]; if (old !== c) { sw(c, old); G.deck[pos] = c; } });
+    for (const q of G.players) q.dealt = q.cards.slice();      // the cards were arranged after the deal: what a player "was dealt" follows (for looking back at the hand)
     EQ = {}; ODDS = {}; QUIZ = null;
     if (o.handNo) { G.handNo = o.handNo; h.buyins = o.buyins || 1; }
     for (let g = 0; g < 600; g++) {
